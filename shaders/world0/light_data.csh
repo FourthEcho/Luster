@@ -1,3 +1,20 @@
+/*
+====================================================================================================
+
+    Copyright (C) 2026 FourthEcho
+
+    All Rights Reserved unless otherwise explicitly stated.
+
+    By downloading this you have agreed to the license and terms of use.
+    These can be found inside the included license-file.
+
+    Violating these terms may be penalized with actions according to the Digital Millennium
+    Copyright Act (DMCA), the Information Society Directive and/or similar laws
+    depending on your country.
+
+====================================================================================================
+*/
+
 layout(local_size_x = 48) in;
 const ivec3 work_groups = ivec3(1, 1, 1);
 

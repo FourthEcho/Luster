@@ -1,20 +1,24 @@
 #version 430
-#define WORLD_OVERWORLD
-#define PROGRAM_PREPARE
+
 /*
---------------------------------------------------------------------------------
+====================================================================================================
 
-  Luster Shader by FourthEcho
+    Copyright (C) 2026 FourthEcho
 
-  world0/prepare:
-  Generate Hillaire-style skyview LUTs for the sun and the moon
+    All Rights Reserved unless otherwise explicitly stated.
 
-  Based on: Sebastien Hillaire, "A Scalable and Production Ready Sky and Atmosphere
-  Rendering Technique", Computer Graphics Forum (EGSR 2020)
+    By downloading this you have agreed to the license and terms of use.
+    These can be found inside the included license-file.
 
---------------------------------------------------------------------------------
+    Violating these terms may be penalized with actions according to the Digital Millennium
+    Copyright Act (DMCA), the Information Society Directive and/or similar laws
+    depending on your country.
+
+====================================================================================================
 */
 
+#define WORLD_OVERWORLD
+#define PROGRAM_PREPARE
 #include "/lib/global.glsl"
 #include "/lib/util/color.glsl"
 #include "/lib/atmos/air/constants.glsl"

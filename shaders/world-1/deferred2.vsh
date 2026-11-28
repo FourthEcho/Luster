@@ -1,19 +1,25 @@
 #version 400 compatibility
+
+/*
+====================================================================================================
+
+    Copyright (C) 2026 FourthEcho
+
+    All Rights Reserved unless otherwise explicitly stated.
+
+    By downloading this you have agreed to the license and terms of use.
+    These can be found inside the included license-file.
+
+    Violating these terms may be penalized with actions according to the Digital Millennium
+    Copyright Act (DMCA), the Information Society Directive and/or similar laws
+    depending on your country.
+
+====================================================================================================
+*/
+
 #define WORLD_NETHER
 #define PROGRAM_DEFERRED2
 #define vsh
-/*
---------------------------------------------------------------------------------
-
-  Luster Shader by FourthEcho
-
-  world/Nether/deferred2:
-  Temporal upscaling for clouds
-  Create combined depth buffer (DH)
-
---------------------------------------------------------------------------------
-*/
-
 #include "/lib/global.glsl"
 
 out vec2 uv;
