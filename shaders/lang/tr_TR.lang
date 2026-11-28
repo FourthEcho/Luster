@@ -759,9 +759,8 @@ option.CREPUSCULAR_RAYS.comment=Bulutların arasından ışık milleri
 option.CREPUSCULAR_RAYS_INTENSITY=Yoğunluk
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Ufuk Adımları
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Zenit Adımları
-option.minimum_ambient_illum=Minimum Ortam Işığı
-option.minimum_ambient_illum.comment=Minimum ortam ışığı katkısı.
-
+option.CAVE_LIGHTING_I=Mağara Parlaklığı
+option.CAVE_LIGHTING_I.comment=Mağara aydınlatmasının parlaklığı.
 screen.air_coefficients=Hava Katsayıları
 screen.sky=Gökyüzü
 screen.volumetric_clouds=Hacimsel Bulutlar

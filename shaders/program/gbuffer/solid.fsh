@@ -33,7 +33,8 @@ vec2 get_directional_lightmaps(
     vec3 blocklight_dir = position_gradient * blocklight_gradient;
     float blocklight_dir_len_sq = length_squared(blocklight_dir);
 
-    if (length_squared(blocklight_gradient) > 1e-12
+    if (max(light_levels.x, 0.0) > 1e-3
+        && length_squared(blocklight_gradient) > 1e-12
         && blocklight_dir_len_sq > 1e-12) {
         blocklight_dir *= inversesqrt(blocklight_dir_len_sq);
 
@@ -50,7 +51,8 @@ vec2 get_directional_lightmaps(
     vec3 skylight_dir = position_gradient * skylight_gradient;
     float skylight_dir_len_sq = length_squared(skylight_dir);
 
-    if (length_squared(skylight_gradient) > 1e-12
+    if (max(light_levels.y, 0.0) > 1e-3
+        && length_squared(skylight_gradient) > 1e-12
         && skylight_dir_len_sq > 1e-12) {
         skylight_dir *= inversesqrt(skylight_dir_len_sq);
 
@@ -473,7 +475,8 @@ vec3 draw_end_portal() {
 const float lod_bias = log2(taau_render_scale);
 
 void main() {
-#if defined DIRECTIONAL_LIGHTMAPS && defined NORMAL_MAPPING && !defined NO_NORMAL && !defined COLORWHEEL
+#if defined DIRECTIONAL_LIGHTMAPS && defined NORMAL_MAPPING \
+    && !defined NO_NORMAL && !defined COLORWHEEL
     // Capture screen-space derivatives before any non-uniform control flow.
     vec2 directional_blocklight_gradient = vec2(
         dFdx(light_levels.x), dFdy(light_levels.x)

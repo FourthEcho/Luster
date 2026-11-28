@@ -728,9 +728,8 @@ option.CREPUSCULAR_RAYS.comment=Lichtschachten door de wolken
 option.CREPUSCULAR_RAYS_INTENSITY=Intensiteit
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Horizonstappen
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Zenith-stappen
-option.minimum_ambient_illum=Min. omgevingslicht
-option.minimum_ambient_illum.comment=Minimale bijdrage van omgevingslicht.
-
+option.CAVE_LIGHTING_I=Grot Belichting Intensiteit
+option.CAVE_LIGHTING_I.comment=Helderheid van de grotverlichting.
 screen.air_coefficients=Luchtcoëfficiënten
 screen.sky=Hemel
 screen.volumetric_clouds=Volumetrische wolken

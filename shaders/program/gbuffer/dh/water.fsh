@@ -198,9 +198,6 @@ vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
         * held_item_light_value;
 }
 
-const vec3 minimum_ambient_color = vec3(0.7, 0.7, 1.0);
-const float minimum_ambient_mult = 0.005;
-
 float get_handheld_light_falloff(vec3 scene_pos, float ao) {
     float falloff = lift(rcp(dot(scene_pos, scene_pos) + 1.0), 3.0);
     return falloff * mix(ao, 1.0, falloff * falloff)
@@ -527,8 +524,9 @@ vec3 get_diffuse_lighting(
 #if defined WORLD_OVERWORLD
     // Cave lighting
 
-    lighting += minimum_ambient_color * minimum_ambient_mult
-        * minimum_ambient_illum * ao;
+    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao
+        * (1.0 - light_levels.y * light_levels.y)
+        * (1.0 - 0.7 * darknessFactor);
     lighting += nightVision * night_vision_scale * directional_lighting * ao;
 #endif
 

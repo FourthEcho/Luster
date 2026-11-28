@@ -718,9 +718,8 @@ option.CREPUSCULAR_RAYS.comment=Raggi di luce tra le nuvole
 option.CREPUSCULAR_RAYS_INTENSITY=Intensità
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Passi dell'orizzonte
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Gradini Zenitali
-option.minimum_ambient_illum=Luce ambientale minima
-option.minimum_ambient_illum.comment=Contributo minimo di luce ambientale.
-
+option.CAVE_LIGHTING_I=Luminosità Caverne
+option.CAVE_LIGHTING_I.comment=Luminosità dell'illuminazione delle caverne.
 screen.air_coefficients=Coefficienti d'aria
 screen.sky=Cielo
 screen.volumetric_clouds=Nuvole volumetriche

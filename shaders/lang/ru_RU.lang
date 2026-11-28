@@ -724,9 +724,8 @@ option.CREPUSCULAR_RAYS.comment=Световые валы сквозь обла�
 option.CREPUSCULAR_RAYS_INTENSITY=Интенсивность
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Ступени горизонта
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Зенитные ступени
-option.minimum_ambient_illum=Мин. окружающее освещение
-option.minimum_ambient_illum.comment=Минимальный вклад окружающего света.
-
+option.CAVE_LIGHTING_I=Яркость в пещерах
+option.CAVE_LIGHTING_I.comment=Яркость освещения пещер.
 screen.air_coefficients=Воздушные коэффициенты
 screen.sky=Небо
 screen.volumetric_clouds=Объемные облака

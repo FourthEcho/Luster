@@ -33,7 +33,8 @@ vec2 get_directional_lightmaps(
     vec3 blocklight_dir = position_gradient * blocklight_gradient;
     float blocklight_dir_len_sq = length_squared(blocklight_dir);
 
-    if (length_squared(blocklight_gradient) > 1e-12
+    if (max(light_levels.x, 0.0) > 1e-3
+        && length_squared(blocklight_gradient) > 1e-12
         && blocklight_dir_len_sq > 1e-12) {
         blocklight_dir *= inversesqrt(blocklight_dir_len_sq);
 
@@ -50,7 +51,8 @@ vec2 get_directional_lightmaps(
     vec3 skylight_dir = position_gradient * skylight_gradient;
     float skylight_dir_len_sq = length_squared(skylight_dir);
 
-    if (length_squared(skylight_gradient) > 1e-12
+    if (max(light_levels.y, 0.0) > 1e-3
+        && length_squared(skylight_gradient) > 1e-12
         && skylight_dir_len_sq > 1e-12) {
         skylight_dir *= inversesqrt(skylight_dir_len_sq);
 
@@ -264,9 +266,6 @@ vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
     return (blocklight_color * blocklight_scale * rcp(15.0))
         * held_item_light_value;
 }
-
-const vec3 minimum_ambient_color = vec3(0.7, 0.7, 1.0);
-const float minimum_ambient_mult = 0.005;
 
 float get_handheld_light_falloff(vec3 scene_pos, float ao) {
     float falloff = lift(rcp(dot(scene_pos, scene_pos) + 1.0), 3.0);
@@ -594,8 +593,9 @@ vec3 get_diffuse_lighting(
 #if defined WORLD_OVERWORLD
     // Cave lighting
 
-    lighting += minimum_ambient_color * minimum_ambient_mult
-        * minimum_ambient_illum * ao;
+    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao
+        * (1.0 - light_levels.y * light_levels.y)
+        * (1.0 - 0.7 * darknessFactor);
     lighting += nightVision * night_vision_scale * directional_lighting * ao;
 #endif
 
@@ -802,7 +802,8 @@ vec4 draw_nether_portal(vec3 direction_world, float layer_dist) {
 #endif
 
 void main() {
-#if defined DIRECTIONAL_LIGHTMAPS && defined NORMAL_MAPPING && !defined NO_NORMAL && !defined COLORWHEEL
+#if defined DIRECTIONAL_LIGHTMAPS && defined NORMAL_MAPPING \
+    && !defined NO_NORMAL && !defined COLORWHEEL
     // Capture screen-space derivatives before any non-uniform control flow.
     vec2 directional_blocklight_gradient = vec2(
         dFdx(light_levels.x), dFdy(light_levels.x)
@@ -1032,7 +1033,7 @@ void main() {
         adjusted_light_levels *= mix(0.7, 1.0, material_ao);
 #endif
 
-#if defined DIRECTIONAL_LIGHTMAPS && !defined COLORWHEEL
+#if defined DIRECTIONAL_LIGHTMAPS && !defined NO_NORMAL && !defined COLORWHEEL
         adjusted_light_levels *= get_directional_lightmaps(
             light_levels,
             normal,

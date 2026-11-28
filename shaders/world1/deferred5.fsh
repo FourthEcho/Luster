@@ -363,9 +363,6 @@ vec3 get_block_lighting(
     return lighting;
 }
 
-const vec3 minimum_ambient_color = vec3(0.7, 0.7, 1.0);
-const float minimum_ambient_mult = 0.005;
-
 vec3 get_sky_lighting(
     Material material,
     vec3 bent_normal,
@@ -574,10 +571,11 @@ vec3 get_diffuse_lighting(
     );
 
 #if defined WORLD_OVERWORLD
-    // Minimum ambient light: a small bluish floor that keeps enclosed
-    // spaces from going fully black; never gated by the lightmap
-    lighting += minimum_ambient_color * minimum_ambient_mult
-        * minimum_ambient_illum * ao;
+    // Cave lighting
+
+    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao
+        * (1.0 - light_levels.y * light_levels.y)
+        * (1.0 - 0.7 * darknessFactor);
 
     lighting += nightVision * night_vision_scale * directional_lighting * ao;
 #endif

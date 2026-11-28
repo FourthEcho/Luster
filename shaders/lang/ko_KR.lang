@@ -723,9 +723,8 @@ option.CREPUSCULAR_RAYS.comment=구름 사이로 빛의 샤프트
 option.CREPUSCULAR_RAYS_INTENSITY=강도
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=지평선 단계
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=제니스 스텝스
-option.minimum_ambient_illum=최소 주변광
-option.minimum_ambient_illum.comment=최소 주변광 기여도.
-
+option.CAVE_LIGHTING_I=동굴 밝기
+option.CAVE_LIGHTING_I.comment=동굴 조명 밝기.
 screen.air_coefficients=공기 계수
 screen.sky=하늘
 screen.volumetric_clouds=체적 구름

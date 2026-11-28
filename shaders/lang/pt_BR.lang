@@ -760,9 +760,8 @@ option.CREPUSCULAR_RAYS.comment=Raios de luz através das nuvens
 option.CREPUSCULAR_RAYS_INTENSITY=Intensidade
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Etapas do horizonte
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Passos Zênite
-option.minimum_ambient_illum=Luz ambiente mínima
-option.minimum_ambient_illum.comment=Contribuição mínima de luz ambiente.
-
+option.CAVE_LIGHTING_I=Brilho das cavernas
+option.CAVE_LIGHTING_I.comment=Brilho da iluminação das cavernas.
 screen.air_coefficients=Coeficientes de Ar
 screen.sky=Céu
 screen.volumetric_clouds=Nuvens Volumétricas

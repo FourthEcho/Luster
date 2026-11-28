@@ -946,5 +946,5 @@ option.CREPUSCULAR_RAYS.comment = Light shafts through the clouds
 option.CREPUSCULAR_RAYS_INTENSITY = Intensity
 option.CREPUSCULAR_RAYS_STEPS_HORIZON = Horizon Steps
 option.CREPUSCULAR_RAYS_STEPS_ZENITH = Zenith Steps
-option.minimum_ambient_illum              = Min Ambient Light
-option.minimum_ambient_illum.comment = Minimum ambient light contribution.
+option.CAVE_LIGHTING_I              = Cave Brightness
+option.CAVE_LIGHTING_I.comment = Cave lighting brightness.

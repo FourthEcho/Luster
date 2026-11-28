@@ -761,9 +761,8 @@ option.CREPUSCULAR_RAYS.comment=Lichtstrahlen durch die Wolken
 option.CREPUSCULAR_RAYS_INTENSITY=Intensität
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Horizontschritte
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Zenith-Stufen
-option.minimum_ambient_illum=Min. Umgebungslicht
-option.minimum_ambient_illum.comment=Minimaler Umgebungslichtbeitrag.
-
+option.CAVE_LIGHTING_I=Höhlenhelligkeit
+option.CAVE_LIGHTING_I.comment=Helligkeit der Höhlenbeleuchtung.
 screen.air_coefficients=Luftkoeffizienten
 screen.sky=Himmel
 screen.volumetric_clouds=Volumetrische Wolken

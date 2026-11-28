@@ -723,9 +723,8 @@ option.CREPUSCULAR_RAYS.comment=Valgusvõllid läbi pilvede
 option.CREPUSCULAR_RAYS_INTENSITY=Intensiivsus
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=Horisondi sammud
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=Zeniidi astmed
-option.minimum_ambient_illum=Minimaalne ümbritsev valgus
-option.minimum_ambient_illum.comment=Minimaalne ümbritseva valguse panus.
-
+option.CAVE_LIGHTING_I=Koopa heleduse tase
+option.CAVE_LIGHTING_I.comment=Koopa valgustuse heledus.
 screen.air_coefficients=Õhukoefitsiendid
 screen.sky=Taevas
 screen.volumetric_clouds=Mahulised pilved

@@ -724,9 +724,8 @@ option.CREPUSCULAR_RAYS.comment=光柱穿过云层
 option.CREPUSCULAR_RAYS_INTENSITY=强度
 option.CREPUSCULAR_RAYS_STEPS_HORIZON=地平线台阶
 option.CREPUSCULAR_RAYS_STEPS_ZENITH=天顶台阶
-option.minimum_ambient_illum=最小环境光
-option.minimum_ambient_illum.comment=最小环境光贡献。
-
+option.CAVE_LIGHTING_I=洞穴亮度
+option.CAVE_LIGHTING_I.comment=洞穴照明亮度。
 screen.air_coefficients=空气系数
 screen.sky=天空
 screen.volumetric_clouds=体积云
