@@ -363,7 +363,6 @@ vec3 get_block_lighting(
     return lighting;
 }
 
-// Minimum ambient light floor, kappa calibration
 const vec3 minimum_ambient_color = vec3(0.7, 0.7, 1.0);
 const float minimum_ambient_mult = 0.005;
 

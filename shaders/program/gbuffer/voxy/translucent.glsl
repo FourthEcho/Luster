@@ -93,7 +93,6 @@ vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
         * held_item_light_value;
 }
 
-// Minimum ambient light floor, kappa calibration
 const vec3 minimum_ambient_color = vec3(0.7, 0.7, 1.0);
 const float minimum_ambient_mult = 0.005;
 

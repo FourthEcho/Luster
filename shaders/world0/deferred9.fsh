@@ -22,6 +22,6 @@
 #define fsh
 /* RENDERTARGETS: 23 */
 
-#define svgf_size 16
+#define sspt_filter_size 16
 
 #include "/program/deferred/filter.fsh"

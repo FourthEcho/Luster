@@ -69,12 +69,11 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
 
-// Kappa-style ping-pong: every filter pass reads and writes colortex23 and
 // relies on the buffer flip for the swap
 #define SSPT_COLOR_SAMPLER colortex23
 
-#ifndef svgf_size
-#define svgf_size 32
+#ifndef sspt_filter_size
+#define sspt_filter_size 32
 #endif
 
 float luminance(vec3 color) {
@@ -143,6 +142,8 @@ vec4 atrous(ivec2 texel, const int size) {
 
     vec4 total = center_color;
     float total_weight = 1.0;
+    float total_variance = center_color.a;
+    float total_weight_sq = 1.0;
 
     const int r = int(sspt_filter_radius);
     for (int y = -r; y <= r; ++y) {
@@ -171,12 +172,17 @@ vec4 atrous(ivec2 texel, const int size) {
                 w *= pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp);
                 w *= exp(-dist_depth / sqrt(float(size)) - sqrt(dist_lum * sigma_l));
 
-            total += current_color * w * vec4(1.0, 1.0, 1.0, w);
+            total += current_color * w * vec4(1.0, 1.0, 1.0, 0.0);
+            total_variance += current_color.a * w * w;
             total_weight += w;
+            total_weight_sq += w * w;
         }
     }
 
-    return total / vec4(total_weight, total_weight, total_weight, sqr(total_weight));
+    return vec4(
+        total.rgb / total_weight,
+        total_variance / max(total_weight_sq, 1e-8)
+    );
 }
 
 #if defined PROGRAM_SSPT_COMPOSITE
@@ -205,7 +211,7 @@ void main() {
     vec3 emission = texelFetch(colortex19, ivec2(gl_FragCoord.xy), 0).rgb;
 
 #ifdef sspt_filter
-    vec4 sspt = atrous(center_texel, svgf_size);
+    vec4 sspt = atrous(center_texel, sspt_filter_size);
 #else
     // Filtering disabled: d8/d9 do not run, use the accumulated result
     vec4 sspt = texelFetch(colortex23, center_texel, 0);
@@ -222,7 +228,6 @@ void main() {
 
     vec3 indirect = sspt.rgb * mix(1.0, ao, softness);
 
-    // Kappa-style final assembly: the GI is irradiance and the albedo is
     // applied exactly once, here
     vec3 final_color = material.rgb * (direct + indirect) + emission;
 
@@ -253,7 +258,7 @@ void main() {
     ).x;
 
     filter_result = depth < 1.0
-        ? atrous(texel, svgf_size)
+        ? atrous(texel, sspt_filter_size)
         : texelFetch(SSPT_COLOR_SAMPLER, texel, 0);
 }
 

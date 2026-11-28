@@ -136,6 +136,8 @@ vec3 spatial_color(ivec2 texel) {
 vec3 spatial_color_7x7(ivec2 texel, inout vec2 variance) {
     vec3 total_color = texelFetch(colortex21, texel, 0).rgb;
     float sum_weight = 1.0;
+    float center_luma = luminance(total_color);
+    variance = vec2(center_luma, sqr(center_luma));
 
     vec4 gbuffer = fetch_gbuffer(texel);
 
@@ -156,14 +158,14 @@ vec3 spatial_color_7x7(ivec2 texel, inout vec2 variance) {
                 float current_luma = luminance(current_color);
 
                 total_color += current_color * weight;
-                variance += vec2(current_luma * weight, sqr(current_luma) * sqr(weight));
+                variance += vec2(current_luma * weight, sqr(current_luma) * weight);
                 sum_weight += weight;
             }
         }
     }
 
     total_color /= sum_weight;
-    variance /= vec2(sum_weight, sqr(sum_weight));
+    variance /= vec2(sum_weight, sum_weight);
 
     return total_color;
 }
@@ -207,7 +209,19 @@ void main() {
 
     float current_distance = clamp01(length(scene_pos) / far);
 
-    vec3 reprojection = reproject_scene_space(scene_pos, is_hand, false);
+#ifdef LOD_MOD_ACTIVE
+    float lod_mc_depth = texelFetch(depthtex1, gbuffer_texel, 0).x;
+    float lod_depth = texelFetch(
+        lod_depth_tex_shading,
+        full_res_texel(uv, lod_depth_tex_shading),
+        0
+    ).x;
+    bool is_lod = is_lod_terrain(lod_mc_depth, lod_depth);
+#else
+    bool is_lod = false;
+#endif
+
+    vec3 reprojection = reproject_scene_space(scene_pos, is_hand, is_lod);
 
     bool offscreen = clamp01(reprojection.xy) != reprojection.xy
         || frameCounter == 0;

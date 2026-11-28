@@ -172,7 +172,7 @@ option.sspt_full_range_rt              = Long Range SSPT
 option.sspt_full_range_rt.comment      = Traces rays across the whole depth range so distant geometry can contribute bounce light, at a small performance cost. Disable for a shorter trace range and better frame times.
 
 option.sspt_spp                        = Samples per Pixel
-option.sspt_spp.comment                = Rays traced per pixel per frame. More rays reduce noise; the temporal accumulation and SVGF Filter smooth the rest.
+option.sspt_spp.comment                = Rays traced per pixel per frame. More rays reduce noise; the temporal accumulation and SSPT Filter smooth the rest.
 value.sspt_spp.1                       = 1
 value.sspt_spp.2                       = 2
 value.sspt_spp.3                       = 3

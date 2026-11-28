@@ -46,8 +46,10 @@ in vec2 uv;
 uniform sampler2D noisetex;
 
 uniform sampler2D colortex1;  // gbuffer 0
+uniform sampler2D colortex4;  // sky map and sky SH
 uniform sampler2D colortex6;  // ambient occlusion (ao, sss, bent normal)
 uniform sampler2D colortex14; // ao history data (reversed depth, age)
+uniform sampler2D colortex17; // directional visibility
 uniform sampler2D colortex19; // emissive radiance
 uniform sampler2D colortex27; // pre-albedo direct lighting
 
@@ -78,12 +80,54 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
+#include "/lib/util/sphericalHarmonics.glsl"
 #include "/lib/atmos/projection.glsl"
 
 #include "/lib/brdf/hammon.glsl"
 
-// Bounce brightness; kappa calibrates this at 0.5 (its indirectLightScale),
-// kept slightly lower so the bounce sits behind the direct light
+vec3 sky_miss_radiance(vec3 world_direction, vec2 screen_uv) {
+#if defined WORLD_OVERWORLD && defined DIRECTIONAL_SKYLIGHT
+    sh3 sky_sh = sh3(
+        mat3(
+            texelFetch(colortex4, ivec2(191, 2), 0).rgb,
+            texelFetch(colortex4, ivec2(191, 3), 0).rgb,
+            texelFetch(colortex4, ivec2(191, 4), 0).rgb
+        ),
+        mat3(
+            texelFetch(colortex4, ivec2(191, 5), 0).rgb,
+            texelFetch(colortex4, ivec2(191, 6), 0).rgb,
+            texelFetch(colortex4, ivec2(191, 7), 0).rgb
+        ),
+        mat3(
+            texelFetch(colortex4, ivec2(191, 8), 0).rgb,
+            texelFetch(colortex4, ivec2(191, 9), 0).rgb,
+            texelFetch(colortex4, ivec2(191, 10), 0).rgb
+        )
+    );
+    vec3 radiance = max0(sh_evaluate(sky_sh, world_direction));
+#else
+    vec3 radiance = max0(texture(colortex4, project_sky(world_direction)).rgb);
+#endif
+
+    float vertical = clamp(world_direction.y, -1.0, 1.0);
+    vec3 weights = vec3(
+        max(vertical, 0.0),
+        1.0 - abs(vertical),
+        max(-vertical, 0.0)
+    );
+    float weight_sum = max(dot(weights, vec3(1.0)), eps);
+    float directional_visibility = dot(
+        weights, clamp01(texture(colortex17, screen_uv).xyz)
+    ) / weight_sum;
+    float miss_ao = clamp01(mix(
+        texture(colortex6, screen_uv).x,
+        directional_visibility,
+        0.75
+    ));
+
+    return radiance * miss_ao;
+}
+
 const float bounce_scale = 0.25;
 
 
@@ -159,21 +203,25 @@ vec2 hash22(vec2 p) {
 //   Cosine sampling
 // ------------
 
-vec3 gen_unit_vector(vec2 p) {
-    p.x *= tau;
-    p.y = p.y * 2.0 - 1.0;
-    return vec3(
-        cos(p.x) * sqrt(1.0 - p.y * p.y),
-        sin(p.x) * sqrt(1.0 - p.y * p.y),
-        p.y
-    );
-}
-
 // Lambertian BRDF sampling without a tangent frame
 vec3 cosine_vector(vec3 vector, vec2 xy) {
-    vec3 sample_lobe = vector + gen_unit_vector(xy);
-    float length_sq = dot(sample_lobe, sample_lobe);
-    return length_sq > 0.0 ? sample_lobe * inversesqrt(length_sq) : vector;
+    float phi = tau * xy.x;
+    float r = sqrt(clamp01(xy.y));
+    vec3 local_dir = vec3(
+        r * cos(phi),
+        r * sin(phi),
+        sqrt(max0(1.0 - xy.y))
+    );
+
+    vec3 helper = abs(vector.z) < 0.999
+        ? vec3(0.0, 0.0, 1.0)
+        : vec3(0.0, 1.0, 0.0);
+    vec3 tangent = normalize_safe(cross(helper, vector));
+    vec3 bitangent = cross(vector, tangent);
+
+    return normalize_safe(
+        tangent * local_dir.x + bitangent * local_dir.y + vector * local_dir.z
+    );
 }
 
 // ------------
@@ -375,6 +423,7 @@ vec3 trace_indirect(
 
     vec3 emission = vec3(0.0);
     vec3 bounce = vec3(0.0);
+    vec3 sky_light = vec3(0.0);
 
     geometry_hit = false;
 
@@ -417,6 +466,8 @@ vec3 trace_indirect(
             vec3 pre_brdf_throughput = contribution;
                 contribution *= brdf;
 
+            vec3 hit_attenuation = vec3(1.0);
+
             if (hit_position.z < 1.0) {
                 geometry_hit = true;
 
@@ -434,11 +485,15 @@ vec3 trace_indirect(
                     hit_position,
                     true
                 );
-                vec3 hit_attenuation = traced_water_attenuation(view_pos, hit_view_pos);
+                vec3 segment_origin = ray_origin;
+                hit_attenuation = traced_water_attenuation(
+                    segment_origin,
+                    hit_view_pos
+                );
 
                 ray_origin = hit_view_pos;
 
-                float hit_distance = distance(hit_view_pos, view_pos);
+                float hit_distance = distance(hit_view_pos, segment_origin);
 
                 // Cubic emission distance falloff
                 float emission_falloff = 1.0 - linear_step(
@@ -470,8 +525,11 @@ vec3 trace_indirect(
                     break;
                 }
             } else {
-                // Rays reaching the sky contribute nothing: the SH skylight
-                // already covers sky light through the direct light buffer
+                vec3 world_direction = normalize_safe(
+                    mat3(gbufferModelViewInverse) * ray_direction
+                );
+                sky_light += sky_miss_radiance(world_direction, uv)
+                    * contribution * bounce_scale * hit_attenuation;
                 break;
             }
         }
@@ -479,6 +537,7 @@ vec3 trace_indirect(
 
     emission *= rcp(float(sspt_spp));
     bounce *= rcp(float(sspt_spp));
+    sky_light *= rcp(float(sspt_spp));
 
     // Saturate emission chroma
     float emission_luma = dot(max0(emission), vec3(0.2125, 0.7154, 0.0721));
@@ -486,7 +545,7 @@ vec3 trace_indirect(
 
     emission *= float(!hand);
 
-    return emission + bounce;
+    return emission + bounce + sky_light;
 }
 
 // ------------
