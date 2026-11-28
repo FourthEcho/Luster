@@ -1,0 +1,728 @@
+# Profiles
+
+profile.low                            = §eНизкие
+profile.medium                         = §aСредние
+profile.high                           = §bВысокие
+profile.ultra                          = §dУльтра
+
+# Screens
+
+screen.lighting                        = Освещение
+screen.fog                             = Туман
+screen.water                           = Вода
+screen.post                            = Пост-обработка
+screen.misc                            = Разное
+
+screen.weather                         = Система ежедневной погоды
+screen.reflections                     = Отражения
+screen.light_sources                   = Источники света
+screen.indirect_light                  = Indirect Light
+screen.direct_lighting                 = Прямое освещение
+screen.exposure                        = Экспозиция
+screen.box                             = Контур блоков
+screen.distant_horizons                = Distant Horizons
+screen.developer                       = Настройки разработчика
+
+screen.clouds                          = Облака
+screen.clouds_cumulus                  = Настройки кучевых облаков
+screen.clouds_altocumulus              = Настройки высококучевых облаков
+screen.clouds_cumulus_congestus        = Настройки мощнокучевых облаков
+screen.clouds_cirrus                   = Настройки перистых облаков
+screen.clouds_noctilucent              = Настройки серебристых облаков
+
+screen.rayleigh                         = Rayleigh
+screen.mie                         = Mie
+screen.mie_density              = Density
+screen.mie_color                = Color
+screen.sunlight_color                  = Цвет солнечного света
+screen.moonlight_color                 = Цвет лунного света
+screen.sunlight_morning                = Утро
+screen.sunlight_noon                   = Полдень
+screen.sunlight_evening                = Вечер
+screen.light_nether                    = Нижний мир
+screen.light_end                       = Край
+screen.fog_rlh_normal                  = Обычный цвет
+screen.fog_rlh_rain                    = Дождливый цвет
+screen.fog_rlh_arid                    = Засушливый/пустынный цвет
+screen.fog_rlh_snowy                   = Снежный цвет
+screen.fog_rlh_taiga                   = Цвет тайги
+screen.fog_rlh_jungle                  = Джунглевый цвет
+screen.fog_rlh_swamp                   = Болотный цвет
+screen.water_waves                     = Волны
+screen.water_fog_coeff                 = Коэффициенты водяного тумана
+
+screen.end_light_color                 = Цвет света
+screen.end_ambient_color               = Цвет окружения
+screen.nether_color                    = Статичный цвет
+
+screen.distance_view                   = Дальность обзора
+
+screen.fog_general                       = General
+screen.fog_environment                   = Environment Fog
+screen.water_fog_coeff_surface           = Surface
+screen.water_fog_coeff_underwater        = Underwater
+screen.bloom                             = Bloom
+screen.dof                               = Depth of Field
+screen.anti_aliasing                     = Anti-Aliasing
+screen.camera                            = Camera
+option.INFO                            = Luster Shader
+value.INFO.0                           = §eсделано FourthEcho
+value.INFO.1                           = §aсделано FourthEcho
+value.INFO.2                           = §bсделано FourthEcho
+value.INFO.3                           = §dсделано FourthEcho
+
+# World settings
+
+option.SLANTED_RAIN                    = Косой дождь
+option.SLANTED_RAIN.comment            = Частицы хосохлёста. Делают дождь немного атмосфернее
+option.RAIN_OPACITY                    = Непрозрачность дождя
+option.RAIN_OPACITY.comment            = Регулировка непрозрачности частиц дождя
+option.SEA_LEVEL                       = Уровень моря
+option.SEA_LEVEL.comment               = Y-координата моря/суши.\n\n-60.0: Суперплоский после-1.18.\n4.0: Суперплоский до-1.18.\n63.0: Нормальный.
+option.SNOW_OPACITY                    = Непрозрачность снега
+option.SNOW_OPACITY.comment            = Регулировка непрозрачности частиц снега
+# Weather
+option.RANDOM_WEATHER_VARIATION            = Случайная
+option.BIOME_WEATHER_VARIATION             = На основе биомов
+option.WEATHER_TEMPERATURE_BIAS            = Смещение температуры
+option.WEATHER_HUMIDITY_BIAS               = Смещение влажности 
+option.WEATHER_WIND_BIAS                   = Смещение по ветрености
+option.WEATHER_TEMPERATURE_VARIATION_SPEED = Скорость изменения температуры
+option.WEATHER_HUMIDITY_VARIATION_SPEED    = Скорость изменения влажности
+option.WEATHER_WIND_VARIATION_SPEED        = Скорость изменения ветрености
+
+# Lighting settings
+
+option.HANDHELD_LIGHTING               = Свет предметов
+option.HANDHELD_LIGHTING.comment       = Предметы в руках будут освещать мир. Если цветное освещение включено, свет от предметов будет такого же цвета, как и свет от блоков
+option.HANDHELD_LIGHTING_INTENSITY     = Сила света предметов
+option.HANDHELD_LIGHTING_INTENSITY.comment = Регулирует яркость света от предметов
+option.CLOUD_SHADOWS                   = Тени облаков
+option.CLOUD_SHADOWS.comment           = Тени, отбрасываемые облаками на землю
+option.CLOUD_SHADOWS_INTENSITY         = Интенсивность теней от облаков
+option.CLOUD_SHADOWS_INTENSITY.comment = Регулирует интенсивность теней от облаков
+option.DIRECTIONAL_SKYLIGHT                     = SH-освещение неба
+option.DIRECTIONAL_SKYLIGHT.comment             = Использует кодирование сферическими гармониками для направленного света неба в Верхнем мире, что даёт очень естественный результат.
+
+option.SSS_SHEEN                       = Блеск SSS
+option.SSS_SHEEN.comment               = Зеркальный эффект "блеска" на растениях и листьях помогает высокой траве и другим растениям лучше сочетаться с отражениями травы
+option.SSS_INTENSITY                   = Сила SSS
+option.SSS_INTENSITY.comment           = Регулирует яркость подповерхностного рассеяния (SSS)
+option.SHADING_STRENGTH                = Сила затенения
+option.SHADING_STRENGTH.comment        = Регулирует контрастность затенения при прямом освещении. При уменьшении этого параметра лица, обращенные от солнца и не находящиеся в тени, становятся ярче; при увеличении этого параметра они становятся темнее
+
+option.SHADOW                          = Отображение теней
+option.SHADOW_PCF                      = Фильтрация теней
+option.SHADOW_SSRT                     = Дальние тени
+option.SHADOW_SSRT_STEPS               = Шагов экранных теней
+option.SHADOW_VPS                      = Изменяющиеся тени полутени
+option.SHADOW_VPS.comment              = Тени становятся мягче по мере удаления от поверхности того, кто их отбрасывает
+option.shadowMapResolution             = Разрешение теней
+option.shadowDistance                  = Дальность теней
+option.sunPathRotation                 = Вращение солнечной траектории
+option.SHADOW_PENUMBRA_SCALE           = Мягкость теней
+option.SHADOW_PENUMBRA_SCALE.comment   = Регулирует мягкость теней
+option.ENTITY_SHADOWS                  = Тени сущностей
+option.ENTITY_SHADOWS.comment          = Могут ли сущности отбрасывать тени.\nОтключите это, чтобы повысить производительность на базах с большими фермами
+option.BLOCK_ENTITY_SHADOWS            = Тени блочных объектов
+option.SSS_STEPS                       = Шагов SSS 
+option.SSS_STEPS.comment               = Увеличьте, чтобы уменьшить количество шума на листве и других материалов с подповерхностным рассеиванием (SSS), ценой производительности.
+option.SSS_SHEEN_INTENSITY = Интенсивность блеска SSS
+option.SSS_SHEEN_INTENSITY.comment = Регулирует силу зеркального эффекта блеска на растениях и листьях.
+
+option.VANILLA_AO                      = Ванильный AO
+option.VANILLA_AO.comment              = Встроенная в Майнкрафт окружающая окклюзия
+
+option.SHADER_AO                     = Shader AO
+option.SHADER_AO.comment             = Only used for small-scale indirect shadowing when SSPT is in use to mitigate detail loss caused by SVGF Filter. Used as a fallback when SSPT is disabled.
+value.SHADER_AO.SHADER_AO_NONE       = Off
+value.SHADER_AO.SHADER_AO_SSAO       = SSAO
+value.SHADER_AO.SHADER_AO_GTAO       = GTAO
+option.SUN_NR                          = §cКрасный
+option.SUN_NG                          = §aЗеленый
+option.SUN_NB                          = §9Синий
+option.SUN_MR                          = §cКрасный
+option.SUN_MG                          = §aЗеленый
+option.SUN_MB                          = §9Синий
+option.SUN_ER                          = §cКрасный
+option.SUN_EG                          = §aЗеленый
+option.SUN_EB                          = §9Синий
+option.SUN_I                           = Сила солнца
+option.MOON_R                          = §cКрасный
+option.MOON_G                          = §aЗеленый
+option.MOON_B                          = §9Синий
+option.MOON_I                          = Интенсивность лунного света
+option.SKYLIGHT_I                      = Интенсивность солнечного света
+option.BOUNCED_LIGHT_I                 = Сила отраженного солнечного света
+option.LIGHTNING_FLASH                 = Вспышка молнии
+option.NETHER_USE_BIOME_COLOR          = Использовать цвет биома
+option.NETHER_I                        = Интенсивность окружающей среды
+option.NETHER_S                        = Насыщенность окружающей среды
+option.NETHER_R                        = §cКрасный
+option.NETHER_G                        = §aЗеленый
+option.NETHER_B                        = §9Синий
+option.END_LIGHT_R                     = §cКрасный
+option.END_LIGHT_G                     = §aЗеленый
+option.END_LIGHT_B                     = §9Синий
+option.END_LIGHT_I                     = Сила света
+option.END_AMBIENT_R                   = §cКрасный
+option.END_AMBIENT_G                   = §aЗеленый
+option.END_AMBIENT_B                   = §9Синий
+option.END_AMBIENT_I                   = Интенсивность окружающей среды
+option.BLOCKLIGHT_I                    = Сила света от блоков
+
+
+
+suffix.shadowMapResolution             = ²
+suffix.sunPathRotation                 = °
+
+value.shadowDistance.48.0              = 3 чанка
+value.shadowDistance.64.0              = 4 чанка
+value.shadowDistance.80.0              = 5 чанков
+value.shadowDistance.96.0              = 6 чанков
+value.shadowDistance.112.0             = 7 чанков
+value.shadowDistance.128.0             = 8 чанков
+value.shadowDistance.144.0             = 9 чанков
+value.shadowDistance.160.0             = 10 чанков
+value.shadowDistance.176.0             = 11 чанков
+value.shadowDistance.192.0             = 12 чанков
+value.shadowDistance.208.0             = 13 чанков
+value.shadowDistance.224.0             = 14 чанков
+value.shadowDistance.240.0             = 15 чанков
+value.shadowDistance.256.0             = 16 чанков
+value.shadowDistance.320.0             = 20 чанков
+value.shadowDistance.384.0             = 24 чанка
+value.shadowDistance.512.0             = 32 чанка
+value.shadowDistance.768.0             = 48 чанков
+value.shadowDistance.1024.0            = 64 чанка
+value.shadowDistance.2048.0            = 128 чанков
+value.shadowDistance.4096.0            = 256 чанков
+
+# Sky settings
+
+option.SUN_ANGULAR_RADIUS              = Угол солнца
+option.MOON_ANGULAR_RADIUS             = Угол луны
+option.ATMOSPHERE_SATURATION_BOOST     = Усиление насыщенности атмосферы
+option.ATMOSPHERE_SATURATION_BOOST.comment           = Увеличивает насыщенность цвета неба и солнечного света в зависимости от времени суток
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY         = Интенсивность усиления насыщенности атмосферы
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment = Регулирует интенсивность усиления насыщенности атмосферы
+option.GALAXY                          = Галактика
+option.GALAXY.comment                  = Изображение галактики в ночном небе
+option.LIGHTNING_FLASH_INTENSITY         = Lightning Flash Intensity
+option.RAINBOWS                        = Радуги
+
+# Clouds
+option.CLOUDS_CUMULUS                       = Кучевые облака
+option.CLOUDS_CUMULUS.comment               = Объемные облака на низкой высоте, напоминающие кучевые облака
+option.CLOUDS_CUMULUS_PRIMARY_STEPS_H       = Основные шаги - Горизонт
+option.CLOUDS_CUMULUS_PRIMARY_STEPS_Z       = Основные шаги - Зенит
+option.CLOUDS_CUMULUS_LIGHTING_STEPS        = Шагов освещения
+option.CLOUDS_CUMULUS_AMBIENT_STEPS         = Шагов окружающего освещения
+option.CLOUDS_CUMULUS_ALTITUDE              = Высота
+suffix.CLOUDS_CUMULUS_ALTITUDE              = m
+option.CLOUDS_CUMULUS_DEPTH             = Толщина
+option.CLOUDS_CUMULUS_DENSITY               = Плотность
+option.COVERAGE                          = Coverage
+option.COVERAGE.comment                  = Overall cumulus cloud coverage
+option.CLOUDS_CUMULUS_SIZE                  = Размер
+option.CLOUDS_CUMULUS_WIND_SPEED            = Сила ветра
+suffix.CLOUDS_CUMULUS_WIND_SPEED            = m/s
+option.CLOUDS_CUMULUS_WIND_ANGLE            = Направление ветра
+suffix.CLOUDS_CUMULUS_WIND_ANGLE            = °
+
+option.CLOUDS_ALTOCUMULUS                       = Высококучевые облака
+option.CLOUDS_ALTOCUMULUS.comment               = Объемные облака на средней высоте, напоминающие кучевые облака
+option.CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_H       = Основные шаги - Горизонт
+option.CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_Z       = Основные шаги - Зенит
+option.CLOUDS_ALTOCUMULUS_LIGHTING_STEPS        = Шагов освещения
+option.CLOUDS_ALTOCUMULUS_AMBIENT_STEPS         = Шагов окружающего освещения
+option.CLOUDS_ALTOCUMULUS_ALTITUDE              = Высота
+suffix.CLOUDS_ALTOCUMULUS_ALTITUDE              = m
+option.CLOUDS_ALTOCUMULUS_THICKNESS             = Толщина
+option.CLOUDS_ALTOCUMULUS_DENSITY               = Плотность
+option.CLOUDS_ALTOCUMULUS_COVERAGE              = Покрытие
+option.CLOUDS_ALTOCUMULUS_SIZE                  = Размер
+option.CLOUDS_ALTOCUMULUS_DETAIL_STRENGTH       = Количество деталей
+option.CLOUDS_ALTOCUMULUS_WIND_SPEED            = Сила ветра
+suffix.CLOUDS_ALTOCUMULUS_WIND_SPEED            = m/s
+option.CLOUDS_ALTOCUMULUS_WIND_ANGLE            = Направление ветра
+suffix.CLOUDS_ALTOCUMULUS_WIND_ANGLE            = °
+
+option.CLOUDS_CUMULUS_CONGESTUS                       = Мощнокучевые облака
+option.CLOUDS_CUMULUS_CONGESTUS.comment               = Массивные, далекие объемные облака
+option.CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_H       = Основные шаги - Горизонт
+option.CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_Z       = Основные шаги - Зенит
+option.CLOUDS_CUMULUS_CONGESTUS_LIGHTING_STEPS        = Шагов освещения
+option.CLOUDS_CUMULUS_CONGESTUS_AMBIENT_STEPS         = Шагов окружающего освещения
+option.CLOUDS_CUMULUS_CONGESTUS_ALTITUDE              = Высота
+suffix.CLOUDS_CUMULUS_CONGESTUS_ALTITUDE              = m
+option.CLOUDS_CUMULUS_CONGESTUS_THICKNESS             = Толщина
+option.CLOUDS_CUMULUS_CONGESTUS_DENSITY               = Плотность
+option.CLOUDS_CUMULUS_CONGESTUS_COVERAGE              = Покрытие
+option.CLOUDS_CUMULUS_CONGESTUS_SIZE                  = Размер
+option.CLOUDS_CUMULUS_CONGESTUS_DETAIL_STRENGTH       = Количество деталей
+option.CLOUDS_CUMULUS_CONGESTUS_WIND_SPEED            = Сила ветра
+suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_SPEED            = m/s
+option.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE            = Направление ветра
+suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE            = °
+
+option.CLOUDS_NOCTILUCENT              = Серебристые облака
+
+
+option.CLOUDS_TEMPORAL_UPSCALING       = Временное масштабирование
+option.CLOUDS_AERIAL_PERSPECTIVE_BOOST = Увеличение перспективы с воздуха
+option.CLOUDS_SCALE                    = Размер
+option.CLOUDS_SCALE.comment            = Применяется в качестве масштабного коэффициента ко всем облакам, чтобы придать облакам реалистичный размер и высоту, доступные во время игры. Если это значение равно 1,0, облака располагаются реалистично, а первый слой по умолчанию находится на высоте 800 блоков. Если это значение больше, то облака будут казаться меньше и располагаться ближе к земле. Это также влияет на размер теней от облаков
+suffix.CLOUDS_SCALE                    = ×
+value.CLOUDS_TEMPORAL_UPSCALING.1      = Выкл
+value.CLOUDS_TEMPORAL_UPSCALING.2      = 4×
+value.CLOUDS_TEMPORAL_UPSCALING.3      = 9×
+value.CLOUDS_TEMPORAL_UPSCALING.4      = 16×
+
+option.CLOUDS_CIRRUS                       = Перистые облака
+option.CLOUDS_CIRRUS.comment               = Плоские перистые облака
+option.CLOUDS_CIRRUS_LIGHTING_STEPS        = Шагов освещения
+option.CLOUDS_CIRRUS_ALTITUDE              = Высота
+suffix.CLOUDS_CIRRUS_ALTITUDE              = m
+option.CLOUDS_CIRRUS_DENSITY               = Плотность
+option.CLOUDS_CIRRUS_COVERAGE              = Покрытие
+option.CLOUDS_CIRRUS_SIZE                  = Размер
+option.CLOUDS_CIRRUS_DETAIL_STRENGTH       = Количество деталей
+option.CLOUDS_CIRRUS_CURL_STRENGTH         = Сила шума
+option.CLOUDS_CIRRUS_WIND_SPEED            = Сила ветра
+suffix.CLOUDS_CIRRUS_WIND_SPEED            = m/s
+option.CLOUDS_CIRRUS_WIND_ANGLE            = Направление ветра
+suffix.CLOUDS_CIRRUS_WIND_ANGLE            = °
+option.CLOUDS_CIRROCUMULUS_DENSITY         = Плотность перисто-кучевых облаков
+option.CLOUDS_CIRROCUMULUS_COVERAGE        = Покрытие перисто-кучевых облаков
+option.CLOUDS_CIRROCUMULUS_SIZE            = Размер перисто-кучевых облаков
+option.CLOUDS_CIRROCUMULUS_DETAIL_STRENGTH = Детализация перисто-кучевых облаков
+option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH   = Степень завитков перисто-кучевых облаков
+
+option.CLOUDS_NOCTILUCENT_INTENSITY    = Интенсивность
+option.CLOUDS_NOCTILUCENT_RARITY       = Редкость
+
+
+
+
+# Fog settings
+
+option.BORDER_FOG                      = Пограничный туман
+option.BORDER_FOG.comment              = Густой туман, окутывающий границы дальности прорисовки, скрывает границы чанков
+option.CAVE_FOG                        = Пещерный туман
+option.CAVE_FOG.comment                = Легкий, слегка светящийся туман, создаваемый под землей. Это делает большие пещеры более атмосферными и помогает вам увидеть их форму
+option.BLOOMY_FOG                      = Светящийся туман
+option.BLOOMY_FOG.comment              = Интенсивное свечение в тумане. Это создает видимость света от ярких объектов, рассеивающихся в тумане, и освещает область за ними. Практически без затрат на производительность
+option.BLOOMY_FOG_INTENSITY            = Сила светящегося тумана
+option.BLOOMY_FOG_INTENSITY.comment    = Регулирует силу "светящегося тумана"
+option.OVERWORLD_FOG_INTENSITY         = Сила тумана верхнего мира
+option.NETHER_FOG_INTENSITY            = Сила тумана нижнего мира
+option.VL                              = Объемное освещение (VL)
+option.VL.comment                      = Создает световые волны и переменную плотность тумана
+option.VL_RENDER_SCALE                 = Масштаб рендеринга VL
+option.AIR_FOG_CLOUDY_NOISE            = Облачный туман
+option.AIR_FOG_CLOUDY_NOISE.comment    = Едва заметные облачные формы в тумане лучше всего видны утром.\nТребует включённого объемного тумана!
+
+
+# Rayleigh Fog
+option.AIR_FOG_RAYLEIGH_FALLOFF_START             = Начало уменьшения Рэлея
+option.AIR_FOG_RAYLEIGH_FALLOFF_START.comment     = Высота над уровнем моря, на которой туман Рэлея начинает уменьшаться
+option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE         = Высота половинного ослабления Рэлея
+option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE.comment = Высота над уровнем уменьшения Рэлея, где плотность рэлеевского тумана уменьшается вдвое
+
+option.AIR_FOG_RAYLEIGH_DENSITY        = Нормальная плотность
+option.AIR_FOG_RAYLEIGH_R              = §4Красный
+option.AIR_FOG_RAYLEIGH_G              = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B              = §1Синий
+
+option.AIR_FOG_RAYLEIGH_DENSITY_RAIN   = Плотность дождя
+option.AIR_FOG_RAYLEIGH_R_RAIN         = §4Красный
+option.AIR_FOG_RAYLEIGH_G_RAIN         = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B_RAIN         = §1Синий
+
+option.AIR_FOG_RAYLEIGH_DENSITY_ARID   = Плотность в засушливых биомах
+option.AIR_FOG_RAYLEIGH_R_ARID         = §4Красный
+option.AIR_FOG_RAYLEIGH_G_ARID         = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B_ARID         = §1Синий
+
+option.AIR_FOG_RAYLEIGH_DENSITY_SNOWY  = Плотность в заснеженном биоме
+option.AIR_FOG_RAYLEIGH_R_SNOWY        = §4Красный
+option.AIR_FOG_RAYLEIGH_G_SNOWY        = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B_SNOWY        = §1Синий
+
+option.AIR_FOG_RAYLEIGH_DENSITY_TAIGA  = Плотность в тайге
+option.AIR_FOG_RAYLEIGH_R_TAIGA        = §4Красный
+option.AIR_FOG_RAYLEIGH_G_TAIGA        = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B_TAIGA        = §1Синий
+
+option.AIR_FOG_RAYLEIGH_DENSITY_JUNGLE = Плотность в джунглях
+option.AIR_FOG_RAYLEIGH_R_JUNGLE       = §4Красный
+option.AIR_FOG_RAYLEIGH_G_JUNGLE       = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B_JUNGLE       = §1Синий
+
+option.AIR_FOG_RAYLEIGH_DENSITY_SWAMP  = Плотность на болотах
+option.AIR_FOG_RAYLEIGH_R_SWAMP        = §4Красный
+option.AIR_FOG_RAYLEIGH_G_SWAMP        = §2Зеленый
+option.AIR_FOG_RAYLEIGH_B_SWAMP        = §1Синий
+
+# Mie Fog
+option.AIR_FOG_MIE_DENSITY_MORNING           = Утренняя плотность
+option.AIR_FOG_MIE_DENSITY_NOON              = Дневная плотность
+option.AIR_FOG_MIE_DENSITY_EVENING           = Вечерняя плотность
+option.AIR_FOG_MIE_DENSITY_MIDNIGHT          = Ночная плотность
+option.AIR_FOG_MIE_DENSITY_RAIN              = Плотность дождя
+option.AIR_FOG_MIE_DENSITY_BLUE_HOUR         = Плотность рассвета/заката
+option.AIR_FOG_MIE_FALLOFF_START             = Начало уменьшения Ми
+option.AIR_FOG_MIE_FALLOFF_START.comment     = Высота над уровнем моря, на которой туман Ми начинает уменьшаться
+option.AIR_FOG_MIE_FALLOFF_HALF_LIFE         = Высота половинного ослабления Ми
+option.AIR_FOG_MIE_FALLOFF_HALF_LIFE.comment = Высота над уровнем уменьшения Ми, где плотность тумана Ми уменьшается вдвое
+option.AIR_FOG_MIE_R                     = §c▍ §fRed
+option.AIR_FOG_MIE_G                     = §a▍ §fGreen
+option.AIR_FOG_MIE_B                     = §9▍ §fBlue
+option.AIR_FOG_MIE_ANISOTROPY            = Fog Mie Anisotropy
+option.AIR_FOG_MIE_ANISOTROPY.comment    = Forward-scattering anisotropy of the Mie fog halo. Higher values produce a tighter, brighter sun halo.
+option.AIR_FOG_MIE_SKY_ANISOTROPY        = Sky Mie Anisotropy
+option.AIR_FOG_MIE_SKY_ANISOTROPY.comment = Forward-scattering anisotropy of the Mie haze in the sky gradient.
+
+
+# Materials settings
+
+option.POM                             = Отображение параллаксной окклюзии
+option.TEXTURE_FORMAT                  = Формат текстур
+option.TEXTURE_FORMAT.comment          = Формат текстуры, используемый пакетом ресурсов. Большинство современных пакетов ресурсов используют LabPBR, в то время как пакеты, предназначенные для работы с SEUS, могут использовать OldPBR
+option.DIRECTIONAL_LIGHTMAPS           = Карты направленного света
+option.DIRECTIONAL_LIGHTMAPS.comment   = Свет от блоков и неба будет затронут картами нормалей. Может вызвать некоторые визуальные проблемы из-за ограничений метода
+option.POM_DEPTH                       = Глубина параллакса
+option.POM_DEPTH.comment               = Регулирует глубину эффекта параллаксного окклюзионного отображения (POM)
+option.POM_SAMPLES                     = Образцов параллакса
+option.POM_SAMPLES.comment             = Регулирует качество POM в ущерб производительности
+option.POM_SHADOW                      = Самозатеняющийся POM
+option.POM_SHADOW.comment              = Самозатенение для POM. Требуются зеркальные отражения!
+option.POM_SHADOW_SAMPLES              = Образцов самозатенения POM
+option.POM_SHADOW_SAMPLES.comment      = Регулирует качество параллаксных теней в ущерб производительности
+option.POM_SLOPE_NORMALS               = Нормали наклона POM
+option.POM_DISTANCE                    = Дальность POM
+option.REFRACTIONS                      = Преломление  
+
+suffix.POM_DEPTH                       = m
+suffix.POM_DISTANCE                    = m
+
+value.TEXTURE_FORMAT.TEXTURE_FORMAT_LAB = LabPBR
+value.TEXTURE_FORMAT.TEXTURE_FORMAT_OLD = Old PBR
+
+option.ENVIRONMENT_REFLECTIONS         = Отражения окружающей среды
+option.ENVIRONMENT_REFLECTIONS.comment = Отражения в пространстве экрана. Вода и блестящие блоки отражают окружающую среду. Большое влияние на производительность
+option.SKY_REFLECTIONS                 = Отражения неба
+option.SKY_REFLECTIONS.comment         = Заставляет воду и блестящие глыбы отражать небо
+option.SSR_ROUGHNESS_SUPPORT           = Поддержка шероховатости
+option.SSR_ROUGHNESS_SUPPORT.comment   = Делает отражения на шероховатых поверхностях действительно шероховатыми. Значительное влияние на производительность
+option.SSR_RAY_COUNT                   = Количество лучей
+option.SSR_RAY_COUNT.comment           = Количество лучей, отслеживаемых для получения грубых отражений. Чем больше лучей, тем меньше шума, но хуже производительность
+option.SSR_INTERSECTION_STEPS_SMOOTH   = Шаги пересечения - Гладкий
+option.SSR_INTERSECTION_STEPS_SMOOTH.comment = Регулирует точность плавного отражения в ущерб производительности
+option.SSR_INTERSECTION_STEPS_ROUGH    = Шаги пересечения - Грубый
+option.SSR_INTERSECTION_STEPS_ROUGH.comment = Регулирует точность грубых отражений в ущерб производительности
+option.SSR_REFINEMENT_STEPS            = Шагов доработки
+option.SSR_REFINEMENT_STEPS.comment    = Регулирует точность всех отражений в ущерб производительности
+option.SSR_ROUGHNESS_THRESHOLD         = Порог шероховатости
+option.SSR_ROUGHNESS_THRESHOLD.comment = Определяет, насколько гладкой должна быть поверхность для появления отражений
+option.SKY_OCCLUSION                   = Перекрытие неба
+option.SKY_OCCLUSION.comment           = Регулирует, насколько отражения неба затухают в областях с низким уровнем небесного света
+
+# Water settings
+option.WATER_CAUSTICS=Projected Caustics
+option.WATER_CAUSTICS.comment=Enables projected caustic light patterns.
+
+option.WATER_CAUSTICS_INTENSITY = Intensity
+option.WATER_CAUSTICS_INTENSITY.comment = Controls the brightness of projected caustic light patterns.
+option.WATER_EDGE_HIGHLIGHT            = Выделение кромки воды
+option.WATER_EDGE_HIGHLIGHT.comment    = Пена выделяет места, где вода встречается с рельефом. В некоторых случаях помогает сделать воду более заметной
+option.WATER_EDGE_HIGHLIGHT_INTENSITY = Intensity
+option.SNELLS_WINDOW                   = Окно Снелла
+option.SNELLS_WINDOW.comment           = Взглянув вверх под водой вы увидите освещенный круг, за границами которого вода темнее.
+option.WATER_TEXTURE                   = Текстура воды
+option.WATER_TEXTURE.comment           = Как использовать текстуру ванильной воды.\n\n Выкл. - текстура воды отсутствует.\nОсновное: текстура воды придает воде блики, как это работает в Bedrock RTX.\nВанильное: текстура воды используется как любая другая текстура
+
+value.WATER_TEXTURE.WATER_TEXTURE_OFF                   = Выкл
+value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT             = Основное
+value.WATER_TEXTURE.WATER_TEXTURE_VANILLA               = Ванильное
+value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT_UNDERGROUND = Подсветка (только под землёй)
+
+option.WATER_WAVES                     = Включено
+option.WATER_WAVE_ITERATIONS           = Повторения
+option.WATER_WAVE_STRENGTH             = Сила
+option.WATER_WAVE_FREQUENCY            = Частота
+option.WATER_WAVE_SPEED_STILL          = Скорость (Спокойная)
+option.WATER_WAVE_SPEED_FLOWING        = Скорость (Текущая)
+option.WATER_WAVE_PERSISTENCE          = Стойкость 
+option.WATER_WAVE_LACUNARITY           = Лакунарность
+option.WATER_PARALLAX                  = Параллакс воды
+option.WATER_PARALLAX.comment          = Делает волны на воде трехмерными
+option.WATER_DISPLACEMENT              = Смещение поверхности
+option.WATER_DISPLACEMENT.comment      = Подобно тому, как колышутся листья, это заставляет саму геометрию воды слегка колебаться, поэтому береговая линия кажется менее ровной
+option.WATER_WAVES_HEIGHT_VARIATION    = Вариация высоты водных волн
+option.WATER_WAVES_HEIGHT_VARIATION.comment   = Высота водных волн изменяется в пространстве
+
+option.WATER_ABSORPTION_R              = Поглощение красного
+option.WATER_ABSORPTION_G              = Поглощение зеленого
+option.WATER_ABSORPTION_B              = Поглощение синего
+option.WATER_SCATTERING                = Рассеяние
+
+option.WATER_ABSORPTION_R_UNDERWATER   = Поглощение красного - Под водой
+option.WATER_ABSORPTION_G_UNDERWATER   = Поглощение зеленого - Под водой
+option.WATER_ABSORPTION_B_UNDERWATER   = Поглощение синего - Под водой
+option.WATER_SCATTERING_UNDERWATER     = Рассеяние - Под водой
+
+# Post-processing settings
+
+option.BLOOM                           = Свечение
+option.BLOOM.comment                   = Эффект мягкого "свечения" вокруг ярких областей и источников света
+option.BLOOM_INTENSITY                 = Интенсивность
+option.BLOOM_SPREAD = Распространение
+option.BLOOM_UPSAMPLING_FILTER = Фильтр увеличения
+option.BLOOM_INTENSITY.comment         = Определяет, насколько сильно свечение влияет на конечное изображение
+option.DOF                             = Глубина резкости (DoF)
+option.DOF.comment                     = Эффект фокусировки камеры - размывает области, находящиеся не в фокусе
+option.DOF_SAMPLES                     = Образцов DoF
+option.DOF_SAMPLES.comment             = Количество отснятых проб для определения глубины резкости. Большее количество отснятых проб приводит к более качественному размытию, но требует большей производительности
+option.MOTION_BLUR                     = Размытие движения
+option.MOTION_BLUR.comment             = Кинематографическое размытие в движении также полезно для сглаживания низкой частоты кадров, но может вызвать укачивание
+option.MOTION_BLUR_INTENSITY           = Интенсивность
+option.MOTION_BLUR_INTENSITY.comment   = Регулирует силу размытия движения
+option.VIGNETTE                        = Виньетка
+option.VIGNETTE.comment                = Затемняет края экрана
+option.VIGNETTE_INTENSITY              = Интенсивность
+option.VIGNETTE_INTENSITY.comment      = Регулирует силу виньетки
+
+value.DOF_FOCUS.-1.0                   = Автоматически
+
+
+
+# Color Grading
+
+suffix.GRADE_WHITE_BALANCE             = K
+suffix.GRADE_GREEN_HUE_SHIFT           = °
+
+option.PURKINJE_SHIFT                  = Сдвиг Пуркинье
+option.PURKINJE_SHIFT.comment          = Имитирует воздействие слабого освещения на зрение человека, снижая насыщенность всех цветов и затемняя красные оттенки
+option.PURKINJE_SHIFT_INTENSITY        = Сила сдвига Пуркинье
+
+# Exposure
+
+option.ADVANCED_EXPOSURE                         = Автоматическая экспозиция
+option.LOCAL_EXPOSURE                        = Local Exposure
+option.AUTO_EXPOSURE_MIN                     = Минимальная экспозиция
+option.AUTO_EXPOSURE_MAX                     = Максимальная экспозиция
+option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT      = Скорость экспозиции - Увеличение
+option.AUTO_EXPOSURE_RATE_BRIGHT_TO_DIM      = Скорость экспозиции - Уменьшение
+option.MANUAL_EXPOSURE_VALUE                 = Ручное значение экспозиции
+option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS = Использовать ползунок яркости
+option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment = Значение экспозиции интерполируется между минимальной и максимальной экспозицией на основе ползунка яркости в меню настроек видео
+option.HISTOGRAM_BINS                        = Ячейки гистограммы
+option.HISTOGRAM_TARGET                      = Целевое значение CDF гистограммы
+
+
+# Misc settings
+
+option.DEBUG_VIEW                      = Отладочное представление
+option.DEBUG_SAMPLER                   = Отладочный сэмплер
+option.TONEMAP_COMPARISON = Включено
+option.tonemap_left = Левый режим
+option.tonemap_right = Правый режим
+
+value.DEBUG_VIEW.DEBUG_VIEW_NONE       = Выкл
+value.DEBUG_VIEW.DEBUG_VIEW_SAMPLER    = Сэмплер
+value.DEBUG_VIEW.DEBUG_VIEW_HISTOGRAM  = Гистограмма
+value.DEBUG_VIEW.DEBUG_VIEW_WEATHER    = Погода
+
+value.tonemap_left.tonemap_aces_fit       = Academy Fit
+value.tonemap_left.tonemap_aces_full      = Academy RRT
+value.tonemap_left.tonemap_lottes         = Lottes
+value.tonemap_left.tonemap_hejl_2015      = Hejl 2015
+value.tonemap_left.tonemap_hejl_burgess   = Hejl-Burgess
+value.tonemap_left.tonemap_uncharted_2    = Uncharted 2
+value.tonemap_left.tonemap_tech           = Tech
+value.tonemap_left.tonemap_ozius          = Ozius
+value.tonemap_left.tonemap_reinhard       = Reinhard
+value.tonemap_left.tonemap_reinhard_jodie = Reinhard-Jodie
+
+value.tonemap_right.tonemap_aces_fit       = Academy Fit
+value.tonemap_right.tonemap_aces_full      = Academy RRT
+value.tonemap_right.tonemap_lottes         = Lottes
+value.tonemap_right.tonemap_hejl_burgess   = Hejl-Burgess
+value.tonemap_right.tonemap_hejl_2015      = Hejl 2015
+value.tonemap_right.tonemap_uncharted_2    = Uncharted 2
+value.tonemap_right.tonemap_tech           = Tech
+value.tonemap_right.tonemap_ozius          = Ozius
+value.tonemap_right.tonemap_reinhard       = Reinhard
+value.tonemap_right.tonemap_reinhard_jodie = Reinhard-Jodie
+
+# Distance View 
+
+option.DISTANCE_VIEW                   = Включена
+option.DISTANCE_VIEW_METHOD            = Метод
+option.DISTANCE_VIEW_MAX_DISTANCE      = Максимальная дальность
+suffix.DISTANCE_VIEW_MAX_DISTANCE      = m
+
+value.DISTANCE_VIEW_METHOD.DISTANCE_VIEW_DISTANCE = Дальность
+value.DISTANCE_VIEW_METHOD.DISTANCE_VIEW_DEPTH    = Глубина
+
+# Box
+
+option.BOX_MODE                 = Режим
+option.BOX_MODE.comment         = Режим рамки выделения \n\nОтсутствует: По умолчанию \nЦвет: Пользовательский цвет \nРадуга: Необычный RGB-эффект
+value.BOX_MODE.BOX_MODE_NONE    = Отсутствует
+value.BOX_MODE.BOX_MODE_COLOR   = Цвет
+value.BOX_MODE.BOX_MODE_RAINBOW = Радуга
+option.BOX_COLOR_R              = §cКрасный
+option.BOX_COLOR_G              = §aЗеленый
+option.BOX_COLOR_B              = §9Синий
+option.BOX_EMISSION             = Свечение
+option.BOX_EMISSION.comment     = Повышает яркость цвета выше 1. Требуется включённое свечение.
+option.BOX_LINE_WIDTH           = Ширина линии
+
+# Distant Horizons
+
+option.DH_OVERDRAW_DISTANCE    = Дальность перерисовки
+option.DH_OVERDRAW_DISTANCE.comment = Задает, насколько далеко рельеф Distant Horizons отображается за пределами обычной дальности прорисовки мира.
+option.DH_OVERDRAW_FADE_LENGTH = Длина затухания перерисовки
+option.DH_OVERDRAW_FADE_LENGTH.comment = Определяет расстояние, на котором рельеф Distant Horizons плавно исчезает на границе дополнительной области прорисовки.
+option.NOISE_ON_DH_TERRAIN     = Шум на ландшафте DH
+option.NOISE_ON_DH_TERRAIN.comment = Применяет шейдерный шум к рельефу Distant Horizons.
+
+screen.shadow_quality                      = Качество
+option.END_FOG_INTENSITY                    = Плотность тумана Энда
+option.END_FOG_INTENSITY.comment            = Настраивает плотность объёмного тумана в Энде. Требуется объёмный туман.
+screen.fog_mist_coefficients = Mist
+screen.fog_mist_coefficients.comment = Controls Mist's base density, RGB extinction/scattering tint, and single-scattering albedo.
+screen.fog_mist = Mist
+screen.fog_mist.comment = Advanced Mist layer height, vertical falloff, scattering anisotropy, and direct-light attenuation quality.
+option.AIR_FOG_MIST_DENSITY = Density
+option.AIR_FOG_MIST_DENSITY.comment = Normalized Mist Density from 0.0 to 1.0. The control maps to a base extinction coefficient of 0.0-0.02 per block before weather and biome modulation; 1.0 produces very dense mist.
+option.AIR_FOG_MIST_R = §c▍ §fMist Red
+option.AIR_FOG_MIST_R.comment = Controls the red-channel extinction and scattering tint of atmospheric mist.
+option.AIR_FOG_MIST_G = §a▍ §fMist Green
+option.AIR_FOG_MIST_G.comment = Controls the green-channel extinction and scattering tint of atmospheric mist.
+option.AIR_FOG_MIST_B = §9▍ §fMist Blue
+option.AIR_FOG_MIST_B.comment = Controls the blue-channel extinction and scattering tint of atmospheric mist.
+option.AIR_FOG_MIST_ALBEDO = Single Scattering Albedo
+option.AIR_FOG_MIST_ALBEDO.comment = Sets the fraction of mist extinction that is redirected as scattering. Higher values make the mist brighter without increasing its total extinction.
+option.AIR_FOG_MIST_ADVANCED_SHADING = Advanced Mist Shading
+option.AIR_FOG_MIST_ADVANCED_SHADING.comment = Adds secondary sun-ray integration through the mist for more realistic directional light attenuation in volumetric fog. This has an additional performance cost; Mist Lighting Steps controls its quality.
+option.AIR_FOG_MIST_ALTITUDE = Mist Altitude
+option.AIR_FOG_MIST_ALTITUDE.comment = Sets the maximum height of the mist layer above sea level. A smooth fade prevents a hard horizontal boundary.
+option.AIR_FOG_MIST_FALLOFF = Mist Falloff
+option.AIR_FOG_MIST_FALLOFF.comment = Controls how quickly mist density thins with height above sea level.
+option.AIR_FOG_MIST_ANISOTROPY = Mist Mie Anisotropy
+option.AIR_FOG_MIST_ANISOTROPY.comment = Controls the forward-scattering bias of the mist aerosol phase function.
+option.AIR_FOG_MIST_LIGHTING_STEPS = Mist Lighting Steps
+option.AIR_FOG_MIST_LIGHTING_STEPS.comment = Number of samples along the sun direction used by Advanced Mist Shading. More steps improve light attenuation accuracy at additional performance cost.
+screen.water_surface = Water Surface
+option.WATER_TEXTURE_INTENSITY = Intensity
+option.WATER_TEXTURE_INTENSITY.comment = Controls the strength of the water texture highlights.
+option.REFRACTIONS.comment = Enables or disables screen-space refractions.
+screen.tonemap_comparison = Сравнение тональных карт
+option.TONEMAP_SPLIT = Положение разделителя
+
+# Color Grading
+screen.CGRADE=Color Grading
+screen.GRADING_BASIC=Basic
+screen.GRADING_LGG=Lift, Gamma & Gain
+screen.GRADING_CURVE=Perceptual Curve
+screen.GRADING_SPLIT=Split Toning
+screen.GRADING_SELECTIVE=Selective Color
+screen.ACES=Academy Color (ACES)
+option.DO_COLOR_GRADING=Color Grading
+option.DO_COLOR_GRADING.comment=Enables the adjustable color-grading pipeline and its grading controls.
+option.GRADE_BRIGHTNESS=Brightness
+option.GRADE_CONTRAST=Contrast
+option.GRADE_SATURATION=Saturation
+option.GRADE_WHITE_BALANCE=White Balance (K)
+option.GRADE_ORANGE_SAT_BOOST=§c▍ §fOrange Saturation
+option.GRADE_TEAL_SAT_BOOST=§b▍ §fTeal Saturation
+option.GRADE_GREEN_SAT_BOOST=§a▍ §fGreen Saturation
+option.GRADE_GREEN_HUE_SHIFT=§a▍ §fGreen Hue Shift
+option.GRADE_PIVOT=Contrast Pivot
+option.GRADE_VIBRANCE=Vibrance
+option.GRADE_LIFT_R=§c▍ §fLift — Red
+option.GRADE_LIFT_G=§a▍ §fLift — Green
+option.GRADE_LIFT_B=§9▍ §fLift — Blue
+option.GRADE_GAMMA_R=§c▍ §fGamma — Red
+option.GRADE_GAMMA_G=§a▍ §fGamma — Green
+option.GRADE_GAMMA_B=§9▍ §fGamma — Blue
+option.GRADE_GAIN_R=§c▍ §fGain — Red
+option.GRADE_GAIN_G=§a▍ §fGain — Green
+option.GRADE_GAIN_B=§9▍ §fGain — Blue
+option.GRADE_OKLAB_PIVOT=Perceptual Pivot
+option.GRADE_OKLAB_CONTRAST=Perceptual Contrast
+option.GRADE_BLACK_POINT=Black Point
+option.GRADE_WHITE_POINT=White Point
+option.GRADE_SHADOW_LOW=Shadow Range Start
+option.GRADE_SHADOW_HIGH=Shadow Range End
+option.GRADE_HIGHLIGHT_LOW=Highlight Range Start
+option.GRADE_HIGHLIGHT_HIGH=Highlight Range End
+option.GRADE_SHADOW_STRENGTH=Shadow Hue Strength
+option.GRADE_SHADOW_HUE=Shadow Hue Rotation
+option.GRADE_MID_STRENGTH=Midtone Hue Strength
+option.GRADE_MID_HUE=Midtone Hue Rotation
+option.GRADE_HIGHLIGHT_STRENGTH=Highlight Hue Strength
+option.GRADE_HIGHLIGHT_HUE=Highlight Hue Rotation
+option.GRADE_SHADOW_TINT_SAT=Shadow Tint Saturation
+option.GRADE_SHADOW_TINT_HUE=Shadow Tint Hue
+option.GRADE_HIGHLIGHT_TINT_SAT=Highlight Tint Saturation
+option.GRADE_HIGHLIGHT_TINT_HUE=Highlight Tint Hue
+option.GRADE_SELECTIVE_BLEND=Selective Blend
+option.ACES_RRT_EXPOSURE_BIAS=Input Exposure Bias
+option.ACES_RRT_GAMMA_LIFT=Gamma Lift
+option.ACES_RRT_GLOW_GAIN_OFFSET=Glow Gain Offset
+option.ACES_RRT_SAT_OFFSET=Input Saturation Offset
+option.ACES_ODT_SAT_OFFSET=Output Saturation Offset
+option.TONEMAP_OPERATOR=Tonemap Operator
+option.TONEMAP_OPERATOR.comment=Selects the tone-mapping operator used to convert HDR colors for display.
+value.TONEMAP_OPERATOR.tonemap_aces_fit=Academy Fit
+value.TONEMAP_OPERATOR.tonemap_aces_full=Academy RRT
+value.TONEMAP_OPERATOR.tonemap_lottes=Lottes
+value.TONEMAP_OPERATOR.tonemap_hejl_2015=Hejl 2015
+value.TONEMAP_OPERATOR.tonemap_hejl_burgess=Hejl-Burgess
+value.TONEMAP_OPERATOR.tonemap_tech=Tech
+value.TONEMAP_OPERATOR.tonemap_uncharted_2=Uncharted 2
+value.TONEMAP_OPERATOR.tonemap_ozius=Ozius
+value.TONEMAP_OPERATOR.tonemap_reinhard=Reinhard
+value.TONEMAP_OPERATOR.tonemap_reinhard_jodie=Reinhard-Jodie
+
+# Lens flare
+screen.lens_flare= Lens Flare
+option.LENS_FLARE_TOGGLE=Flare
+option.LENS_FLARE_TOGGLE.comment=Enables the lens flare effect.
+option.LENS_FLARE_HALO_TOGGLE=Halo
+option.LENS_FLARE_HALO_TOGGLE.comment=Enables the halo component of the lens flare.
+option.LENS_FLARE_INTENSITY=Flare Intensity
+option.LENS_FLARE_THRESHOLD=Threshold
+option.LENS_FLARE_GHOST_COUNT=Flare Count
+option.LENS_FLARE_GHOST_SPACE=Flare Spacing
+option.LENS_FLARE_HALO_RAD=Halo Radius
+option.LENS_FLARE_HALO_DEPTH=Halo Depth
+
+# Anti-Aliasing
+option.RESOLUTION_SCALE=TAAU Ratio
+option.RESOLUTION_SCALE.comment=Rendering scale for temporal upscaling. 1.00 is native resolution; lower values render fewer pixels and upscale with TAA.
+option.TAAU_FXAA_POST_PASS=FXAA Pass
+option.TAAU_FXAA_POST_PASS.comment=Applies an extra pass of FXAA after the TAA(U) to smooth out remaining aliasing.
+option.CAS_STRENGTH=Image Sharpen Strength
+option.CAS_STRENGTH.comment=Controls the strength of Contrast-Adaptive Sharpening applied to the final image.
+option.TAA_BLEND_WEIGHT=Minimum Sample Weight
+option.TAA_BLEND_WEIGHT.comment=Minimum weight of the current frame in temporal accumulation. Higher values reduce anti-aliasing and upscaling sharpness.
+option.TAA_ANTI_FLICKER=Anti-Flicker
+option.TAA_ANTI_FLICKER.comment=Reduces flickering from aggressive clipping at the cost of increased ghosting.
+option.TAA_LUMA_REJECTION=Luminance Rejection
+option.TAA_LUMA_REJECTION.comment=Controls how strongly luminance differences reject history samples during temporal clipping.
+option.RESAMPLING_PARAM=Lanczos Sharpness
+option.RESAMPLING_PARAM.comment=Controls the sharpness of the Lanczos resampling filter. Lower values are sharper, higher values are softer.
+screen.crepuscular_rays = Crepuscular Rays
+option.CREPUSCULAR_RAYS = Enabled
+option.CREPUSCULAR_RAYS.comment = Light shafts through the clouds
+option.CREPUSCULAR_RAYS_INTENSITY = Intensity
+option.CREPUSCULAR_RAYS_STEPS_HORIZON = Horizon Steps
+option.CREPUSCULAR_RAYS_STEPS_ZENITH = Zenith Steps
+option.minimum_ambient_illum              = Min Ambient Light
+option.minimum_ambient_illum.comment = Minimum ambient light contribution.

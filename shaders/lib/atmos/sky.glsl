@@ -1,133 +1,109 @@
-/*
-====================================================================================================
-
-    Copyright (C) 2026 FourthEcho
-
-    All Rights Reserved unless otherwise explicitly stated.
-
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
-*/
-
 #if !defined INCLUDE_ATMOS_SKY
 #define INCLUDE_ATMOS_SKY
 
 #include "/lib/util/color.glsl"
-#include "/lib/util/fastMath.glsl"
-#include "/lib/util/random.glsl"
+#include "/lib/util/dither.glsl"
+#include "/lib/util/math.glsl"
+#include "/lib/offset/random.glsl"
 
-#if defined WORLD_OVERWORLD || defined WORLD_END
-#if !defined INCLUDE_ATMOS_SKY_STARS
-#define INCLUDE_ATMOS_SKY_STARS
+#if !defined INCLUDE_SKY_STARS
+#define INCLUDE_SKY_STARS
 
 // Stars based on https://www.shadertoy.com/view/Md2SR3
 
-vec3 unstableStarField(vec2 coord, float starThresh) {
-    const float minTemp = 4500.0;
-    const float maxTemp = 8500.0;
+vec3 unstable_star_field(vec2 coord, float star_threshold) {
+    const float min_temp = 4500.0;
+    const float max_temp = 8500.0;
 
     vec4 noise = hash4(coord);
 
-    float star = linearStep(starThresh, 1.0, noise.x);
-    star = pow16(star) * starsIntensity;
+    float star = linear_step(star_threshold, 1.0, noise.x);
+    star = pow16(star) * STARS_INTENSITY;
 
-    float temp = mix(minTemp, maxTemp, noise.y);
+    float temp = mix(min_temp, max_temp, noise.y);
     vec3 color = blackbody(temp);
 
-    const float twinkleSpeed = 2.0;
-    float twinkleAmount = noise.z;
-    float twinkleOffset = tau * noise.w;
+    const float twinkle_speed = 2.0;
+    float twinkle_amount = noise.z;
+    float twinkle_offset = tau * noise.w;
     star *= 1.0
-        - twinkleAmount
-            * cos(frameTimeCounter * twinkleSpeed + twinkleOffset);
+        - twinkle_amount
+            * cos(frameTimeCounter * twinkle_speed + twinkle_offset);
 
     return star * color;
 }
 
 // Stabilizes the star field by sampling at the four neighboring integer
 // coordinates and interpolating
-vec3 stableStarField(vec2 coord, float starThresh) {
+vec3 stable_star_field(vec2 coord, float star_threshold) {
     coord = abs(coord) + 33.3 * step(0.0, coord);
     vec2 i, f = modf(coord, i);
 
-    f.x = cubicSmooth(f.x);
-    f.y = cubicSmooth(f.y);
+    f.x = cubic_smooth(f.x);
+    f.y = cubic_smooth(f.y);
 
-    return unstableStarField(i + vec2(0.0, 0.0), starThresh) * (1.0 - f.x)
+    return unstable_star_field(i + vec2(0.0, 0.0), star_threshold) * (1.0 - f.x)
         * (1.0 - f.y)
-        + unstableStarField(i + vec2(1.0, 0.0), starThresh) * f.x
+        + unstable_star_field(i + vec2(1.0, 0.0), star_threshold) * f.x
         * (1.0 - f.y)
-        + unstableStarField(i + vec2(0.0, 1.0), starThresh) * f.y
+        + unstable_star_field(i + vec2(0.0, 1.0), star_threshold) * f.y
         * (1.0 - f.x)
-        + unstableStarField(i + vec2(1.0, 1.0), starThresh) * f.x * f.y;
+        + unstable_star_field(i + vec2(1.0, 1.0), star_threshold) * f.x * f.y;
 }
 
-vec3 drawStars(vec3 rayDir, float galaxyLuminance) {
+vec3 draw_stars(vec3 ray_dir, float galaxy_luminance) {
     // Adjust star threshold so that brightest stars appear first
 #if defined WORLD_OVERWORLD
-    float starThresh = 1.0
-        - 0.05 * starsCoverage * smoothstep(-0.2, 0.05, -sunDir.y)
-        - 0.5 * cube(galaxyLuminance);
+    float star_threshold = 1.0
+        - 0.05 * STARS_COVERAGE * smoothstep(-0.2, 0.05, -sun_dir.y)
+        - 0.5 * cube(galaxy_luminance);
 #else
-    float starThresh = 1.0 - 0.008 * starsCoverage;
+    float star_threshold = 1.0 - 0.008 * STARS_COVERAGE;
 #endif
 
     // Project ray direction onto the plane
-    vec2 coord = rayDir.xy * rcp(abs(rayDir.z) + length(rayDir.xy))
-        + 41.21 * sign(rayDir.z);
+    vec2 coord = ray_dir.xy * rcp(abs(ray_dir.z) + length(ray_dir.xy))
+        + 41.21 * sign(ray_dir.z);
     coord *= 600.0;
 
-    return stableStarField(coord, starThresh);
+    return stable_star_field(coord, star_threshold);
 }
 
-#endif // INCLUDE_ATMOS_SKY_STARS
-
-#endif
+#endif // INCLUDE_SKY_STARS
 
 //----------------------------------------------------------------------------//
 #if defined WORLD_OVERWORLD
 
-#include "/lib/brdf/fresnel.glsl"
-#define LUSTER_INCLUDE_MOON_PHASE_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_MOON_PHASE_COLOR
-#define LUSTER_INCLUDE_LIGHT_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_LIGHT_COLOR
-#define LUSTER_INCLUDE_WEATHER_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_WEATHER_COLOR
+#include "/lib/light/colors.glsl"
 #if !defined INCLUDE_MISC_LIGHTNING_FLASH
 #define INCLUDE_MISC_LIGHTNING_FLASH
 
-#ifdef lightningFlash
-uniform float lightningFlashIris;
-#define LIGHTNING_FLASH_UNIFORM lightningFlashIris
+#ifdef LIGHTNING_FLASH
+#if defined IS_IRIS
+uniform float lightning_flash_iris;
+#define LIGHTNING_FLASH_UNIFORM lightning_flash_iris
+#else
+uniform float lightning_flash_of;
+#define LIGHTNING_FLASH_UNIFORM lightning_flash_of
+#endif
 #else
 #define LIGHTNING_FLASH_UNIFORM 0.0
 #endif
 
-const float lightningFlashIntensity = 4.0;
+const float lightning_flash_intensity = LIGHTNING_FLASH_INTENSITY;
 
 #endif // INCLUDE_MISC_LIGHTNING_FLASH
+
 #include "/lib/atmos/air/atmosphere.glsl"
 #include "/lib/atmos/projection.glsl"
-
-#if !defined INCLUDE_ATMOS_SKY_RAINBOW
-#define INCLUDE_ATMOS_SKY_RAINBOW
+#if !defined INCLUDE_SKY_RAINBOW
+#define INCLUDE_SKY_RAINBOW
 
 #include "/lib/util/color.glsl"
-#include "/lib/util/fastMath.glsl"
+#include "/lib/util/math.glsl"
 
 // Colours of the rainbow, specified in CIE LAB
-const vec3[] rainbowColorsLab = vec3[](
+const vec3[] rainbow_colors_lab = vec3[](
     // Black (padding)
     vec3(0.0, 0.0, 0.0),
     // Red
@@ -148,549 +124,202 @@ const vec3[] rainbowColorsLab = vec3[](
     vec3(0.0, 0.0, 0.0)
 );
 
-const float firstRainbowMiddleAngle = 42.0 * degree;
-const float firstRainbowThickness = 4.0 * degree;
-const float secondRainbowMiddleAngle = 47.0 * degree;
-const float secondRainbowThickness = 3.0 * degree;
-const float rainbowStartDistance = 500.0;
-const float rainbowEndDistance = 600.0;
+const float first_rainbow_middle_angle = 42.0 * degree;
+const float first_rainbow_thickness = 4.0 * degree;
+const float second_rainbow_middle_angle = 47.0 * degree;
+const float second_rainbow_thickness = 3.0 * degree;
+const float rainbow_start_distance = 500.0;
+const float rainbow_end_distance = 600.0;
 
-vec3 drawSingleRainbow(float viewAngle, float startAngle, float endAngle) {
-    float rainbowProgress
-        = linearStepUnclamped(startAngle, endAngle, viewAngle);
+vec3 draw_single_rainbow(float view_angle, float start_angle, float end_angle) {
+    float rainbow_progress
+        = linear_step_unclamped(start_angle, end_angle, view_angle);
 
-    if (clamp01(rainbowProgress) != rainbowProgress) {
+    if (clamp01(rainbow_progress) != rainbow_progress) {
         return vec3(0.0);
     }
 
     float i,
         f = modf(
-            rainbowProgress * float(rainbowColorsLab.length() - 1) - 0.5,
+            rainbow_progress * float(rainbow_colors_lab.length() - 1) - 0.5,
             i
         );
 
-    vec3 rainbowColorLab
-        = mix(rainbowColorsLab[int(i)], rainbowColorsLab[int(i + 1)], f);
-    vec3 rainbowColor = max0(labToXyz(rainbowColorLab) * xyzToWorkingColor);
-    float rainbowIntensity
-        = rainbowProgress - rainbowProgress * dampen(rainbowProgress);
+    vec3 rainbow_color_lab
+        = mix(rainbow_colors_lab[int(i)], rainbow_colors_lab[int(i + 1)], f);
+    vec3 rainbow_color = max0(lab_to_xyz(rainbow_color_lab) * xyz_to_rec2020);
+    float rainbow_intensity
+        = rainbow_progress - rainbow_progress * dampen(rainbow_progress);
 
-    return rainbowColor * rainbowIntensity;
+    return rainbow_color * rainbow_intensity;
 }
 
-vec3 drawRainbows(
-    vec3 fragmentColor,
-    vec3 directionWorld,
-    float viewDistance
+vec3 draw_rainbows(
+    vec3 fragment_color,
+    vec3 direction_world,
+    float view_distance
 ) {
-#ifndef rainbows
-    return fragmentColor;
+#ifndef RAINBOWS
+    return fragment_color;
 #endif
 
-    if (rainbowAmount < eps) {
-        return fragmentColor;
+    if (rainbow_amount < eps) {
+        return fragment_color;
     }
 
-    float rainbowAngle
-        = fastAcos(clamp(-dot(directionWorld, lightDir), -1.0, 1.0));
+    float rainbow_angle = fast_acos(clamp01(-dot(direction_world, light_dir)));
 
-    vec3 firstRainbow = drawSingleRainbow(
-        rainbowAngle,
-        firstRainbowMiddleAngle + firstRainbowThickness * 0.5,
-        firstRainbowMiddleAngle - firstRainbowThickness * 0.5
+    vec3 first_rainbow = draw_single_rainbow(
+        rainbow_angle,
+        first_rainbow_middle_angle + first_rainbow_thickness * 0.5,
+        first_rainbow_middle_angle - first_rainbow_thickness * 0.5
     );
 
-    vec3 secondRainbow = drawSingleRainbow(
-        rainbowAngle,
-        secondRainbowMiddleAngle - secondRainbowThickness * 0.5,
-        secondRainbowMiddleAngle + secondRainbowThickness * 0.5
+    vec3 second_rainbow = draw_single_rainbow(
+        rainbow_angle,
+        second_rainbow_middle_angle - second_rainbow_thickness * 0.5,
+        second_rainbow_middle_angle + second_rainbow_thickness * 0.5
     );
 
-    vec3 transmittanceApprox
-        = mix(vec3(1.0, 0.75, 0.5), vec3(1.0), dampen(max0(directionWorld.y)));
+    // Real atmospheric transmittance from the camera toward the rainbow, so
+    // it reddens and dims with the actual time-of-day atmosphere.
+    vec3 rainbow_transmittance = atmosphere_transmittance(
+        vec3(0.0, atmosphere_view_height(eyeAltitude), 0.0),
+        direction_world
+    );
 
-    vec3 rainbowColor = lightColor * (0.1 * rainbowsIntensity)
-        * (3.0 * firstRainbow + 0.5 * secondRainbow)
-        * sqr(transmittanceApprox);
-    float rainbowFade = rainbowAmount
-        * smoothstep(rainbowStartDistance,
-                     rainbowEndDistance,
-                     viewDistance)
-        * smoothstep(0.0, 0.05, directionWorld.y);
+    vec3 rainbow_color = light_color * 0.1
+        * (3.0 * first_rainbow + 0.5 * second_rainbow)
+        * sqr(rainbow_transmittance);
+    float rainbow_fade = rainbow_amount
+        * smoothstep(rainbow_start_distance,
+                     rainbow_end_distance,
+                     view_distance)
+        * smoothstep(0.0, 0.05, direction_world.y);
     ;
 
-    return fragmentColor + rainbowColor * rainbowFade;
+    return fragment_color + rainbow_color * rainbow_fade * RAINBOW_INTENSITY;
 }
 
-#endif // INCLUDE_ATMOS_SKY_RAINBOW
-#include "/lib/util/geometry.glsl"
+#endif // INCLUDE_SKY_RAINBOW
+
+
+
+#include "/lib/util/math.glsl"
 
 #if defined PROGRAM_DEFERRED0
-#include "/lib/atmos/clouds/util/pipeline.glsl"
+#include "/lib/atmos/clouds/common.glsl"
+#include "/lib/atmos/clouds/shadow.glsl"
 
-#if defined crepRays && !defined blockyClouds
-
-#if !defined INCLUDE_ATMOS_SKY_CREPUSCULAR_RAYS
-#define INCLUDE_ATMOS_SKY_CREPUSCULAR_RAYS
-
-#define LUSTER_INCLUDE_CLOUD_SHADOWS
-#if defined(LUSTER_INCLUDE_CLOUD_SHADOWS)
-// Cloud-shadow projection and sampling.
-#if !defined INCLUDE_LIGHT_CLOUD_SHADOWS
-#define INCLUDE_LIGHT_CLOUD_SHADOWS
-
-#include "/lib/atmos/clouds/util/constants.glsl"
-#include "/lib/util/bicubic.glsl"
-
-const ivec2 cloudShadowRes = ivec2(512);
-
-const float cloudShadowExtent = 256.0 / (cloudsScale / 10.0);
-
-vec2 shadowViewToCloudShadowSpace(vec3 shadowViewPos) {
-    vec2 cloudShadowPos = shadowViewPos.xy / cloudShadowExtent;
-    cloudShadowPos /= 1.0 + length(cloudShadowPos);
-    cloudShadowPos = cloudShadowPos * 0.5 + 0.5;
-
-    return cloudShadowPos;
-}
-
-vec2 projectCloudShadowMap(vec3 scenePos) {
-    return shadowViewToCloudShadowSpace(
-        transform(shadowModelView, scenePos)
-    );
-}
-
-vec3 unprojectCloudShadowMap(vec2 cloudShadowPos) {
-    cloudShadowPos = cloudShadowPos * 2.0 - 1.0;
-    cloudShadowPos /= 1.0 - length(cloudShadowPos);
-
-    vec3 shadowViewPos = vec3(cloudShadowPos * cloudShadowExtent, 1.0);
-
-    return transform(shadowModelViewInverse, shadowViewPos);
-}
-
-float getCloudShadows(sampler2D cloudShadowMap, vec3 scenePos) {
-#ifndef cloudShadows
-    return 1.0;
-#else
-    vec2 cloudShadowPos = projectCloudShadowMap(scenePos)
-        * vec2(cloudShadowRes) / vec2(textureSize(cloudShadowMap, 0));
-
-    if (clamp01(cloudShadowPos) != cloudShadowPos) {
-        return 1.0;
-    }
-
-    // fade out cloud shadows when:
-    //  - the fragment is above the cloud layer
-    //  - the sun is near the horizon
-    float r = planetRadius
-        + (scenePos.y + eyeAltitude - 63.0) * cloudsScale;
-    float altitudeFraction
-        = linearStep(cloudsCumulusRadius, cloudsCumulusTopRadius, r);
-    float cloudShadowFade = smoothstep(0.05, 0.15, lightDir.y)
-        * clamp01(1.0 - altitudeFraction);
-
-    float cloudShadow = bicubicFilter(cloudShadowMap, cloudShadowPos).x;
-    cloudShadow = cloudShadow * cloudShadowFade + (1.0 - cloudShadowFade);
-
-    return cloudShadow * cloudShadowsIntensity
-        + (1.0 - cloudShadowsIntensity);
-#endif
-}
-
-#if defined PROGRAM_PREPARE && defined cloudShadows
-#include "/lib/atmos/clouds/altocumulus.glsl"
-#include "/lib/atmos/clouds/cirrus.glsl"
-#include "/lib/atmos/clouds/cumulus.glsl"
-#include "/lib/atmos/clouds/cumulusCongestus.glsl"
-
-vec2 renderCloudShadowMap(vec2 uv) {
-    // Transform position from scene-space to clouds-space
-    vec3 rayOrigin = unprojectCloudShadowMap(uv);
-    rayOrigin = vec3(rayOrigin.xz, rayOrigin.y + eyeAltitude - 63.0).xzy
-            * cloudsScale
-        + vec3(0.0, planetRadius, 0.0);
-
-    vec3 pos;
-    float t, density, extinctionCoeff;
-    float shadowVis = 1.0;
-    float shadowCumulusOnly = 1.0;
-    float distanceFade;
-    float distanceFadeStrength = 0.00000001 * pulse(lightDir.y, -0.01, 0.2);
-
-#ifdef cloudsCumulus
-    extinctionCoeff = 0.25 * cloudsParams.l0ExtinctionCoeff;
-    t = intersectSphere(
-            rayOrigin,
-            lightDir,
-            cloudsCumulusRadius + 0.25 * cumulusLayerThickness
-    )
-            .y;
-    pos = rayOrigin + lightDir * t;
-    distanceFade = exp2(-distanceFadeStrength * length(pos.xy));
-    density = cumulusDensityProfile(pos);
-    shadowVis *= exp(
-        -1.00 * distanceFade * extinctionCoeff * cumulusLayerThickness
-        * rcp(abs(lightDir.y) + eps) * density
-    );
-    shadowCumulusOnly = shadowVis;
 #endif
 
-#ifdef cloudsAltocumulus
-    extinctionCoeff = mix(0.05, 0.1, dayFactor) * cloudsAltocumulusDensity
-        * (1.0 - 0.33 * rainStrength);
-    t = intersectSphere(
-            rayOrigin,
-            lightDir,
-            cloudsAltocumulusRadius + 0.5 * altocumulusLayerThickness
-    )
-            .y;
-    pos = rayOrigin + lightDir * t;
-    distanceFade = exp2(-distanceFadeStrength * length(pos.xy));
-    density = altocumulusDensityProfile(pos);
-    shadowVis *= exp(
-        -1.00 * distanceFade * extinctionCoeff * altocumulusLayerThickness
-        * rcp(abs(lightDir.y) + eps) * density
-    );
-#endif
-
-#ifdef cloudsCirrus
-    t = intersectSphere(rayOrigin, lightDir, cloudsCirrusRadius).y;
-    pos = rayOrigin + lightDir * t;
-    distanceFade = exp2(-distanceFadeStrength * length(pos.xy));
-    density = cirrusDensityProfile(pos.xz, 0.5);
-    shadowVis *= exp(-1.00 * distanceFade * cloudsCirrusExtinctionCoeff
-                  * cirrusLayerThickness * rcp(abs(lightDir.y) + eps)
-                  * density)
-            * 0.5
-        + 0.5;
-#endif
-
-    return vec2(shadowVis, shadowCumulusOnly);
-}
-#endif
-#endif // INCLUDE_LIGHT_CLOUD_SHADOWS
-#endif
-
-#if defined(LUSTER_INCLUDE_DIRECTIONAL_LIGHTMAPS)
-// Directional lightmap modulation.
-#if !defined INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-#define INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-
-// Based on Ninjamike's implementation in shaderLABS #snippets
-
-vec2 getDirectionalLightmaps(vec3 positionScene, vec3 normal) {
-    vec2 lightmapMul = vec2(1.0);
-
-    vec2 lightmapGradient;
-    vec3 lightmapDir;
-    mat2x3 posGradient = mat2x3(dFdx(positionScene), dFdy(positionScene));
-
-    // Blocklight
-
-    lightmapGradient = vec2(dFdx(lightLevels.x), dFdy(lightLevels.x));
-    lightmapDir = posGradient * lightmapGradient;
-
-    if (lengthSquared(lightmapGradient) > 1e-12) {
-        lightmapMul.x = (clamp01(dot(normalize(lightmapDir), normal) + 0.8)
-                              * directionalLightmapsIntensity
-                          + (1.0 - directionalLightmapsIntensity))
-            // Clamp the renormalization: near-zero lightmaps would
-            // otherwise boost noise up to ~1000x (fireflies in caves)
-            * inversesqrt(sqrt(max(lightLevels.x, 0.0625)) + eps);
-
-        // Fade the effect out where the lightmap is nearly zero: the
-        // gradient is quantized/noisy there and would speckle dark areas.
-        lightmapMul.x = mix(
-            1.0,
-            lightmapMul.x,
-            sqr(linearStep(0.03, 0.30, lightLevels.x))
-        );
-    }
-
-    // Skylight
-
-    lightmapGradient = vec2(dFdx(lightLevels.y), dFdy(lightLevels.y));
-    lightmapDir = posGradient * lightmapGradient;
-
-    if (lengthSquared(lightmapGradient) > 1e-12) {
-        lightmapMul.y = (clamp01(dot(normalize(lightmapDir), normal) + 0.8)
-                              * directionalLightmapsIntensity
-                          + (1.0 - directionalLightmapsIntensity))
-            // Clamp the renormalization: near-zero lightmaps would
-            // otherwise boost noise up to ~1000x (fireflies in caves)
-            * inversesqrt(sqrt(max(lightLevels.y, 0.0625)) + eps);
-
-        // Fade the effect out where the lightmap is nearly zero: the
-        // gradient is quantized/noisy there and would speckle dark areas.
-        lightmapMul.y = mix(
-            1.0,
-            lightmapMul.y,
-            sqr(linearStep(0.03, 0.30, lightLevels.y))
-        );
-    }
-
-    return lightmapMul;
-}
-
-#endif // INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-#endif
-
-
-#undef LUSTER_INCLUDE_CLOUD_SHADOWS
-#include "/lib/util/lodMod.glsl"
-#include "/lib/atmos/clouds/util/common.glsl"
-
-vec4 drawCrepuscularRays(
-    sampler2D cloudShadowMap,
-    vec3 rayDirectionWorld,
-    bool isTerrain,
-    float dither
-) {
-    const uint stepCountHorizon = crepRaysStepsHorizon;
-    const uint stepCountZenith = crepRaysStepsZenith;
-    const float maxRayLength = 4096.0 / (cloudsScale / 10.0);
-    // Volume extends indefinitely into the planet (no ground cutoff —
-    // the unclipped path was the only one in use anyway)
-    const float volumeInnerRadius = 1.0;
-    const float volumeOuterRadius
-        = cloudsCumulusRadius + cumulusLayerThickness * 0.5;
-    vec3 extinctionCoeff = crepRaysIntensity * dampen(cloudsParams.crepuscularRaysAmount)
-        * (50.0 * airRayleighCoef + 400.0 * airMieCoef)
-        * (cloudsScale / 10.0);
-
-    const float undergroundLightFadeDistance = 100.0;
-
-    uint stepCount = uint(
-        mix(stepCountHorizon,
-            stepCountZenith,
-            dampen(abs(rayDirectionWorld.y)))
-    );
-
-    // Calculate ray start and ray end
-
-    float r = planetRadius + eyeAltitude * cloudsScale;
-    vec2 dists = intersectSphericalShell(
-                     rayDirectionWorld.y,
-                     r,
-                     volumeInnerRadius,
-                     volumeOuterRadius
-                 )
-        * rcp(cloudsScale);
-    bool planetIntersected
-        = intersectSphere(
-              rayDirectionWorld.y,
-              r,
-              min(r - 10.0, planetRadius)
-          )
-              .y
-        >= 0.0;
-
-    if (
-        dists.y < 0.0 // volume not intersected
-                      //|| planetIntersected && r < cloudsCumulusRadius //
-                      // planet blocking clouds
-        || isTerrain // terrain blocking clouds
-    ) {
-        return vec4(vec3(0.0), 1.0);
-    }
-
-    float rayLength = clamp(dists.y - dists.x, 0.0, maxRayLength);
-    float stepLength = rayLength * rcp(float(stepCount));
-
-    // Transform to shadow view space
-
-    vec3 rayDirectionShadow = mat3(shadowModelView) * rayDirectionWorld;
-    vec3 rayOriginShadow
-        = shadowModelView[3].xyz + rayDirectionShadow * dists.x;
-    vec3 rayStepShadow = rayDirectionShadow * stepLength;
-
-    vec3 rayOriginWorld
-        = vec3(0.0, planetRadius, 0.0) + rayDirectionWorld * dists.x;
-    vec3 rayStepPlanet = rayDirectionWorld * stepLength;
-
-    // Raymarching loop
-
-    vec3 scatteringCoeff = extinctionCoeff;
-    vec3 stepOpticalDepth = extinctionCoeff * stepLength;
-    vec3 stepTransmittance = exp(-stepOpticalDepth);
-
-    vec3 scattering = vec3(0.0);
-    vec3 transmittance = vec3(1.0);
-
-    for (uint i = 0u; i < stepCount; ++i) {
-        vec3 rayPositionPlanet
-            = rayOriginWorld + rayStepPlanet * (float(i) + dither);
-        vec3 rayPositionShadow
-            = rayOriginShadow + rayStepShadow * (float(i) + dither);
-
-        float d = stepLength * (float(i) + dither);
-
-
-        vec2 shadowUv
-            = shadowViewToCloudShadowSpace(rayPositionShadow);
-        vec2 shadowTexel = 1.5 / vec2(textureSize(cloudShadowMap, 0));
-        float tapAngle = (dither + float(i) * 0.618034) * 6.2831853;
-        vec2 tapX = vec2(cos(tapAngle), sin(tapAngle)) * shadowTexel;
-        vec2 tapY = vec2(-tapX.y, tapX.x) * shadowTexel;
-        vec2 shadowTaps = texture(cloudShadowMap, shadowUv + tapX).xy
-            + texture(cloudShadowMap, shadowUv - tapX).xy
-            + texture(cloudShadowMap, shadowUv + tapY).xy
-            + texture(cloudShadowMap, shadowUv - tapY).xy;
-        float cloudShadow = dot(shadowTaps, vec2(0.125));
-        float a = linearStep(
-            sqr(planetRadius - undergroundLightFadeDistance),
-            sqr(planetRadius),
-            lengthSquared(rayPositionPlanet)
-        );
-        float b = 1.0 - exp2(-0.002 * d);
-
-
-        scattering += sqr(cloudShadow) * transmittance * a * b;
-        transmittance *= stepTransmittance;
-    }
-
-    // Lighting
-
-    vec3 lightColor
-        = sunlightColor * atmosphereTransmittance(lightDir.y, planetRadius);
-    lightColor = atmospherePostProcessing(lightColor);
-    lightColor *= sunAngle > 0.5 ? moonColor : sunColor;
-
-    float sunsetFactor = pulse(lightDir.y, -0.01, 0.1);
-    vec3 stepTransmittedFraction
-        = (1.0 - stepTransmittance) / max(stepOpticalDepth, eps);
-
-    float LoV = dot(rayDirectionWorld, lightDir);
-
-    float forwards = henyeyGreensteinPhase(LoV, 0.5);
-
-    float phase = mix(0.5, 1.5, timeSunrise + timeSunset)
-            * forwards // forwards lobe (max'ing them is completely nonsensical
-                       // but it looks nice)
-        + 0.5 * henyeyGreensteinPhase(LoV, -0.2); // backwards lobe
-
-    scattering *= scatteringCoeff * stepTransmittedFraction * lightColor
-        * stepLength * cloudsParams.crepuscularRaysAmount;
-    scattering *= (6.0 * 1.00) * phase;
-    transmittance
-        = mix(vec3(1.0), transmittance, cloudsParams.crepuscularRaysAmount);
-
-    // Return the volume transmittance so callers attenuate the background
-    // behind the shafts instead of only adding light (energy gain)
-    return vec4(scattering, clamp01(dot(transmittance, vec3(1.0 / 3.0))));
-}
-
-#endif // INCLUDE_ATMOS_SKY_CREPUSCULAR_RAYS
-#endif
-#endif
-
-const float sunLuminance = rcp(
-    coneAngleToSolidAngle(sunAngularSizeRad)
+const float sun_luminance = rcp(
+    cone_angle_to_solid_angle(sun_angular_radius)
 ); // luminance of sun disk
-const float moonLuminance = 10.0; // luminance of moon disk
+const float moon_luminance = 10.0; // luminance of moon disk
 
-vec3 drawSun(vec3 rayDir) {
-    float nu = dot(rayDir, sunDir);
+vec3 draw_sun(vec3 ray_dir) {
+    float nu = dot(ray_dir, sun_dir);
 
     // Limb darkening model from
     // http://www.physics.hmc.edu/faculty/esin/a101/limbdarkening.pdf
     const vec3 alpha = vec3(0.429, 0.522, 0.614);
-    float centerToEdge = max0(sunAngularSizeRad - fastAcos(clamp(nu, -1.0, 1.0)));
-    vec3 limbDarkening
-        = pow(vec3(1.0 - sqr(1.0 - centerToEdge)), 0.5 * alpha);
+    // Normalized disc position: 1 at the sun's center, 0 at its edge
+    float center_to_edge = max0(1.0 - fast_acos(nu) * rcp(sun_angular_radius));
+    vec3 limb_darkening
+        = pow(vec3(1.0 - sqr(1.0 - center_to_edge)), 0.5 * alpha);
 
-    return sunLuminance * sunColor * step(0.0, centerToEdge)
-        * limbDarkening;
+    return sun_luminance * sun_color * step(0.0, center_to_edge)
+        * limb_darkening;
 }
 
-vec4 drawMoon(vec3 rayDir) {
-    const vec3 litColor
-        = vec3(moonR, moonG <= 0.03 ? 0.0 : moonG - 0.03, moonB);
-    const vec3 glowColor
-        = vec3(moonR <= 0.05 ? 0.0 : moonR - 0.05, moonG, moonB);
+vec4 draw_moon(vec3 ray_dir) {
+    const float angle = 0.7;
+    const mat2 rot = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+
+    const vec3 lit_color
+        = vec3(MOON_R, MOON_G <= 0.03 ? 0.0 : MOON_G - 0.03, MOON_B);
+    const vec3 glow_color
+        = vec3(MOON_R <= 0.05 ? 0.0 : MOON_R - 0.05, MOON_G, MOON_B);
 
     // Cut out the moon disc.
-    float MoV = dot(rayDir, moonDir);
-    if (MoV < cos(moonAngularSizeRad)) {
+    float MoV = dot(ray_dir, moon_dir);
+    if (MoV < cos(moon_angular_radius)) {
         return vec4(0.0);
     }
 
     // Find distance from center to edge.
-    float dist = clamp01(fastAcos(clamp(MoV, -1.0, 1.0)) / moonAngularSizeRad);
+    float dist = clamp01(fast_acos(MoV) / moon_angular_radius);
 
-    // Transform the coordinate space such that z is parallel to moonDir
-    vec3 tangent = abs(moonDir.y) == 1.0
+    // Transform the coordinate space such that z is parallel to moon_dir
+    vec3 tangent = moon_dir.y == 1.0
         ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
-    vec3 bitangent = normalize(cross(tangent, moonDir));
-    mat3 tbn = mat3(tangent, bitangent, moonDir);
+        : normalize(cross(vec3(0.0, 1.0, 0.0), moon_dir));
+    vec3 bitangent = normalize(cross(tangent, moon_dir));
+    mat3 tbn = mat3(tangent, bitangent, moon_dir);
 
-    // Vector from ray dir to moon dir.
-    vec2 offset = ((rayDir - moonDir) * tbn).xy;
+    // View ray offset from the sun direction, used as moon noise coordinates
+    vec2 offset = ((ray_dir - sun_dir) * tbn).xy;
     offset = fract(offset + 0.5);
 
     vec3 noise = texture(noisetex, 2.0 * offset).xyz;
-    float moonTexture
+    float moon_texture
         = pow1d5(noise.x) * 0.75 + 0.6 * cube(noise.y) - 0.1 * noise.z;
 
     // Find the distance to the moon if it were 1 unit away, and its normal.
-    float moonDist
-        = intersectSphere(-moonDir, rayDir, moonAngularSizeRad).x;
-    vec3 moonNormal = normalize(rayDir * moonDist - moonDir);
+    float moon_dist
+        = intersect_sphere(-moon_dir, ray_dir, moon_angular_radius).x;
+    vec3 moon_normal = normalize(ray_dir * moon_dist - moon_dir);
 
-    // Get light direction which orbits around moon. Anchored to the fixed
-    // moon frame so the phase terminator does not swim with the view ray.
-    float lightAngle = 0.125 * tau * float(moonPhase);
-    vec3 leftDir = abs(moonDir.y) == 1.0
-        ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), moonDir));
-    vec3 lightDir = cos(lightAngle) * -moonDir + sin(lightAngle) * leftDir;
-    float moonShadow = dampen(max0(dot(moonNormal, lightDir)));
+    // Get light direction which orbits around moon
+    float light_angle = 0.125 * tau * float(moonPhase);
+    vec3 left_dir = normalize(cross(vec3(0.0, 1.0, 0.0), ray_dir));
+    vec3 light_dir = cos(light_angle) * -ray_dir + sin(light_angle) * left_dir;
+    float moon_shadow = dampen(max0(dot(moon_normal, light_dir)));
 
-    float edgeGlow = sqr(sqr(sqr(dist)));
+    float edge_glow = sqr(sqr(sqr(dist)));
 
-    vec3 color = max(moonShadow * litColor * (1.0 + 4.0 * edgeGlow),
-                     0.5 * glowColor * (0.1 + 0.1 * edgeGlow))
-        * (0.2 + 0.8 * moonTexture);
-    color = moonLuminance * sqr(color);
+    vec3 color = max(moon_shadow * lit_color * (1.0 + 4.0 * edge_glow),
+                     0.5 * glow_color * (0.1 + 0.1 * edge_glow))
+        * (0.2 + 0.8 * moon_texture);
+    color = moon_luminance * sqr(color);
     return vec4(color, 1.0);
 }
 
-#ifdef galaxy
-vec3 drawGalaxy(vec3 rayDir, out float galaxyLuminance) {
-    const vec3 galaxyTint = vec3(0.75, 0.66, 1.0) * galaxyIntensity;
+#ifdef GALAXY
+vec3 draw_galaxy(vec3 ray_dir, out float galaxy_luminance) {
+    const vec3 galaxy_tint = vec3(0.75, 0.66, 1.0) * GALAXY_INTENSITY;
 
-    float galaxyBrightness = 0.05 + 1.0 * linearStep(-0.1, 0.25, -sunDir.y);
+    float galaxy_intensity = 0.05 + 1.0 * linear_step(-0.1, 0.25, -sun_dir.y);
 
-    float lon = atan(rayDir.x, rayDir.z);
-    float lat = fastAcos(clamp(-rayDir.y, -1.0, 1.0));
+    float lon = atan(ray_dir.x, ray_dir.z);
+    float lat = fast_acos(-ray_dir.y);
 
-    vec3 galaxyColor
-        = texture(galaxySampler, vec2(lon * rcp(tau) + 0.5, lat * rcp(pi)))
+    vec3 galaxy
+        = texture(galaxy_sampler, vec2(lon * rcp(tau) + 0.5, lat * rcp(pi)))
               .rgb;
 
-    galaxyColor = srgbEotfInv(galaxyColor) * rec709ToWorkingColor;
+    galaxy = srgb_eotf_inv(galaxy) * rec709_to_working_color;
 
-    galaxyColor *= galaxyBrightness * galaxyTint;
+    galaxy *= galaxy_intensity * galaxy_tint;
 
-    galaxyLuminance = dot(galaxyColor, luminanceWeights);
+    galaxy_luminance = dot(galaxy, luminance_weights_rec2020);
 
-    galaxyColor = mix(vec3(galaxyLuminance), galaxyColor, 2.0);
+    galaxy = mix(vec3(galaxy_luminance), galaxy, 2.0);
 
-    return max0(galaxyColor);
+    return max0(galaxy);
 }
 #endif
 
-vec3 drawSky(
-    vec3 rayDir,
+vec3 draw_sky(
+    vec3 ray_dir,
     vec3 atmosphere,
-    vec4 cloudsAndAurora,
-    float cloudsApparentDistance
+    vec4 clouds_result,
+    float clouds_apparent_distance
 ) {
     vec3 sky = vec3(0.0);
 
-#if defined shadow
+#if defined SHADOW
     // Trick to make stars rotate with sun and moon
     mat3 rot = (sunAngle < 0.5)
         ? mat3(shadowModelViewInverse)
@@ -700,149 +329,157 @@ vec3 drawSky(
               -shadowModelViewInverse[2].xyz
           );
 
-    vec3 celestialDir = rayDir * rot;
+    vec3 celestial_dir = ray_dir * rot;
 #else
-    vec3 celestialDir = rayDir;
+    vec3 celestial_dir = ray_dir;
 #endif
 
     // Galaxy
 
-#ifdef galaxy
-    float galaxyLuminance;
-    sky += drawGalaxy(celestialDir, galaxyLuminance);
+#ifdef GALAXY
+    float galaxy_luminance;
+    sky += draw_galaxy(celestial_dir, galaxy_luminance);
 #else
-    const float galaxyLuminance = 0.0;
+    const float galaxy_luminance = 0.0;
 #endif
 
     // Sun, moon stars
 
-#if defined PROGRAM_DEFERRED11
-    vec3 skytexturedOutput
+#if defined PROGRAM_DEFERRED4
+    vec3 skytextured_output
         = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb;
-    sky += skytexturedOutput;
+    sky += skytextured_output;
 
-#ifdef stars
+#ifdef STARS
     // Stars
-    float starsVisibility
-        = clamp01(1.0 - dot(skytexturedOutput, vec3(0.33) * 256.0));
-    sky += drawStars(celestialDir, galaxyLuminance) * starsVisibility;
+    float stars_visibility
+        = clamp01(1.0 - dot(skytextured_output, vec3(0.33) * 256.0));
+    sky += draw_stars(celestial_dir, galaxy_luminance) * stars_visibility;
 #endif
 
     // Shader sun
-    sky += drawSun(rayDir);
+    sky += draw_sun(ray_dir);
 
-    // Shader moon
-    vec4 moon = drawMoon(rayDir);
+    // Shader moon — attenuate by atmosphere so it reddens at the horizon.
+    vec4 moon = draw_moon(ray_dir);
     sky *= 1.0 - moon.a;
-    sky += moon.rgb;
+    sky += moon.rgb * atmosphere_transmittance(
+        ray_dir.y,
+        atmosphere_view_height(eyeAltitude)
+    );
 #endif
 
     // Atmosphere
 
-    sky *= atmosphereTransmittance(rayDir.y, planetRadius)
+    sky *= atmosphere_transmittance(
+               ray_dir.y,
+               atmosphere_view_height(eyeAltitude)
+           )
         * (1.0 - rainStrength);
-#ifdef desertSandstorm
-
-
-    sky *= sandstormTransmittance(rayDir.y);
-#endif
     sky += atmosphere;
 
-    // Clouds, aurora, crepuscular rays
 
-    sky *= cloudsAndAurora.a; // Transmittance
-    sky += cloudsAndAurora.rgb; // Scattering
+    // Clouds and crepuscular rays
+
+    sky *= clouds_result.a; // Transmittance
+    sky += clouds_result.rgb; // Scattering
 
     // Rainbow
 
-    sky = drawRainbows(
+    sky = draw_rainbows(
         sky,
-        rayDir,
-        mix(cloudsApparentDistance,
+        ray_dir,
+        mix(clouds_apparent_distance,
             1e6,
-            linearStep(1.0, 0.95, cloudsAndAurora.w))
+            linear_step(1.0, 0.95, clouds_result.w))
     );
+
+    // Below-horizon sky is sampled from the horizon band, which reads greyer
+    // than the upper sky. Ramp in a saturation boost so it stays blue.
+    // Fade the blue boost out as the sun sets; at night the horizon band is
+    // already dark and the boost would pop as an unrelated blue flash.
+    float below_horizon = (1.0 - smoothstep(-0.20, -0.01, ray_dir.y))
+        * smoothstep(-0.10, 0.20, sun_dir.y);
+    vec3 grey_sky = vec3(dot(sky, luminance_weights_rec2020));
+    vec3 below_sky = mix(grey_sky, sky, 1.4);
+    below_sky.b *= 1.05;
+    sky = mix(sky, below_sky, below_horizon);
 
     // Cave sky fix
 
 #if !defined PROGRAM_DEFERRED0
     // Fade lower part of sky into cave fog color when underground so that the
     // sky isn't visible beyond the render distance
-    float undergroundSkyFade
-        = biomeCave * smoothstep(-0.1, 0.1, 0.4 - rayDir.y);
-    sky = mix(sky, vec3(0.0), undergroundSkyFade);
+    float underground_sky_fade
+        = biome_cave * smoothstep(-0.1, 0.1, 0.4 - ray_dir.y);
+    sky = mix(sky, vec3(0.0), underground_sky_fade);
 #endif
 
     return sky;
 }
 
 #if defined PROGRAM_DEFERRED0
-vec4 getCloudsAndAurora(
-    vec3 rayDir,
-    vec3 clearSky,
-    out float cloudsApparentDistance
+vec4 get_clouds_result(
+    vec3 ray_dir,
+    vec3 clear_sky,
+    out float clouds_apparent_distance
 ) {
-    cloudsApparentDistance = 1e6;
+    clouds_apparent_distance = 1e6;
 
     ivec2 texel = ivec2(gl_FragCoord.xy);
-    texel.x = texel.x % (skyMapRes.x - 4);
+    texel.x = texel.x % (sky_map_res.x - 4);
 
-    float dither = interleavedGradientNoise(vec2(texel));
+    float dither = interleaved_gradient_noise(vec2(texel));
 
     // Clouds
 
-#ifndef blockyClouds
-    const vec3 airViewerPos = vec3(0.0, planetRadius, 0.0);
+    const vec3 air_viewer_pos = vec3(0.0, planet_radius, 0.0);
     CloudsResult result
-        = drawClouds(airViewerPos, rayDir, clearSky, -1.0, dither);
+        = draw_clouds(air_viewer_pos, ray_dir, clear_sky, -1.0, dither);
 
     // Lightning flash
-    result.scattering.rgb += LIGHTNING_FLASH_UNIFORM * lightningFlashIntensity
+    result.scattering.rgb += LIGHTNING_FLASH_UNIFORM * lightning_flash_intensity
         * result.scattering.a;
-#else
-    CloudsResult result = cloudsNotHit;
-#endif
 
-    cloudsApparentDistance = result.apparentDistance;
+    clouds_apparent_distance = result.apparent_distance;
 
-    // Aurora
+    // Cloud scattering and transmittance
 
-    vec3 aurora = drawAurora(rayDir, dither);
-
-    vec4 cloudsAndAurora = vec4(
-        result.scattering.xyz + aurora * result.transmittance,
+    vec4 clouds_result = vec4(
+        result.scattering.xyz,
         result.transmittance
     );
 
-    // Crepuscular rays (sky-map ambient path only)
-
-#if defined crepRays && !defined blockyClouds
-    vec4 crepuscularRaysSample
-        = drawCrepuscularRays(colortex8, rayDir, false, dither);
-    cloudsAndAurora *= crepuscularRaysSample.w;
-    cloudsAndAurora.rgb += crepuscularRaysSample.xyz;
+    // Crepuscular rays
+#ifdef CREPUSCULAR_RAYS
+    vec4 crepuscular_rays
+        = draw_crepuscular_rays(colortex8, ray_dir, false, 0.5);
+    clouds_result *= crepuscular_rays.w;
+    clouds_result.rgb += crepuscular_rays.xyz;
 #endif
 
-    return cloudsAndAurora;
+
+
+    return clouds_result;
 }
 
-vec3 drawSky(vec3 rayDir) {
-    vec3 atmosphere = atmosphereScattering(
-        rayDir,
-        sunColor,
-        sunDir,
-        moonColor,
-        moonDir,
-        true
+vec3 draw_sky(vec3 ray_dir, float view_height) {
+    vec3 atmosphere = atmosphere_scattering(
+        ray_dir,
+        sun_color,
+        sun_dir,
+        moon_color,
+        moon_dir,
+        view_height
     );
-    float cloudsApparentDistance;
-    vec4 cloudsAndAurora
-        = getCloudsAndAurora(rayDir, atmosphere, cloudsApparentDistance);
-    return drawSky(
-        rayDir,
+    float clouds_apparent_distance;
+    vec4 clouds_result
+        = get_clouds_result(ray_dir, atmosphere, clouds_apparent_distance);
+    return draw_sky(
+        ray_dir,
         atmosphere,
-        cloudsAndAurora,
-        cloudsApparentDistance
+        clouds_result,
+        clouds_apparent_distance
     );
 }
 #endif
@@ -850,78 +487,71 @@ vec3 drawSky(vec3 rayDir) {
 //----------------------------------------------------------------------------//
 #elif defined WORLD_NETHER
 
-vec3 drawSky(vec3 rayDir) { return ambientColor; }
+vec3 draw_sky(vec3 ray_dir) { return ambient_color; }
 
 //----------------------------------------------------------------------------//
 #elif defined WORLD_END
 
 #include "/lib/atmos/air/atmosphere.glsl"
 
-const float sunSolidAngle = coneAngleToSolidAngle(sunAngularSizeRad);
-const vec3 endSunColor = vec3(1.0, 0.5, 0.25);
+const float sun_solid_angle = cone_angle_to_solid_angle(sun_angular_radius);
+const vec3 end_sun_color = vec3(1.0, 0.5, 0.25);
 
-vec3 drawSun(vec3 rayDir) {
-    float nu = dot(rayDir, sunDir);
-    float r = fastAcos(clamp(nu, -1.0, 1.0));
+vec3 draw_sun(vec3 ray_dir) {
+    float nu = dot(ray_dir, sun_dir);
+    float r = fast_acos(nu);
 
     // Sun disk
 
-    const vec3 alpha = vec3(0.6, 0.5, 0.4);
-    float centerToEdge = max0(sunAngularSizeRad - r);
-    vec3 limbDarkening
-        = pow(vec3(1.0 - sqr(1.0 - centerToEdge)), 0.5 * alpha);
-    vec3 sunDisk = limbDarkening * vec3(r < sunAngularSizeRad);
+    vec3 sun_disk = vec3(r < sun_angular_radius);
 
     // Solar flare effect
 
-    // Transform the coordinate space such that z is parallel to sunDir
-    vec3 tangent = sunDir.y == 1.0
+    // Transform the coordinate space such that z is parallel to sun_dir
+    vec3 tangent = sun_dir.y == 1.0
         ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), sunDir));
-    vec3 bitangent = normalize(cross(tangent, sunDir));
-    mat3 rot = mat3(tangent, bitangent, sunDir);
+        : normalize(cross(vec3(0.0, 1.0, 0.0), sun_dir));
+    vec3 bitangent = normalize(cross(tangent, sun_dir));
+    mat3 rot = mat3(tangent, bitangent, sun_dir);
 
     // Vector from ray dir to sun dir
-    vec2 q = ((rayDir - sunDir) * rot).xy;
+    vec2 q = ((ray_dir - sun_dir) * rot).xy;
 
     float theta = fract(
-        linearStep(-pi, pi, atan(q.y, q.x)) + 0.015 * frameTimeCounter
+        linear_step(-pi, pi, atan(q.y, q.x)) + 0.015 * frameTimeCounter
         - 0.33 * r
     );
 
     float flare
         = texture(noisetex, vec2(theta, r - 0.025 * frameTimeCounter)).x;
-    flare = pow5(flare) * exp(-25.0 * (r - sunAngularSizeRad));
-    flare = r < sunAngularSizeRad ? 0.0 : flare;
+    flare = pow5(flare) * exp(-25.0 * (r - sun_angular_radius));
+    flare = r < sun_angular_radius ? 0.0 : flare;
 
-    return endSunColor * rcp(sunSolidAngle) * max0(sunDisk + 0.1 * flare);
+    return end_sun_color * rcp(sun_solid_angle) * max0(sun_disk + 0.1 * flare);
 }
 
-vec3 drawSky(vec3 rayDir) {
+vec3 draw_sky(vec3 ray_dir) {
     // Sky gradient
 
-    float upGradient
-        = linearStep(0.0, 0.4, rayDir.y) + linearStep(0.1, 0.8, -rayDir.y);
-    vec3 sky = ambientColor * mix(0.1, 0.04, upGradient);
-    float miePhase = cornetteShanksPhase(dot(rayDir, sunDir), 0.6);
-    sky += 0.1 * (ambientColor + 0.5 * endSunColor) * miePhase;
+    float up_gradient
+        = linear_step(0.0, 0.4, ray_dir.y) + linear_step(0.1, 0.8, -ray_dir.y);
+    vec3 sky = ambient_color * mix(0.1, 0.04, up_gradient);
+    float mie_phase = cornette_shanks_phase(dot(ray_dir, sun_dir), AIR_FOG_MIE_SKY_ANISOTROPY);
+    sky += 0.1 * (ambient_color + 0.5 * end_sun_color) * mie_phase;
 
-#if defined PROGRAM_DEFERRED11
+#if defined PROGRAM_DEFERRED4
     // Sun
 
-#ifdef endSunEffect
-    // Fixed End sun disk brightness
-
-
-    sky += drawSun(rayDir) * 1.00;
+#ifdef END_SUN_EFFECT
+    sky += draw_sun(ray_dir);
 #endif
 
     // Stars
 
-    vec3 starsFade
-        = exp2(-0.1 * max0(1.0 - rayDir.y) / max(ambientColor, eps))
-        * linearStep(-0.2, 0.0, rayDir.y);
-    sky += drawStars(rayDir, 0.0).xzy * starsFade;
+    vec3 stars_fade
+        = exp2(-0.1 * max0(1.0 - ray_dir.y) / max(ambient_color, eps))
+        * linear_step(-0.2, 0.0, ray_dir.y);
+    sky += draw_stars(ray_dir, 0.0).xzy * stars_fade;
 #endif
 
     return sky;

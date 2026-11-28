@@ -1,56 +1,46 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/gbuffer/solid:
+  Handle terrain, entities, the hand, beacon beams and spider eyes
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
 out vec2 uv;
-out vec3 scenePos;
+out vec3 scene_pos;
 out vec4 tint;
 
-flat out uint materialMask;
+flat out uint material_mask;
 flat out mat3 tbn;
 
 #if defined COLORWHEEL
-vec2 lightLevels;
+vec2 light_levels;
 #else
-out vec2 lightLevels;
+out vec2 light_levels;
 #endif
 
-#if defined pom
-out vec2 atlasTileCoord;
-out vec3 tangentPos;
-flat out vec2 atlasTileOffset;
-flat out vec2 atlasTileScale;
+#if defined POM
+out vec2 atlas_tile_coord;
+out vec3 tangent_pos;
+flat out vec2 atlas_tile_offset;
+flat out vec2 atlas_tile_scale;
 #endif
 
 #if defined PROGRAM_GBUFFERS_TERRAIN
-out float mcAo;
+out float vanilla_ao;
 #elif defined COLORWHEEL
-float mcAo;
+float vanilla_ao;
 #endif
 
 #if defined PROGRAM_GBUFFERS_ENTITIES || defined PROGRAM_GBUFFERS_HAND
-out vec2 uvLocal;
+out vec2 uv_local;
 #endif
 
-#if defined PROGRAM_GBUFFERS_VOXELS
-out vec3 blockNormal;
-#endif
 
 // --------------
 //   Attributes
@@ -82,16 +72,16 @@ uniform float frameTimeCounter;
 uniform float rainStrength;
 uniform float wetness;
 
-uniform vec2 taaOffset;
-uniform vec3 lightDir;
+uniform vec2 taa_offset;
+uniform vec3 light_dir;
 
-uniform float worldAge;
-uniform float timeSunrise;
-uniform float timeNoon;
-uniform float timeSunset;
-uniform float timeMidnight;
-uniform float biomeTemperature;
-uniform float biomeHumidity;
+uniform float world_age;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
+uniform float biome_temperature;
+uniform float biome_humidity;
 
 #if defined PROGRAM_GBUFFERS_BLOCK
 uniform int blockEntityId;
@@ -108,85 +98,80 @@ uniform int currentRenderedItemId;
 
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/vertex/displacement.glsl"
-#include "/lib/vertex/util.glsl"
+#include "/lib/vertex/utility.glsl"
 
 void main() {
     uv = (gl_TextureMatrix[0] * gl_MultiTexCoord0).xy;
-    lightLevels = clamp01(gl_MultiTexCoord1.xy * rcp(240.0));
+    light_levels = clamp01(gl_MultiTexCoord1.xy * rcp(240.0));
     tint = gl_Color;
-    materialMask = getMaterialMask();
-    tbn = getTbnMatrix();
+    material_mask = get_material_mask();
+    tbn = get_tbn_matrix();
 
-#if defined PROGRAM_GBUFFERS_VOXELS
-    blockNormal = gl_Normal;
-#endif
 
 #if defined PROGRAM_GBUFFERS_TERRAIN
-    mcAo = gl_Color.a < 0.1
+    vanilla_ao = gl_Color.a < 0.1
         ? 1.0
         : gl_Color.a; // fixes models where vanilla ao breaks (eg lecterns)
-    mcAo
-        = materialMask == 5 ? 1.0 : mcAo; // no vanilla ao on leaves
+    vanilla_ao
+        = material_mask == 5 ? 1.0 : vanilla_ao; // no vanilla ao on leaves
     tint.a = 1.0;
 
-#ifdef pom
+#ifdef POM
     // from fayer3
-    vec2 uvMinusMid = uv - mc_midTexCoord;
-    atlasTileOffset = min(uv, mc_midTexCoord - uvMinusMid);
-    atlasTileScale = abs(uvMinusMid) * 2.0;
-    atlasTileCoord = sign(uvMinusMid) * 0.5 + 0.5;
+    vec2 uv_minus_mid = uv - mc_midTexCoord;
+    atlas_tile_offset = min(uv, mc_midTexCoord - uv_minus_mid);
+    atlas_tile_scale = abs(uv_minus_mid) * 2.0;
+    atlas_tile_coord = sign(uv_minus_mid) * 0.5 + 0.5;
 #endif
 #endif
 
 #if defined PROGRAM_GBUFFERS_ENTITIES && !defined COLORWHEEL
-    // Fire entities should always glow at full emission
-    if (lightLevels.x > 0.99) {
-        materialMask = 40;
+    // Fix fire entity not glowing
+    if (light_levels.x > 0.99) {
+        material_mask = 40;
     }
 #endif
 
 #if defined PROGRAM_GBUFFERS_PARTICLES
     // Make enderman/nether portal particles glow
     if (gl_Color.r > gl_Color.g && gl_Color.g < 0.6 && gl_Color.b > 0.4) {
-        materialMask = 47;
+        material_mask = 47;
     }
 #endif
 
 #if defined PROGRAM_GBUFFERS_BEACONBEAM
     // Make beacon beam glow
-    materialMask = 32;
+    material_mask = 32;
 #endif
 
 #if defined PROGRAM_GBUFFERS_ENTITIES || defined PROGRAM_GBUFFERS_HAND
     // Calculate local uv used to fix hardcoded emission on some
     // handheld/dropped items
-    uvLocal = sign(uv - mc_midTexCoord) * 0.5 + 0.5;
+    uv_local = sign(uv - mc_midTexCoord) * 0.5 + 0.5;
 #endif
 
-    bool isTopVertex = uv.y < mc_midTexCoord.y;
+    bool is_top_vertex = uv.y < mc_midTexCoord.y;
 
     vec3 pos = transform(gl_ModelViewMatrix, gl_Vertex.xyz);
-    pos = viewToSceneSpace(pos);
+    pos = view_to_scene_space(pos);
     pos = pos + cameraPosition;
-    pos = animateVertex(pos, isTopVertex, lightLevels.y, materialMask);
+    pos = animate_vertex(pos, is_top_vertex, light_levels.y, material_mask);
     pos = pos - cameraPosition;
 
-    scenePos = pos;
+    scene_pos = pos;
 
-#if defined pom && defined PROGRAM_GBUFFERS_TERRAIN
-    tangentPos = (pos - gbufferModelViewInverse[3].xyz) * tbn;
+#if defined POM && defined PROGRAM_GBUFFERS_TERRAIN
+    tangent_pos = (pos - gbufferModelViewInverse[3].xyz) * tbn;
 #endif
 
-    vec3 viewPos = sceneToViewSpace(pos);
-    vec4 clipPos = project(gl_ProjectionMatrix, viewPos);
+    vec3 view_pos = scene_to_view_space(pos);
+    vec4 clip_pos = project(gl_ProjectionMatrix, view_pos);
 
-#if defined taa && defined taau
-    clipPos.xy = clipPos.xy * taauViewportScale
-        + clipPos.w * (taauViewportScale - 1.0);
-    clipPos.xy += taaOffset * clipPos.w;
-#elif defined taa
-    clipPos.xy += taaOffset * clipPos.w * 0.66;
+#ifdef TAA
+    clip_pos.xy = clip_pos.xy * taau_render_scale
+        + clip_pos.w * (taau_render_scale - 1.0);
+    clip_pos.xy += taa_offset * clip_pos.w * (taau_render_scale >= 1.0 ? 0.66 : 1.0);
 #endif
 
-    gl_Position = clipPos;
+    gl_Position = clip_pos;
 }

@@ -1,47 +1,31 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/shadow/fragment:
+  Render shadow map
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
 #if defined COLORWHEEL
-layout(location = 0) out vec4 shadowcolor0Out;
+layout(location = 0) out vec4 shadowcolor0_out;
 #else
-layout(location = 0) out vec3 shadowcolor0Out;
+layout(location = 0) out vec3 shadowcolor0_out;
 #endif
 
 /* RENDERTARGETS: 0 */
 
 in vec2 uv;
 
-flat in uint materialMask;
+flat in uint material_mask;
 flat in vec3 tint;
 
-
-#ifdef waterCaustics
-in vec3 scenePos;
-#endif
-
-#if defined pom && defined pomDepthWrite && !defined COLORWHEEL && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT)
-in vec2 atlasTileCoord;
-in float pomViewDistance;
-flat in vec2 atlasTileOffset;
-flat in vec2 atlasTileScale;
-flat in mat3 tbn;
+#ifdef WATER_CAUSTICS
+in vec3 scene_pos;
 #endif
 
 // ------------
@@ -51,17 +35,16 @@ flat in mat3 tbn;
 uniform sampler2D tex;
 uniform sampler2D noisetex;
 
+#ifdef SHADOW_COLOR
+uniform sampler2D shadowtex1;
+#endif
+
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
 
-uniform mat4 shadowProjection;
 uniform mat4 shadowProjectionInverse;
-
-#if defined pom && defined pomDepthWrite && !defined COLORWHEEL && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT)
-uniform sampler2D normals;
-#endif
 
 uniform vec3 cameraPosition;
 
@@ -71,64 +54,27 @@ uniform float far;
 uniform float frameTimeCounter;
 uniform float rainStrength;
 
-uniform vec2 taaOffset;
-uniform vec3 lightDir;
+uniform vec2 taa_offset;
+uniform vec3 light_dir;
 
-#include "/lib/surface/water.glsl"
-
-// waterAbsorption.glsl (inlined: consumers air/simple + shadow fragment)
-
-#if !defined INCLUDE_FOG_WATER_ABSORPTION
-#define INCLUDE_FOG_WATER_ABSORPTION
-
+#include "/lib/vertex/displacement.glsl"
 #include "/lib/util/color.glsl"
 
-vec3 biomeWaterCoeff(vec3 biomeWaterTint) {
-    const float densityScale = 0.15;
-    const float biomeColorContribution = 0.33;
+const float air_n = 1.000293; // for 0°C and 1 atm
+const float water_n = 1.333; // for 20°C
 
-    const vec3 baseAbsorptionCoeff
-        = vec3(waterAbsorptionR, waterAbsorptionG, waterAbsorptionB)
-        * rec709ToWorkingColor;
-    const vec3 forestAbsorptionCoeff
-        = -densityScale * log(vec3(0.1245, 0.1797, 0.7108));
+const vec3 water_absorption_coeff
+    = vec3(WATER_ABSORPTION_R, WATER_ABSORPTION_G, WATER_ABSORPTION_B)
+    * rec709_to_working_color;
+const vec3 water_scattering_coeff = vec3(WATER_SCATTERING);
+const vec3 water_extinction_coeff
+    = water_absorption_coeff + water_scattering_coeff;
 
-#ifdef biomeWaterColor
-    vec3 biomeAbsorptionCoeff = -densityScale * log(biomeWaterTint + eps)
-        - forestAbsorptionCoeff;
-
-    return max0(
-        baseAbsorptionCoeff
-        + biomeAbsorptionCoeff * biomeColorContribution
-    );
-#else
-    return baseAbsorptionCoeff;
-#endif
-}
-
-#endif // INCLUDE_FOG_WATER_ABSORPTION
-#include "/lib/util/color.glsl"
-#include "/lib/util/encode.glsl"
-
-#if defined pom && defined pomDepthWrite && !defined COLORWHEEL && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT)
-#include "/lib/surface/parallax.glsl"
-#endif
-
-const float airN = 1.000293; // for 0°C and 1 atm
-const float waterN = 1.333; // for 20°C
-
-const vec3 waterAbsorptionCoeff
-    = vec3(waterAbsorptionR, waterAbsorptionG, waterAbsorptionB)
-    * rec709ToWorkingColor;
-const vec3 waterScatteringCoeff = vec3(waterScattering);
-const vec3 waterExtinctionCoeff
-    = waterAbsorptionCoeff + waterScatteringCoeff;
-
-const float distanceThroughWater = 5.0; // m
+const float distance_through_water = 5.0; // m
 
 // using the built-in GLSL refract() seems to cause NaNs on Intel drivers, but
 // with this function, which does the exact same thing, it's fine
-vec3 refractSafe(vec3 I, vec3 N, float eta) {
+vec3 refract_safe(vec3 I, vec3 N, float eta) {
     float NoI = dot(N, I);
     float k = 1.0 - eta * eta * (1.0 - NoI * NoI);
     if (k < 0.0) {
@@ -138,139 +84,116 @@ vec3 refractSafe(vec3 I, vec3 N, float eta) {
     }
 }
 
-float getWaterCaustics() {
-#ifndef waterCaustics
+vec3 biome_water_coeff(vec3 biome_water_color) {
+    const float density_scale = 0.15;
+    const float biome_color_contribution = 0.33;
+
+    const vec3 base_absorption_coeff
+        = vec3(WATER_ABSORPTION_R, WATER_ABSORPTION_G, WATER_ABSORPTION_B)
+        * rec709_to_working_color;
+    const vec3 forest_absorption_coeff
+        = -density_scale * log(vec3(0.1245, 0.1797, 0.7108));
+
+#ifdef BIOME_WATER_COLOR
+    vec3 biome_absorption_coeff = -density_scale * log(biome_water_color + eps)
+        - forest_absorption_coeff;
+
+    return max0(
+        base_absorption_coeff
+        + biome_absorption_coeff * biome_color_contribution
+    );
+#else
+    return base_absorption_coeff;
+#endif
+}
+
+float get_water_caustics() {
+#ifndef WATER_CAUSTICS
     return 1.0;
 #else
     // TBN matrix for a face pointing directly upwards
     const mat3 tbn = mat3(-1.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 1.0, 0.0);
 
-    const bool flowingWater = false;
-    const vec2 flowDir = vec2(0.0);
+    const bool flowing_water = false;
+    const vec2 flow_dir = vec2(0.0);
 
-    vec3 worldPos = scenePos + cameraPosition;
+    vec3 world_pos = scene_pos + cameraPosition;
 
-    vec2 coord = -worldPos.xz;
+    vec2 coord = -world_pos.xz;
     vec3 normal
         = tbn
-        * getWaterNormal(
-              worldPos,
+        * get_water_normal(
+              world_pos,
               tbn[2],
               coord,
-              flowDir,
+              flow_dir,
               1.0 - rainStrength,
-              flowingWater
+              flowing_water
         );
 
-    vec3 oldPos = worldPos;
-    vec3 newPos = worldPos
-        + refractSafe(lightDir, normal, airN / waterN)
-            * (distanceThroughWater * waterCausticsIntensity);
+    vec3 old_pos = world_pos;
+    vec3 new_pos = world_pos
+        + refract_safe(light_dir, normal, air_n / water_n)
+            * (distance_through_water * WATER_CAUSTICS_INTENSITY);
 
-    float oldArea
-        = lengthSquared(dFdx(oldPos)) * lengthSquared(dFdy(oldPos));
-    float newArea
-        = lengthSquared(dFdx(newPos)) * lengthSquared(dFdy(newPos));
+    float old_area
+        = length_squared(dFdx(old_pos)) * length_squared(dFdy(old_pos));
+    float new_area
+        = length_squared(dFdx(new_pos)) * length_squared(dFdy(new_pos));
 
-    if (oldArea == 0.0 || newArea == 0.0) {
+    if (old_area == 0.0 || new_area == 0.0) {
         return 1.0;
     }
 
-    return 0.25 * inversesqrt(oldArea / newArea);
+    return 0.25 * inversesqrt(old_area / new_area);
 #endif
 }
 
 void main() {
-#if defined pom && defined pomDepthWrite && !defined COLORWHEEL && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT)
-    gl_FragDepth = gl_FragCoord.z;
-#endif
-
 #ifndef COLORWHEEL
-    if (materialMask == 1) { // Water
+    if (material_mask == 1) { // Water
 #if defined PROGRAM_SHADOW_WATER || defined PROGRAM_SHADOW_FALLBACK
-        vec3 biomeWaterTint = srgbEotfInv(tint) * rec709ToWorkingColor;
-        vec3 absorptionCoeff = biomeWaterCoeff(biomeWaterTint);
+        vec3 biome_water_color = srgb_eotf_inv(tint) * rec709_to_working_color;
+        vec3 absorption_coeff = biome_water_coeff(biome_water_color);
 
-        shadowcolor0Out = clamp(
-            0.25 * exp(-absorptionCoeff * distanceThroughWater)
-                * getWaterCaustics(),
+        shadowcolor0_out = clamp(
+            0.25 * exp(-absorption_coeff * distance_through_water)
+                * get_water_caustics(),
             rcp(255.0) /* 0 is reserved */,
             1.0
         );
 #endif
+    } else if (material_mask == 97u) { // Tinted glass
+        // 0 is treated as opaque by shadow_basic and goes to shadowtex1
+        shadowcolor0_out = vec3(rcp(255.0));
     } else {
-#if defined pom && defined pomDepthWrite && !defined COLORWHEEL && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT)
-
-
-        // the displaced UV, and push shadow depth away from the light by the
-
-        vec2 pomShadowUv = uv;
-        float pomShadowDz = 0.0;
-
-        vec3 pomTangentDir = normalize(lightDir * tbn);
-        bool pomValid = pomViewDistance < pomDistance
-            && dot(tbn[0], tbn[0]) > 0.5 // at_tangent actually supplied
-            && pomTangentDir.z > 0.1; // surface faces the light
-
-        if (pomValid) {
-            mat2 pomUvGradient = mat2(dFdx(uv), dFdy(uv));
-            vec3 pomPrevRayPos;
-            float pomHitDepth;
-
-            pomShadowUv = getParallaxUv(
-                pomTangentDir,
-                pomUvGradient,
-                pomViewDistance,
-                0.0,
-                pomPrevRayPos,
-                pomHitDepth
-            );
-
-            float pomRelief = getPomWorldRelief(
-                pomHitDepth,
-                pomViewDistance
-            );
-            float pomRayDist = pomRelief * rcp(max(pomTangentDir.z, 0.15));
-            pomShadowDz = 0.5 * shadowDepthScale
-                * -shadowProjection[2][2] * pomRayDist;
-        }
-
-        vec4 baseColor = textureLod(tex, pomShadowUv, 0);
-#else
-        vec4 baseColor = textureLod(tex, uv, 0);
-#endif
-        if (baseColor.a < 0.1) {
+        vec4 base_color = textureLod(tex, uv, 0);
+        if (base_color.a < 0.1) {
             discard;
         }
-#if defined pom && defined pomDepthWrite && !defined COLORWHEEL && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT)
-        if (pomShadowDz == pomShadowDz) {
-            gl_FragDepth = min(gl_FragCoord.z + max(pomShadowDz, 0.0), 0.999999);
-        }
-#endif
 
-        shadowcolor0Out = mix(vec3(1.0), baseColor.rgb * tint, clamp01(baseColor.a * shadowColorIntensity));
-        shadowcolor0Out
-            = 0.25 * srgbEotfInv(shadowcolor0Out) * rec709ToWorkingColor;
-        shadowcolor0Out *= step(baseColor.a, 1.0 - rcp(255.0));
-
+        shadowcolor0_out = mix(vec3(1.0), base_color.rgb * tint, base_color.a);
+        shadowcolor0_out
+            = 0.25 * srgb_eotf_inv(shadowcolor0_out) * rec709_to_rec2020;
+        shadowcolor0_out *= step(base_color.a, 1.0 - rcp(255.0));
     }
 #else
-    vec4 baseColor = textureLod(tex, uv, 0);
+    vec4 base_color = textureLod(tex, uv, 0);
     vec2 lmcoord;
     float ao;
     vec4 overlayColor;
 
-    clrwl_computeFragment(baseColor, baseColor, lmcoord, ao, overlayColor);
-    baseColor.rgb = mix(baseColor.rgb, overlayColor.rgb, overlayColor.a);
+    clrwl_computeFragment(base_color, base_color, lmcoord, ao, overlayColor);
+    base_color.rgb = mix(base_color.rgb, overlayColor.rgb, overlayColor.a);
 
-    if (baseColor.a < 0.1) {
+    if (base_color.a < 0.1) {
         discard;
     }
 
-    vec3 outColor = mix(vec3(1.0), baseColor.rgb, baseColor.a);
-    outColor = 0.25 * srgbEotfInv(outColor) * rec709ToWorkingColor;
-    outColor *= step(baseColor.a, 1.0 - rcp(255.0));
+    vec3 outColor = mix(vec3(1.0), base_color.rgb, base_color.a);
+    outColor = 0.25 * srgb_eotf_inv(outColor) * rec709_to_rec2020;
+    outColor *= step(base_color.a, 1.0 - rcp(255.0));
 
-    shadowcolor0Out = vec4(outColor, 1.0);
+    shadowcolor0_out = vec4(outColor, 1.0);
 #endif
 }

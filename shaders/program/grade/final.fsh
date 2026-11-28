@@ -1,24 +1,17 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/grade/final:
+  CAS, dithering, debug views
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
-layout(location = 0) out vec3 fragmentColor;
+layout(location = 0) out vec3 fragment_color;
 
 in vec2 uv;
 
@@ -28,17 +21,18 @@ in vec2 uv;
 
 uniform sampler2D colortex0; // Scene color
 
-#if debugView == debugViewSampler
-uniform sampler2D debugSampler;
+#if DEBUG_VIEW == DEBUG_VIEW_SAMPLER
+uniform sampler2D DEBUG_SAMPLER;
 #endif
 
 uniform float viewHeight;
-uniform float viewWidth;
 uniform float frameTimeCounter;
 
 #include "/lib/util/bicubic.glsl"
+#include "/lib/util/dither.glsl"
 #include "/lib/util/color.glsl"
-#include "/lib/util/random.glsl"
+#include "/lib/util/bicubic.glsl"
+#include "/lib/util/dither.glsl"
 /*
 --------------------------------------------------------------------------------
 
@@ -51,33 +45,33 @@ uniform float frameTimeCounter;
 
   Usage:
 
-  // Call beginText to initialize the text renderer. You can scale the fragment
-position to adjust the size of the text beginText(ivec2(gl_FragCoord.xy),
+  // Call begin_text to initialize the text renderer. You can scale the fragment
+position to adjust the size of the text begin_text(ivec2(gl_FragCoord.xy),
 ivec2(0, viewHeight)); ^ fragment position     ^ text box position (upper left
 corner)
 
   // You can print various data types
-  printBool(false);
-  printFloat(sqrt(-1.0)); // Prints "NaN"
-  printInt(42);
-  printVec3(skyColor);
+  print_bool(false);
+  print_float(sqrt(-1.0)); // Prints "NaN"
+  print_int(42);
+  print_vec3(sky_color);
 
   // ...or arbitrarily long strings
   print((_H, _e, _l, _l, _o, _comma, _space, _w, _o, _r, _l, _d));
 
   // To start a new line, use
-  printLine();
+  print_line();
 
   // You can also configure the text color on the fly
-  text.fgCol = vec4(1.0, 0.0, 0.0, 1.0);
-  text.bgCol = vec4(0.0, 0.0, 0.0, 1.0);
+  text.fg_col = vec4(1.0, 0.0, 0.0, 1.0);
+  text.bg_col = vec4(0.0, 0.0, 0.0, 1.0);
 
   // ...as well as the number base and number of decimal places to print
   text.base = 16;
-  text.fpPrecision = 4;
+  text.fp_precision = 4;
 
-  // Finally, call endText to blend the current fragment color with the text
-  endText(sceneColor);
+  // Finally, call end_text to blend the current fragment color with the text
+  end_text(scene_color);
 
   Important: any variables you display must be the same for all fragments, or
   at least all of the fragments that the text covers. Otherwise, different
@@ -163,91 +157,91 @@ const uint _colon = 0x02000020u;
 const uint _underscore = 0x000007Cu; // _
 const uint _quote = 0x52800000u; // "
 const uint _bang = 0x21084010u; // !
-const uint _openBracket = 0x11084208u; // (
-const uint _closeBracket = 0x41084220u; // )
-const uint _openSquareBracket = 0x3908421Cu; // [
-const uint _closeSquareBracket = 0xE1084270u; // ]
-const uint _openChevron = 0x00888208u; // <
-const uint _closeChevron = 0x02082220u; // >
+const uint _open_bracket = 0x11084208u; // (
+const uint _close_bracket = 0x41084220u; // )
+const uint _open_square_bracket = 0x3908421Cu; // [
+const uint _close_square_bracket = 0xE1084270u; // ]
+const uint _open_chevron = 0x00888208u; // <
+const uint _close_chevron = 0x02082220u; // >
 const uint _block = 0xFFFFFFFCu; // █
 const uint _copyright = 0x03AB9AB8u; // ©️
 
-const int charWidth = 5;
-const int charHeight = 6;
-const int charSpacing = 1;
-const int lineSpacing = 1;
+const int char_width = 5;
+const int char_height = 6;
+const int char_spacing = 1;
+const int line_spacing = 1;
 
-const ivec2 charSize = ivec2(charWidth, charHeight);
-const ivec2 spaceSize = charSize + ivec2(charSpacing, lineSpacing);
+const ivec2 char_size = ivec2(char_width, char_height);
+const ivec2 space_size = char_size + ivec2(char_spacing, line_spacing);
 
 // Text renderer
 
 struct Text {
     vec4 result; // Output color from the text renderer
-    vec4 fgCol; // Text foreground color
-    vec4 bgCol; // Text background color
-    ivec2 fragPos; // The position of the fragment (can be scaled to adjust the
+    vec4 fg_col; // Text foreground color
+    vec4 bg_col; // Text background color
+    ivec2 frag_pos; // The position of the fragment (can be scaled to adjust the
                     // size of the text)
-    ivec2 textPos; // The position of the top-left corner of the text
-    ivec2 charPos; // The position of the next character in the text
+    ivec2 text_pos; // The position of the top-left corner of the text
+    ivec2 char_pos; // The position of the next character in the text
     int base; // Number base
-    int fpPrecision; // Number of decimal places to print
+    int fp_precision; // Number of decimal places to print
 } text;
 
 // Fills the global text object with default values
-void beginText(ivec2 fragPos, ivec2 textPos) {
+void begin_text(ivec2 frag_pos, ivec2 text_pos) {
     text.result = vec4(0.0);
-    text.fgCol = vec4(1.0);
-    text.bgCol = vec4(0.0, 0.0, 0.0, 0.6);
-    text.fragPos = fragPos;
-    text.textPos = textPos;
-    text.charPos = ivec2(0);
+    text.fg_col = vec4(1.0);
+    text.bg_col = vec4(0.0, 0.0, 0.0, 0.6);
+    text.frag_pos = frag_pos;
+    text.text_pos = text_pos;
+    text.char_pos = ivec2(0);
     text.base = 10;
-    text.fpPrecision = 2;
+    text.fp_precision = 2;
 }
 
 // Applies the rendered text to the fragment
-void endText(inout vec3 sceneColor) {
-    sceneColor = mix(sceneColor.rgb, text.result.rgb, text.result.a);
+void end_text(inout vec3 scene_color) {
+    scene_color = mix(scene_color.rgb, text.result.rgb, text.result.a);
 }
 
-void printLine() {
-    text.charPos.x = 0;
-    ++text.charPos.y;
+void print_line() {
+    text.char_pos.x = 0;
+    ++text.char_pos.y;
 }
 
-void printChar(uint character) {
-    ivec2 pos = text.fragPos - text.textPos
-        - spaceSize * text.charPos * ivec2(1, -1) + ivec2(0, spaceSize.y);
+void print_char(uint character) {
+    ivec2 pos = text.frag_pos - text.text_pos
+        - space_size * text.char_pos * ivec2(1, -1) + ivec2(0, space_size.y);
 
-    uint index = uint(charWidth - pos.x + pos.y * charWidth + 1);
+    uint index = uint(char_width - pos.x + pos.y * char_width + 1);
 
     // Draw background
-    if (clamp(pos, ivec2(0), spaceSize - 1) == pos) {
-        text.result = mix(text.result, text.bgCol, text.bgCol.a);
+    if (clamp(pos, ivec2(0), space_size - 1) == pos) {
+        text.result = mix(text.result, text.bg_col, text.bg_col.a);
     }
 
     // Draw character
-    if (clamp(pos, ivec2(0), charSize - 1) == pos) {
+    if (clamp(pos, ivec2(0), char_size - 1) == pos) {
         text.result = mix(
             text.result,
-            text.fgCol,
-            text.fgCol.a * float(character >> index & 1u)
+            text.fg_col,
+            text.fg_col.a * float(character >> index & 1u)
         );
     }
 
     // Advance to next character
-    text.charPos.x++;
+    text.char_pos.x++;
 }
 
 #define print(string) \
     { \
         uint[] characters = uint[] string; \
         for (int i = 0; i < characters.length(); ++i) \
-            printChar(characters[i]); \
+            print_char(characters[i]); \
     }
 
-void printUnsignedInt(uint value, int len) {
+void print_unsigned_int(uint value, int len) {
     const uint[36] digits = uint[](
         _0,
         _1,
@@ -288,39 +282,32 @@ void printUnsignedInt(uint value, int len) {
     );
 
     // Advance to end of the number
-    text.charPos.x += len - 1;
+    text.char_pos.x += len - 1;
 
     // Write number backwards
     for (int i = 0; i < len; ++i) {
-        printChar(digits[int(value) % text.base]);
+        print_char(digits[int(value) % text.base]);
         value /= text.base;
-        text.charPos.x -= 2;
+        text.char_pos.x -= 2;
     }
 
     // Return to end of the number
-    text.charPos.x += len + 1;
+    text.char_pos.x += len + 1;
 }
 
-void printUnsignedInt(uint value) {
-    float logValue = log(float(value)) + 1e-6;
-    float logBase = log(float(text.base));
+void print_unsigned_int(uint value) {
+    float log_value = log(float(value)) + 1e-6;
+    float log_base = log(float(text.base));
 
-    int len = int(ceil(logValue / logBase));
+    int len = int(ceil(log_value / log_base));
     len = max(len, 1);
 
-    printUnsignedInt(value, len);
+    print_unsigned_int(value, len);
 }
 
-void printInt(int value) {
-    if (value < 0) {
-        printChar(_minus);
-    }
-    printUnsignedInt(uint(abs(value)));
-}
-
-void printFloat(float value) {
+void print_float(float value) {
     if (value < 0.0) {
-        printChar(_minus);
+        print_char(_minus);
     }
 
     if (isnan(value)) {
@@ -330,109 +317,19 @@ void printFloat(float value) {
     } else {
         float i, f = modf(abs(value), i);
 
-        uint integralPart = uint(i);
-        uint fractionalPart
-            = uint(f * pow(float(text.base), float(text.fpPrecision)));
+        uint integral_part = uint(i);
+        uint fractional_part
+            = uint(f * pow(float(text.base), float(text.fp_precision)));
 
-        printUnsignedInt(integralPart);
-        printChar(_dot);
-        printUnsignedInt(fractionalPart, text.fpPrecision);
+        print_unsigned_int(integral_part);
+        print_char(_dot);
+        print_unsigned_int(fractional_part, text.fp_precision);
     }
-}
-
-void printBool(bool value) {
-    if (value) {
-        print((_t, _r, _u, _e));
-    } else {
-        print((_f, _a, _l, _s, _e));
-    }
-}
-
-void printVec3(vec3 value) {
-    printFloat(value.x);
-    print((_comma, _space));
-    printFloat(value.y);
-    print((_comma, _space));
-    printFloat(value.z);
 }
 
 #endif // INCLUDE_UTILITY_TEXT_RENDERING
 
-
-// https://github.com/GPUOpen-Effects/FidelityFX-cas
-
-vec3 imageSharpenFilter(
-    sampler2D sampler,
-    ivec2 texel,
-    vec3 center,
-    float amount
-) {
-    if (amount <= 0.0) return center;
-
-    vec3 left  = displayEotf(texelFetch(sampler, texel + ivec2(-1, 0), 0).rgb);
-    vec3 right = displayEotf(texelFetch(sampler, texel + ivec2( 1, 0), 0).rgb);
-    vec3 up    = displayEotf(texelFetch(sampler, texel + ivec2(0, -1), 0).rgb);
-    vec3 down  = displayEotf(texelFetch(sampler, texel + ivec2(0,  1), 0).rgb);
-
-    vec3 neighborhood = 0.25 * (left + right + up + down);
-    vec3 detail = center - neighborhood;
-    vec3 sharpened = center + detail * (0.9 * amount);
-
-    vec3 lo = min(min(left, right), min(up, down));
-    vec3 hi = max(max(left, right), max(up, down));
-    return clamp(sharpened, lo, hi);
-}
-
-vec3 casFilter(sampler2D sampler, ivec2 texel, const float sharpness) {
-#ifndef cas
-    return displayEotf(texelFetch(sampler, texel, 0).rgb);
-#endif
-
-    // Fetch 3x3 neighborhood
-    // a b c
-    // d e f
-    // g h i
-    vec3 a = texelFetch(sampler, texel + ivec2(-1, -1), 0).rgb;
-    vec3 b = texelFetch(sampler, texel + ivec2(0, -1), 0).rgb;
-    vec3 c = texelFetch(sampler, texel + ivec2(1, -1), 0).rgb;
-    vec3 d = texelFetch(sampler, texel + ivec2(-1, 0), 0).rgb;
-    vec3 e = texelFetch(sampler, texel, 0).rgb;
-    vec3 f = texelFetch(sampler, texel + ivec2(1, 0), 0).rgb;
-    vec3 g = texelFetch(sampler, texel + ivec2(-1, 1), 0).rgb;
-    vec3 h = texelFetch(sampler, texel + ivec2(0, 1), 0).rgb;
-    vec3 i = texelFetch(sampler, texel + ivec2(1, 1), 0).rgb;
-
-    // Convert to sRGB before performing cas
-    a = displayEotf(a);
-    b = displayEotf(b);
-    c = displayEotf(c);
-    d = displayEotf(d);
-    e = displayEotf(e);
-    f = displayEotf(f);
-    g = displayEotf(g);
-    h = displayEotf(h);
-    i = displayEotf(i);
-
-    // Soft min and max. These are 2x bigger (factored out the extra multiply)
-    vec3 minColor = minOf(d, e, f, b, h);
-    minColor += minOf(minColor, a, c, g, i);
-
-    vec3 maxColor = maxOf(d, e, f, b, h);
-    maxColor += maxOf(maxColor, a, c, g, i);
-
-    // Smooth minimum distance to the signal limit divided by smooth max
-    vec3 w = clamp01(min(minColor, 2.0 - maxColor) / maxColor);
-    w = 1.0 - sqr(1.0 - w); // Shaping amount of sharpening
-    w *= -1.0 / mix(8.0, 5.0, sharpness);
-
-    // Filter shape:
-    // 0 w 0
-    // w 1 w
-    // 0 w 0
-    vec3 weightSum = 1.0 + 4.0 * w;
-    return clamp01((b + d + f + h) * w + e) / weightSum;
-}
-#ifdef distanceView
+#ifdef DISTANCE_VIEW
 uniform sampler2D depthtex0;
 
 uniform mat4 gbufferModelView;
@@ -440,8 +337,7 @@ uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
 
-uniform vec2 viewRes;
-uniform vec2 taaOffset;
+uniform vec2 taa_offset;
 
 uniform float near;
 uniform float far;
@@ -450,10 +346,96 @@ uniform float far;
 #include "/lib/util/spaceConversion.glsl"
 #endif
 
-const int debugTextScale = 2;
-ivec2 debugTextPosition = ivec2(0, int(viewHeight) / debugTextScale);
+#if defined DISTANCE_VIEW || defined FRAMING_TOOL
+uniform vec2 view_res;
+#endif
 
-#if debugView == debugViewWeather
+#ifdef FRAMING_TOOL
+
+// Anti-aliased line coverage given the pixel distance to the line centre
+float framing_line(float pixel_distance, float line_width) {
+    return clamp01(line_width * 0.5 + 0.5 - pixel_distance);
+}
+
+// Distance in pixels to the letterbox boundaries of a frame with the given
+// aspect ratio, centred on screen
+float framing_aspect_guideline_distance(vec2 pixel_pos, vec2 view_size, float ratio) {
+    float screen_aspect = view_size.x / view_size.y;
+    float frame_height  = min(1.0, screen_aspect / ratio);
+    float frame_width   = min(1.0, ratio / screen_aspect);
+
+    float d = 1e6;
+
+    if (frame_height < 1.0) {
+        d = min(d, abs(pixel_pos.y - view_size.y * (0.5 + 0.5 * frame_height)));
+        d = min(d, abs(pixel_pos.y - view_size.y * (0.5 - 0.5 * frame_height)));
+    }
+
+    if (frame_width < 1.0) {
+        d = min(d, abs(pixel_pos.x - view_size.x * (0.5 + 0.5 * frame_width)));
+        d = min(d, abs(pixel_pos.x - view_size.x * (0.5 - 0.5 * frame_width)));
+    }
+
+    return d;
+}
+
+vec3 draw_framing_tool(vec3 color, vec2 pixel_pos, vec2 view_size) {
+    const vec3 overlay_color = vec3(1.0); // white
+
+    float line_width    = max(1.0, round(view_size.y / 540.0));
+    float overlay_alpha = 0.0;
+
+  #ifdef FRAMING_THIRDS_GUIDELINES
+    // Rule-of-thirds grid
+    float d_thirds = min(
+        min(abs(pixel_pos.x - view_size.x * (1.0 / 3.0)),
+            abs(pixel_pos.x - view_size.x * (2.0 / 3.0))),
+        min(abs(pixel_pos.y - view_size.y * (1.0 / 3.0)),
+            abs(pixel_pos.y - view_size.y * (2.0 / 3.0)))
+    );
+
+    overlay_alpha = max(overlay_alpha, 0.35 * framing_line(d_thirds, line_width));
+  #endif
+
+  #ifdef FRAMING_ASPECT_RATIO_GUIDELINES
+    // Letterbox guidelines for common cinematic aspect ratios
+    float d_aspect = 1e6;
+
+    d_aspect = min(d_aspect, framing_aspect_guideline_distance(pixel_pos, view_size, 1.85));
+    d_aspect = min(d_aspect, framing_aspect_guideline_distance(pixel_pos, view_size, 2.00));
+    d_aspect = min(d_aspect, framing_aspect_guideline_distance(pixel_pos, view_size, 2.39));
+
+    overlay_alpha = max(overlay_alpha, 0.20 * framing_line(d_aspect, line_width));
+  #endif
+
+    // Framing point: 0.0 uses the selected ratios; 1.0 locks to screen center.
+    vec2 custom_framing_point
+        = vec2(FRAMING_HORIZONTAL_RATIO, FRAMING_VERTICAL_RATIO);
+    vec2 framing_point = mix(
+        custom_framing_point,
+        vec2(0.5),
+        clamp(FRAMING_CENTER, 0.0, 1.0)
+    ) * view_size;
+
+    float point_radius = view_size.y * 0.025;
+    vec2  point_offset = pixel_pos - framing_point;
+
+    float d_point = abs(length(point_offset) - point_radius); // circle outline
+    // cross lines inside the circle
+    d_point = min(d_point, max(abs(point_offset.x), abs(point_offset.y) - point_radius * 0.5));
+    d_point = min(d_point, max(abs(point_offset.y), abs(point_offset.x) - point_radius * 0.5));
+
+    overlay_alpha = max(overlay_alpha, 0.85 * framing_line(d_point, line_width));
+
+    return mix(color, overlay_color, overlay_alpha);
+}
+
+#endif
+
+const int debug_text_scale = 2;
+ivec2 debug_text_position = ivec2(0, int(viewHeight) / debug_text_scale);
+
+#if DEBUG_VIEW == DEBUG_VIEW_WEATHER
 #if !defined INCLUDE_MISC_DEBUG_WEATHER
 #define INCLUDE_MISC_DEBUG_WEATHER
 
@@ -464,84 +446,68 @@ uniform float sunAngle;
 uniform float rainStrength;
 uniform float wetness;
 
-uniform vec3 lightDir;
-uniform vec3 sunDir;
-uniform vec3 moonDir;
+uniform vec3 light_dir;
+uniform vec3 sun_dir;
+uniform vec3 moon_dir;
 
-uniform float worldAge;
+uniform float world_age;
 
-uniform float timeSunrise;
-uniform float timeNoon;
-uniform float timeSunset;
-uniform float timeMidnight;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
 
-uniform float biomeCave;
-uniform float biomeTemperate;
-uniform float biomeArid;
-uniform float biomeSnowy;
-uniform float biomeTaiga;
-uniform float biomeJungle;
-uniform float biomeSwamp;
-uniform float biomeMayRain;
-uniform float biomeMaySnow;
-uniform float biomeTemperature;
-uniform float biomeHumidity;
+uniform float biome_cave;
+uniform float biome_temperate;
+uniform float biome_arid;
+uniform float biome_snowy;
+uniform float biome_taiga;
+uniform float biome_jungle;
+uniform float biome_swamp;
+uniform float biome_may_rain;
+uniform float biome_may_snow;
+uniform float biome_temperature;
+uniform float biome_humidity;
 
-uniform float desertSandstormWeather;
+uniform float desert_sandstorm;
 
-#include "/lib/weather/clouds.glsl"
-#include "/lib/weather/core.glsl"
+#include "/lib/atmos/overworld/weather.glsl"
 
-void debugWeather(inout vec3 color) {
-    const int numberCol = 30;
+void debug_weather(inout vec3 color) {
+    const int number_col = 30;
 
-    Weather weather = getWeather();
-    CloudsParams cloudsParams = getCloudsParams(weather);
+    Weather weather = get_weather();
+    CloudsParameters clouds_params = get_clouds_parameters(weather);
 
-    beginText(ivec2(gl_FragCoord.xy) / debugTextScale, debugTextPosition);
-    text.bgCol = vec4(0.0);
+    begin_text(ivec2(gl_FragCoord.xy) / debug_text_scale, debug_text_position);
+    text.bg_col = vec4(0.0);
     print((_W, _E, _A, _T, _H, _E, _R));
-    printLine();
+    print_line();
     print((_T, _e, _m, _p, _e, _r, _a, _t, _u, _r, _e));
-    text.charPos.x = numberCol;
-    printFloat(weather.temperature);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(weather.temperature);
+    print_line();
     print((_H, _u, _m, _i, _d, _i, _d, _i, _t, _y));
-    text.charPos.x = numberCol;
-    printFloat(weather.humidity);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(weather.humidity);
+    print_line();
     print(
         (_B, _i, _o, _m, _e, _space, _t, _e, _m, _p, _e, _r, _a, _t, _u, _r, _e)
     );
-    text.charPos.x = numberCol;
-    printFloat(biomeTemperature);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(biome_temperature);
+    print_line();
     print((_B, _i, _o, _m, _e, _space, _r, _a, _i, _n, _f, _a, _l, _l));
-    text.charPos.x = numberCol;
-    printFloat(biomeHumidity);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(biome_humidity);
+    print_line();
     print((_W, _i, _n, _d));
-    text.charPos.x = numberCol;
-    printFloat(weather.wind);
-    printLine();
-    print(
-        (_T,
-         _u,
-         _r,
-         _b,
-         _u,
-         _l,
-         _e,
-         _n,
-         _c,
-         _e)
-    );
-    text.charPos.x = numberCol;
-    printFloat(weather.turbulence);
-    printLine();
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(weather.wind);
+    print_line();
+    print_line();
     print((_C, _L, _O, _U, _D, _S));
-    printLine();
+    print_line();
     print(
         (_C,
          _u,
@@ -567,9 +533,9 @@ void debugWeather(inout vec3 color) {
          _n,
          _d)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.cumulusCongestusBlend);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.cumulus_congestus_blend);
+    print_line();
     print(
         (_L,
          _a,
@@ -592,9 +558,9 @@ void debugWeather(inout vec3 color) {
          _i,
          _n)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.l0Coverage.x);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.l0_coverage.x);
+    print_line();
     print(
         (_L,
          _a,
@@ -617,9 +583,9 @@ void debugWeather(inout vec3 color) {
          _a,
          _x)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.l0Coverage.y);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.l0_coverage.y);
+    print_line();
     print(
         (_L,
          _a,
@@ -651,9 +617,9 @@ void debugWeather(inout vec3 color) {
          _n,
          _d)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.l0CumulusStratusBlend);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.l0_cumulus_stratus_blend);
+    print_line();
     print(
         (_L,
          _a,
@@ -676,9 +642,9 @@ void debugWeather(inout vec3 color) {
          _i,
          _n)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.l1Coverage.x);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.l1_coverage.x);
+    print_line();
     print(
         (_L,
          _a,
@@ -701,9 +667,9 @@ void debugWeather(inout vec3 color) {
          _a,
          _x)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.l1Coverage.y);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.l1_coverage.y);
+    print_line();
     print(
         (_L,
          _a,
@@ -735,13 +701,13 @@ void debugWeather(inout vec3 color) {
          _n,
          _d)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.l1CumulusStratusBlend);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.l1_cumulus_stratus_blend);
+    print_line();
     print((_C, _i, _r, _r, _u, _s, _space, _a, _m, _o, _u, _n, _t));
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.cirrusAmount);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.cirrus_amount);
+    print_line();
     print(
         (_C,
          _i,
@@ -763,9 +729,9 @@ void debugWeather(inout vec3 color) {
          _n,
          _t)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.cirrocumulusAmount);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.cirrocumulus_amount);
+    print_line();
     print(
         (_N,
          _o,
@@ -786,9 +752,9 @@ void debugWeather(inout vec3 color) {
          _n,
          _t)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.noctilucentAmount);
-    printLine();
+    text.char_pos.x = number_col;
+    print_float(clouds_params.noctilucent_amount);
+    print_line();
     print(
         (_C,
          _r,
@@ -814,139 +780,354 @@ void debugWeather(inout vec3 color) {
          _n,
          _t)
     );
-    text.charPos.x = numberCol;
-    printFloat(cloudsParams.crepuscularRaysAmount);
-    printLine();
-    endText(color);
+    text.char_pos.x = number_col;
+    print_float(clouds_params.crepuscular_rays_amount);
+    print_line();
+    end_text(color);
 }
 
 #endif // INCLUDE_MISC_DEBUG_WEATHER
+
 #endif
 
-#ifdef framingTool
-// Composition-guide line profile shared by the thirds/aspect/safe
-// overlays at the end of main.
-float framingLineProfile(float d) {
-    return 1.0 - smoothstep(
-        framingLineWidth * 0.5 - 0.5,
-        framingLineWidth * 0.5 + 0.5,
-        d
-    );
+vec3 min_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
+    return min(a, min(b, min(c, min(d, f))));
 }
+
+vec3 max_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
+    return max(a, max(b, max(c, max(d, f))));
+}
+
+// FidelityFX contrast-adaptive sharpening filter
+// https://github.com/GPUOpen-Effects/FidelityFX-CAS
+vec3 cas_filter(sampler2D sampler, ivec2 texel, const float sharpness) {
+#ifndef CAS
+    return display_eotf(texelFetch(sampler, texel, 0).rgb);
 #endif
+
+    // Fetch 3x3 neighborhood
+    // a b c
+    // d e f
+    // g h i
+    vec3 a = texelFetch(sampler, texel + ivec2(-1, -1), 0).rgb;
+    vec3 b = texelFetch(sampler, texel + ivec2(0, -1), 0).rgb;
+    vec3 c = texelFetch(sampler, texel + ivec2(1, -1), 0).rgb;
+    vec3 d = texelFetch(sampler, texel + ivec2(-1, 0), 0).rgb;
+    vec3 e = texelFetch(sampler, texel, 0).rgb;
+    vec3 f = texelFetch(sampler, texel + ivec2(1, 0), 0).rgb;
+    vec3 g = texelFetch(sampler, texel + ivec2(-1, 1), 0).rgb;
+    vec3 h = texelFetch(sampler, texel + ivec2(0, 1), 0).rgb;
+    vec3 i = texelFetch(sampler, texel + ivec2(1, 1), 0).rgb;
+
+    // Convert to sRGB before performing CAS
+    a = display_eotf(a);
+    b = display_eotf(b);
+    c = display_eotf(c);
+    d = display_eotf(d);
+    e = display_eotf(e);
+    f = display_eotf(f);
+    g = display_eotf(g);
+    h = display_eotf(h);
+    i = display_eotf(i);
+
+    // Soft min and max. These are 2x bigger (factored out the extra multiply)
+    vec3 min_color = min_of(d, e, f, b, h);
+    min_color += min_of(min_color, a, c, g, i);
+
+    vec3 max_color = max_of(d, e, f, b, h);
+    max_color += max_of(max_color, a, c, g, i);
+
+    // Smooth minimum distance to the signal limit divided by smooth max
+    vec3 w = clamp01(min(min_color, 2.0 - max_color) / max_color);
+    w = 1.0 - sqr(1.0 - w); // Shaping amount of sharpening
+    w *= -1.0 / mix(8.0, 5.0, sharpness);
+
+    // Filter shape:
+    // 0 w 0
+    // w 1 w
+    // 0 w 0
+    vec3 weight_sum = 1.0 + 4.0 * w;
+    return clamp01((b + d + f + h) * w + e) / weight_sum;
+}
+
+void draw_iris_required_error_message() {
+    fragment_color = vec3(
+        sqr(sin(uv.xy + vec2(0.4, 0.2) * frameTimeCounter)) * 0.5 + 0.3,
+        1.0
+    );
+    begin_text(ivec2(gl_FragCoord.xy) / 3, ivec2(0, viewHeight / 3));
+    text.fg_col = vec4(0.0, 0.0, 0.0, 1.0);
+    text.bg_col = vec4(0.0);
+    print((
+        _I,
+        _r,
+        _i,
+        _s,
+        _space,
+        _i,
+        _s,
+        _space,
+        _r,
+        _e,
+        _q,
+        _u,
+        _i,
+        _r,
+        _e,
+        _d,
+        _space,
+        _f,
+        _o,
+        _r,
+        _space,
+        _f,
+        _e,
+        _a,
+        _t,
+        _u,
+        _r,
+        _e,
+        _space,
+        _quote,
+        _C,
+        _o,
+        _l,
+        _o,
+        _r,
+        _e,
+        _d,
+        _space,
+        _L,
+        _i,
+        _g,
+        _h,
+        _t,
+        _s,
+        _quote
+    ));
+    print_line();
+    print_line();
+    print_line();
+    print((_H, _o, _w, _space, _t, _o, _space, _f, _i, _x, _colon));
+    print_line();
+    print((
+        _space,
+        _space,
+        _minus,
+        _space,
+        _D,
+        _i,
+        _s,
+        _a,
+        _b,
+        _l,
+        _e,
+        _space,
+        _C,
+        _o,
+        _l,
+        _o,
+        _r,
+        _e,
+        _d,
+        _space,
+        _L,
+        _i,
+        _g,
+        _h,
+        _t,
+        _s,
+        _space,
+        _i,
+        _n,
+        _space,
+        _t,
+        _h,
+        _e,
+        _space,
+        _L,
+        _i,
+        _g,
+        _h,
+        _t,
+        _i,
+        _n,
+        _g,
+        _space,
+        _m,
+        _e,
+        _n,
+        _u
+    ));
+    print_line();
+    print(
+        (_space,
+         _space,
+         _minus,
+         _space,
+         _I,
+         _n,
+         _s,
+         _t,
+         _a,
+         _l,
+         _l,
+         _space,
+         _I,
+         _r,
+         _i,
+         _s,
+         _space,
+         _1,
+         _dot,
+         _6,
+         _space,
+         _o,
+         _r,
+         _space,
+         _a,
+         _b,
+         _o,
+         _v,
+         _e)
+    );
+    print_line();
+    end_text(fragment_color);
+}
 
 void main() {
+
     ivec2 texel = ivec2(gl_FragCoord.xy);
 
     if (abs(MC_RENDER_QUALITY - 1.0) < 0.01) {
-        // Sharpness runs from -1 (no sharpening) to 1 (strongest).
-        fragmentColor
-            = casFilter(colortex0, texel, 0.0);
+        fragment_color
+            = cas_filter(colortex0, texel, CAS_STRENGTH * 2.0 - 1.0);
     } else {
-        fragmentColor = catmullRomFilterFastRgb(colortex0, uv, 0.6);
-        fragmentColor = displayEotf(fragmentColor);
+        fragment_color = catmull_rom_filter_fast_rgb(colortex0, uv, 0.6);
+        fragment_color = display_eotf(fragment_color);
     }
 
-    fragmentColor = imageSharpenFilter(
-        colortex0,
-        texel,
-        fragmentColor,
-        0.50
-    );
-
-    fragmentColor = dither8bit(fragmentColor, bayer16(vec2(texel)));
-
-#if debugView == debugViewSampler
-    if (clamp(texel, ivec2(0), ivec2(textureSize(debugSampler, 0))) == texel) {
-        fragmentColor = texelFetch(debugSampler, texel, 0).rgb;
-        fragmentColor = displayEotf(fragmentColor);
-    }
-#elif debugView == debugViewWeather
-    debugWeather(fragmentColor);
+#ifdef FRAMING_TOOL
+    fragment_color
+        = draw_framing_tool(fragment_color, uv * view_res, view_res);
 #endif
 
-#ifdef distanceView
+    fragment_color = dither_8bit(fragment_color, bayer16(vec2(texel)));
+
+#if DEBUG_VIEW == DEBUG_VIEW_SAMPLER
+    if (clamp(texel, ivec2(0), ivec2(textureSize(DEBUG_SAMPLER, 0))) == texel) {
+        fragment_color = texelFetch(DEBUG_SAMPLER, texel, 0).rgb;
+        fragment_color = display_eotf(fragment_color);
+    }
+#elif DEBUG_VIEW == DEBUG_VIEW_WEATHER
+    debug_weather(fragment_color);
+#endif
+
+#ifdef DISTANCE_VIEW
     float depth
-        = texelFetch(depthtex0, ivec2(uv * viewRes * taauViewportScale), 0).x;
+        = texelFetch(depthtex0, ivec2(uv * view_res * taau_render_scale), 0).x;
 
-    vec3 positionScreen = vec3(uv, depth);
-    vec3 positionView
-        = screenToViewSpace(gbufferProjectionInverse, positionScreen, true);
+    vec3 position_screen = vec3(uv, depth);
+    vec3 position_view
+        = screen_to_view_space(gbufferProjectionInverse, position_screen, true);
 
-    bool isSky = depth == 1.0;
+    bool is_sky = depth == 1.0;
 
 #ifdef LOD_MOD_ACTIVE
-    float depthLod = texelFetch(lodDepthTex, texel, 0).x;
-    bool isLod = isLodTerrain(depth, depthLod);
+    float depth_lod = texelFetch(lod_depth_tex, texel, 0).x;
+    bool is_lod = is_lod_terrain(depth, depth_lod);
 
-    if (isLod) {
-        positionView = screenToViewSpace(
-            lodProjectionMatrixInverse,
-            vec3(uv, depthLod),
+    if (is_lod) {
+        position_view = screen_to_view_space(
+            dhProjectionInverse,
+            vec3(uv, depth_lod),
             true
         );
     }
 
-    isSky = isSky && depthLod == 1.0;
+    is_sky = is_sky && depth_lod == 1.0;
 #endif
 
-#if distanceViewMethod == distanceViewDistance
-    float dist = length(positionView);
-#elif distanceViewMethod == distanceViewDepth
-    float dist = -positionView.z;
+#if DISTANCE_VIEW_METHOD == DISTANCE_VIEW_DISTANCE
+    float dist = length(position_view);
+#elif DISTANCE_VIEW_METHOD == DISTANCE_VIEW_DEPTH
+    float dist = -position_view.z;
 #endif
 
-    fragmentColor = isSky
+    fragment_color = is_sky
         ? vec3(1.0)
-        : vec3(clamp01(dist * rcp(distanceViewMaxDistance)));
+        : vec3(clamp01(dist * rcp(DISTANCE_VIEW_MAX_DISTANCE)));
 #endif
 
-#ifdef framingTool
-    // Composition guides: rule-of-thirds grid, target aspect box and
-    // safe-area rect. Overlaid last so grading never tints the guides.
-    {
-        vec2 framingRes = vec2(viewWidth, viewHeight);
-        float guide = 0.0;
-#ifdef framingThirds
-        vec2 third = framingRes / 3.0;
-        float thirdsDist = min(
-            min(
-                abs(gl_FragCoord.x - third.x),
-                abs(gl_FragCoord.x - 2.0 * third.x)
-            ),
-            min(
-                abs(gl_FragCoord.y - third.y),
-                abs(gl_FragCoord.y - 2.0 * third.y)
-            )
-        );
-        guide = max(guide, framingLineProfile(thirdsDist));
-#endif
-#ifdef framingAspect
-        float screenAspect = framingRes.x / max(framingRes.y, 1.0);
-        float aspectDist;
-        if (screenAspect > framingAspectRatio) {
-            float halfW = 0.5 * framingRes.y * framingAspectRatio;
-            aspectDist = min(
-                abs(gl_FragCoord.x - (0.5 * framingRes.x - halfW)),
-                abs(gl_FragCoord.x - (0.5 * framingRes.x + halfW))
-            );
-        } else {
-            float halfH = 0.5 * framingRes.x / max(framingAspectRatio, 1e-4);
-            aspectDist = min(
-                abs(gl_FragCoord.y - (0.5 * framingRes.y - halfH)),
-                abs(gl_FragCoord.y - (0.5 * framingRes.y + halfH))
-            );
-        }
-        guide = max(guide, framingLineProfile(aspectDist));
-        vec2 safeQ = abs(gl_FragCoord.xy - 0.5 * framingRes)
-            - 0.5 * framingRes * framingSafeArea;
-        float safeDist = length(max(safeQ, vec2(0.0)))
-            + min(max(safeQ.x, safeQ.y), 0.0);
-        guide = max(guide, framingLineProfile(abs(safeDist)));
-#endif
-        fragmentColor = mix(fragmentColor, vec3(1.0), guide * framingOpacity);
-    }
-#endif
 }
 
-#include "/lib/buffers.glsl"
+/*
+(included by final.fsh)
+
+const int colortex0Format  = R11F_G11F_B10F; // full res    | vanilla sun and moon (skytextured -> d4), scene color (d4 -> temporal), bloom tiles (c5 -> c14), final color (c14 -> final)
+const int colortex1Format  = RGBA16;         // full res    | gbuffer data 0 (solid -> c1), TAAU min color for AABB clipping (c3 -> c4)
+const int colortex2Format  = RGBA16;         // full res    | gbuffer data 1 (solid -> c1), TAAU max color for AABB clipping (c3 -> c4)
+const int colortex3Format  = RGBA8;          // full res    | OF damage overlay/enchantment glint (solid -> d4), refraction data (translucent -> c1), bloomy fog amount (c1 -> c14)
+const int colortex4Format  = RGBA16F;        // 192x108     | sky map + light colors/sky SH (d0 -> c1)
+const int colortex5Format  = RGBA16F;        // full res    | scene history (always)
+const int colortex6Format  = RGBA16;         // quarter res | ambient occlusion history (always), fog transmittance (c0 -> c1 +flip) 
+const int colortex7Format  = RGB16F;         // quarter res | fog scattering (always)
+const int colortex8Format  = RGB8;           // 256x256     | cloud coverage map and shadow map (p0 -> c1)
+const int colortex9Format  = RGBA16F;        // clouds res  | low-res clouds (d1 -> d2)
+const int colortex10Format = RG16F;          // clouds res  | low-res clouds apparent distance and indirect scattering (d1 -> d2)
+const int colortex11Format = RGBA16F;        // full res    | clouds history (always)
+const int colortex12Format = RGB16F;         // full res    | clouds pixel age, apparent distance, indirect scattering (always)
+const int colortex13Format = RGBA16F;        // full res    | rendered translucent layer (translucent -> c1)
+const int colortex14Format = RG16F;          // half res    | AO history data (reversed depth, age)
+const int colortex15Format = R32F;           // full res    | LoD combined depth buffer (d1 -> c2)
+const int colortex17Format = RGBA16;         // half res    | directional visibility + confidence
+const int colortex19Format = RGBA16F;        // full res    | emissive radiance (d5 -> d6, d10)
+const int colortex20Format = RGBA16F;        // full res    | material albedo + lit flag (d5 -> d6, d10)
+const int colortex27Format = RGB16F;         // full res    | pre-albedo direct lighting (d5 -> d6, d10)
+const int colortex21Format = RGBA16F;        // sspt res    | sspt radiance + geometry hit flag (d6 -> d7)
+const int colortex22Format = RGBA16;         // sspt res    | sspt filter gbuffer: view normal, sqrt distance (d6 -> d7, d8, d9, d10)
+const int colortex23Format = RGBA16F;        // sspt res    | sspt accumulated / filtered radiance + variance (d7 -> d8 -> d9 -> d10)
+const int colortex24Format = RGBA16F;        // sspt res    | sspt history moments: variance, lightmap, distance (d7 rw)
+const int colortex25Format = RGBA16F;        // sspt res    | sspt history radiance + frame count (d7 rw, d8, d9, d10)
+const int colortex16Format = RGBA16;         // Voxy water gbuffer data
+const int colortex28Format = RGBA16F;        // full res    | lens flare ghosts
+const int colortex29Format = RGBA16F;        // full res    | bokeh blur / scene color with lens flare
+
+const bool colortex0Clear  = true;
+const bool colortex1Clear  = false;
+const bool colortex2Clear  = false;
+const bool colortex3Clear  = true;
+const bool colortex4Clear  = false;
+const bool colortex5Clear  = false;
+const bool colortex6Clear  = false;
+const bool colortex7Clear  = false;
+const bool colortex8Clear  = false;
+const bool colortex9Clear  = false;
+const bool colortex10Clear = false;
+const bool colortex11Clear = false;
+const bool colortex12Clear = false;
+const bool colortex13Clear = true;
+const bool colortex14Clear = false;
+const bool colortex15Clear = false;
+const bool colortex17Clear = false;
+const bool colortex19Clear = false;
+const bool colortex20Clear = false;
+const bool colortex27Clear = false;
+const bool colortex21Clear = false;
+const bool colortex22Clear = false;
+const bool colortex23Clear = false;
+const bool colortex24Clear = false;
+const bool colortex25Clear = false;
+
+const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+const vec4 colortex13ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+const vec4 shadowcolor0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+
+#ifdef VOXY 
+// Ty Cortex for the extra color textures! 
+const bool colortex16Clear = true;
+const vec4 colortex16ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
+#endif
+*/
+

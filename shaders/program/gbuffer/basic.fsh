@@ -1,51 +1,35 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/gbuffer/basic:
+  Handle lines
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
-layout(location = 0) out vec4 sceneColor;
+layout(location = 0) out vec4 scene_color;
 layout(
     location = 1
-) out vec4 gbufferData0; // albedo, block ID, flat normal, light levels
+) out vec4 gbuffer_data_0; // albedo, block ID, flat normal, light levels
 layout(
     location = 2
-) out vec4 gbufferData1; // detailed normal, specular map (optional)
-#ifdef ssptEnabled
-layout(
-    location = 3
-) out vec4 emissionRadiance; // zeroed: basic geometry never emits
-#endif
+) out vec4 gbuffer_data_1; // detailed normal, specular map (optional)
 
 /* RENDERTARGETS: 0,1,2 */
 
-#ifdef ssptEnabled
-/* RENDERTARGETS: 0,1,2,22 */
-#endif
-
-flat in vec2 lightLevels;
+flat in vec2 light_levels;
 flat in vec4 tint;
 
 // ------------
 //   Uniforms
 // ------------
 
-uniform vec2 viewRes;
-uniform vec2 viewPixelSize;
+uniform vec2 view_res;
+uniform vec2 view_pixel_size;
 
 uniform int renderStage;
 uniform float frameTimeCounter;
@@ -56,17 +40,18 @@ uniform float frameTimeCounter;
 const vec3 normal = vec3(0.0, 1.0, 0.0);
 
 // gbuffers_basic is abused by mods for rendering overlays and the like, for now
-
+// we mostly just want to reduce the intensity of these translucent overlays.
 // This shader and vanilla are still both affected by Z-fighting in some areas,
-
-
-float fixupTranslucent(float alpha) {
+// we could attempt to fix this in the vertex shader but this would require mods
+// to send correct normals for their geometry which unfortunately doesn't happen
+// often.
+float fixup_translucent(float alpha) {
     return mix(alpha * 0.25, alpha, step(0.9, alpha));
 }
 
 void main() {
-#if defined taa && defined taau
-    vec2 coord = gl_FragCoord.xy * viewPixelSize * rcp(taauViewportScale);
+#if defined TAA && defined TAAU
+    vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
     if (clamp01(coord) != coord) {
         discard;
     }
@@ -78,54 +63,47 @@ void main() {
         discard;
     }
 
-    vec4 baseColor = tint;
-    vec2 adjustedLightLevels = lightLevels;
+    vec4 base_color = tint;
+    vec2 adjusted_light_levels = light_levels;
 
-#if defined PROGRAM_GBUFFERS_LINE && boxMode != boxModeNone
+#if defined PROGRAM_GBUFFERS_LINE && BOX_MODE != BOX_MODE_NONE
     if (renderStage == MC_RENDER_STAGE_OUTLINE) {
-#if boxMode == boxModeColor
-        baseColor.rgb = vec3(boxColorR, boxColorG, boxColorB);
-#else // boxModeRainbow
-        vec2 uv = gl_FragCoord.xy * viewPixelSize;
-        baseColor.rgb = hsvToRgb(
+#if BOX_MODE == BOX_MODE_COLOR
+        base_color.rgb = vec3(BOX_COLOR_R, BOX_COLOR_G, BOX_COLOR_B);
+#else // BOX_MODE_RAINBOW
+        vec2 uv = gl_FragCoord.xy * view_pixel_size;
+        base_color.rgb = hsl_to_rgb(
             vec3(fract(uv.y + uv.x * uv.y + frameTimeCounter * 0.1), 1.0, 1.0)
         );
 #endif
 
-        adjustedLightLevels.x
-            = clamp01(adjustedLightLevels.x + boxEmission);
+        adjusted_light_levels.x
+            = clamp01(adjusted_light_levels.x + BOX_EMISSION);
     }
 #endif
 
-    sceneColor.rgb = srgbEotfInv(baseColor.rgb) * rec709ToWorkingColor;
+    scene_color.rgb = srgb_eotf_inv(base_color.rgb) * rec709_to_working_color;
     // see note in function
-    sceneColor.a = fixupTranslucent(tint.a);
+    scene_color.a = fixup_translucent(tint.a);
 
     if (renderStage == MC_RENDER_STAGE_OUTLINE) {
-        sceneColor.rgb *= 1.0 + boxEmission;
+        scene_color.rgb *= 1.0 + BOX_EMISSION;
     }
 
-    vec2 encodedNormal = encodeUnitVector(normal);
+    vec2 encoded_normal = encode_unit_vector(normal);
 
-#ifdef ssptEnabled
-    // This pass overwrites colortex1 with mask-0 geometry that never
-    // emits; zero the bake so SSPT hits here cannot read stale emission
-    // from whatever wrote the texel before.
-    emissionRadiance = vec4(0.0);
+    gbuffer_data_0.x = pack_unorm_2x8(base_color.rg);
+    gbuffer_data_0.y = pack_unorm_2x8(base_color.b, 0.0);
+    gbuffer_data_0.z = pack_unorm_2x8(encode_unit_vector(normal));
+    gbuffer_data_0.w = pack_unorm_2x8(adjusted_light_levels);
+
+#ifdef NORMAL_MAPPING
+    gbuffer_data_1.xy = encoded_normal;
 #endif
 
-    gbufferData0.x = packUnorm2x8(baseColor.rg);
-    gbufferData0.y = packUnorm2x8(baseColor.b, 0.0);
-    gbufferData0.z = packUnorm2x8(encodeUnitVector(normal));
-    gbufferData0.w = packUnorm2x8(adjustedLightLevels);
-
-#ifdef normalMapping
-    gbufferData1.xy = encodedNormal;
-#endif
-
-#ifdef specularMapping
-    const vec4 specularMap = vec4(0.0);
-    gbufferData1.z = packUnorm2x8(specularMap.xy);
-    gbufferData1.w = packUnorm2x8(specularMap.zw);
+#if defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED
+    const vec4 specular_map = vec4(0.0);
+    gbuffer_data_1.z = pack_unorm_2x8(specular_map.xy);
+    gbuffer_data_1.w = pack_unorm_2x8(specular_map.zw);
 #endif
 }

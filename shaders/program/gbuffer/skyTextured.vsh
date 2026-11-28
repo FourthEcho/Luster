@@ -1,33 +1,26 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/gbuffer/skyTextured:
+  Handle vanilla sun and moon and custom skies
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
 out vec2 uv;
-out vec3 viewPos;
+out vec3 view_pos;
 
 #if MC_VERSION >= 260100
-out vec2 uvMid;
+out vec2 uv_mid;
 #endif
 
 flat out vec3 tint;
-flat out vec3 sunColor;
-flat out vec3 moonColor;
+flat out vec3 sun_color;
+flat out vec3 moon_color;
 
 #if MC_VERSION >= 260100
 attribute vec2 mc_midTexCoord;
@@ -39,58 +32,42 @@ attribute vec2 mc_midTexCoord;
 
 uniform float sunAngle;
 uniform float rainStrength;
-uniform float desertSandstormWeather;
 uniform int moonPhase;
 
-uniform vec2 taaOffset;
+uniform vec2 taa_offset;
 
-uniform vec3 sunDir;
-uniform vec3 lightDir;
+uniform vec3 sun_dir;
+uniform vec3 light_dir;
 
-uniform float timeSunrise;
-uniform float timeNoon;
-uniform float timeSunset;
-uniform float timeMidnight;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
 
-#define LUSTER_INCLUDE_MOON_PHASE_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_MOON_PHASE_COLOR
-#define LUSTER_INCLUDE_LIGHT_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_LIGHT_COLOR
+#include "/lib/light/colors.glsl"
 
 void main() {
-    sunColor = getSunExposure() * getSunTint();
-    moonColor = getMoonExposure() * getMoonTint();
-#ifdef moonPhaseNightAtmosphere
-    moonColor = applyMoonPhaseInfluence(
-        moonColor,
-        moonPhaseNightAtmosphereIntensity * moonPhaseInfluenceIntensity,
-        1.00,
-        1.00
-    );
-#endif
+    sun_color = get_sun_exposure() * get_sun_tint();
+    moon_color = get_moon_exposure() * get_moon_tint();
 
     uv = mat2(gl_TextureMatrix[0]) * gl_MultiTexCoord0.xy
         + gl_TextureMatrix[0][3].xy;
     tint = gl_Color.rgb;
 
 #if MC_VERSION >= 260100
-    uvMid = mat2(gl_TextureMatrix[0]) * mc_midTexCoord
+    uv_mid = mat2(gl_TextureMatrix[0]) * mc_midTexCoord
         + gl_TextureMatrix[0][3].xy;
 #endif
 
-    viewPos = transform(gl_ModelViewMatrix, gl_Vertex.xyz);
+    view_pos = transform(gl_ModelViewMatrix, gl_Vertex.xyz);
 
-    vec4 clipPos = project(gl_ProjectionMatrix, viewPos);
+    vec4 clip_pos = project(gl_ProjectionMatrix, view_pos);
 
-#if defined taa && defined taau
-    clipPos.xy = clipPos.xy * taauViewportScale
-        + clipPos.w * (taauViewportScale - 1.0);
-    clipPos.xy += taaOffset * clipPos.w;
-#elif defined taa
-    clipPos.xy += taaOffset * clipPos.w * 0.75;
+#ifdef TAA
+    clip_pos.xy = clip_pos.xy * taau_render_scale
+        + clip_pos.w * (taau_render_scale - 1.0);
+    clip_pos.xy += taa_offset * clip_pos.w * (taau_render_scale >= 1.0 ? 0.75 : 1.0);
 #endif
 
-    gl_Position = clipPos;
+    gl_Position = clip_pos;
 }

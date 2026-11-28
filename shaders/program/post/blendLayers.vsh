@@ -1,31 +1,24 @@
-/*
-====================================================================================================
+/*c1.v
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/post/blendLayers:
+  Apply volumetric fog
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
 out vec2 uv;
 
-flat out vec3 ambientColor;
-flat out vec3 lightColor;
+flat out vec3 ambient_color;
+flat out vec3 light_color;
 
 #if defined WORLD_OVERWORLD
-#include "/lib/atmos/air/overworld/params.glsl"
-flat out OverworldFogParams fogParams;
+#include "/lib/atmos/overworld/parameters.glsl"
+flat out OverworldFogParameters fog_params;
 #endif
 
 // ------------
@@ -40,45 +33,49 @@ uniform float sunAngle;
 uniform int worldTime;
 uniform int worldDay;
 
-uniform vec3 sunDir;
+uniform vec3 sun_dir;
 
 uniform float wetness;
 
-uniform float eyeSkylight;
+uniform float eye_skylight;
 
-uniform float biomeTemperate;
-uniform float biomeArid;
-uniform float biomeSnowy;
-uniform float biomeTaiga;
-uniform float biomeJungle;
-uniform float biomeSwamp;
-uniform float biomeMayRain;
-uniform float biomeMaySnow;
-uniform float biomeTemperature;
-uniform float biomeHumidity;
+uniform float biome_temperate;
+uniform float biome_arid;
+uniform float biome_snowy;
+uniform float biome_taiga;
+uniform float biome_jungle;
+uniform float biome_swamp;
+uniform float biome_may_rain;
+uniform float biome_may_snow;
+uniform float biome_temperature;
+uniform float biome_humidity;
 
-uniform float worldAge;
-uniform float timeSunrise;
-uniform float timeNoon;
-uniform float timeSunset;
-uniform float timeMidnight;
+uniform float world_age;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
 
-uniform float desertSandstormWeather;
+uniform float desert_sandstorm;
 
 #if defined WORLD_OVERWORLD
-#include "/lib/weather/fog.glsl"
+#include "/lib/atmos/overworld/weather.glsl"
 #endif
 
 void main() {
     uv = gl_MultiTexCoord0.xy;
 
-    lightColor = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
-    ambientColor = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
-
-#if defined WORLD_OVERWORLD
-    fogParams = getFogParams(getWeather());
+    light_color = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
+#if defined WORLD_OVERWORLD && defined DIRECTIONAL_SKYLIGHT
+    ambient_color = texelFetch(colortex4, ivec2(191, 11), 0).rgb;
+#else
+    ambient_color = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
 #endif
 
-    vec2 vertexPos = gl_Vertex.xy * taauViewportScale;
-    gl_Position = vec4(vertexPos * 2.0 - 1.0, 0.0, 1.0);
+#if defined WORLD_OVERWORLD
+    fog_params = get_fog_parameters(get_weather());
+#endif
+
+    vec2 vertex_pos = gl_Vertex.xy * taau_render_scale;
+    gl_Position = vec4(vertex_pos * 2.0 - 1.0, 0.0, 1.0);
 }

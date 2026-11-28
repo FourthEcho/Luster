@@ -1,46 +1,28 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/deferred/shading:
+  Shade terrain and entities, draw sky
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
 out vec2 uv;
 
-flat out vec3 ambientColor;
-flat out vec3 lightColor;
+flat out vec3 ambient_color;
+flat out vec3 light_color;
 
-#if defined WORLD_OVERWORLD
-flat out vec3 sunColor;
-flat out vec3 moonColor;
-
-#include "/lib/atmos/air/overworld/params.glsl"
-flat out OverworldFogParams fogParams;
-
-
-flat out float rainbowAmount;
-#endif
 
 // ------------
 //   Uniforms
 // ------------
 
-uniform sampler3D depthtex0; // Atmosphere scattering LUT
 
-uniform sampler2D colortex4; // Sky map and lighting colors
+uniform sampler2D colortex4; // Sky map, lighting colors, sky SH
 
 uniform int worldTime;
 uniform int worldDay;
@@ -57,82 +39,97 @@ uniform float blindness;
 uniform float nightVision;
 uniform float darknessFactor;
 
-uniform vec3 lightDir;
-uniform vec3 sunDir;
-uniform vec3 moonDir;
+uniform vec3 light_dir;
+uniform vec3 sun_dir;
+uniform vec3 moon_dir;
 
-uniform float biomeCave;
-uniform float biomeMayRain;
-uniform float biomeMaySnow;
-uniform float biomeSnowy;
-uniform float biomeTemperate;
-uniform float biomeArid;
-uniform float biomeTaiga;
-uniform float biomeJungle;
-uniform float biomeSwamp;
-uniform float biomeTemperature;
-uniform float biomeHumidity;
-uniform float desertSandstormWeather;
+uniform float biome_cave;
+uniform float biome_may_rain;
+uniform float biome_may_snow;
+uniform float biome_snowy;
+uniform float biome_temperate;
+uniform float biome_arid;
+uniform float biome_taiga;
+uniform float biome_jungle;
+uniform float biome_swamp;
+uniform float biome_temperature;
+uniform float biome_humidity;
+uniform float desert_sandstorm;
 
-uniform float worldAge;
-uniform float timeSunrise;
-uniform float timeNoon;
-uniform float timeSunset;
-uniform float timeMidnight;
+uniform float world_age;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
+
+#if defined WORLD_OVERWORLD
+#include "/lib/atmos/clouds/core.glsl"
+flat out CloudsParameters clouds_params;
+#include "/lib/atmos/overworld/parameters.glsl"
+flat out vec3 sun_color;
+flat out vec3 moon_color;
+flat out OverworldFogParameters fog_params;
+#if defined DIRECTIONAL_SKYLIGHT
+flat out mat3 sky_sh_0;
+flat out mat3 sky_sh_1;
+flat out mat3 sky_sh_2;
+flat out vec3 skylight_up;
+#endif
+flat out float rainbow_amount;
+#endif
 
 // ------------
 //   Includes
 // ------------
 
-#define ATMOSPHERE_SCATTERING_LUT depthtex0
-
-// Baked once per frame by deferred0 (sky map) into colortex21; every
-// consumer of atmosphereTransmittance from this pass onward uses it.
-#define ATMOSPHERE_TRANSMITTANCE_LUT colortex21
-#define WEATHER_AURORA
 
 #if defined WORLD_OVERWORLD
-#define LUSTER_INCLUDE_MOON_PHASE_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_MOON_PHASE_COLOR
-#define LUSTER_INCLUDE_LIGHT_COLOR
-#include "/lib/weather/colors.glsl"
-#undef LUSTER_INCLUDE_LIGHT_COLOR
+#include "/lib/light/colors.glsl"
 #include "/lib/atmos/air/atmosphere.glsl"
 #include "/lib/atmos/projection.glsl"
-#include "/lib/weather/fog.glsl"
-#include "/lib/weather/rainbow.glsl"
+#include "/lib/atmos/overworld/weather.glsl"
 #endif
 
-#include "/lib/util/bicubic.glsl"
-#include "/lib/util/random.glsl"
+#include "/lib/offset/random.glsl"
+#include "/lib/util/sphericalHarmonics.glsl"
+
 void main() {
     uv = gl_MultiTexCoord0.xy;
 
-    lightColor = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
-    // Flat average stays for sky/blocky-cloud consumers in this unit;
-    // diffuse skylight uses the directional H-basis instead.
-    ambientColor = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
+    light_color = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
+    ambient_color = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
 
 #if defined WORLD_OVERWORLD
-    Weather weather = getWeather();
+    Weather weather = get_weather();
+    clouds_params = get_clouds_parameters(weather);
 
-    sunColor = getSunExposure() * getSunTint();
-    moonColor = getMoonExposure() * getMoonTint();
-#ifdef moonPhaseNightAtmosphere
-    moonColor = applyMoonPhaseInfluence(
-        moonColor,
-        moonPhaseNightAtmosphereIntensity * moonPhaseInfluenceIntensity,
-        1.00,
-        1.00
+    sun_color = get_sun_exposure() * get_sun_tint();
+    moon_color = get_moon_exposure() * get_moon_tint();
+    fog_params = get_fog_parameters(weather);
+
+#ifdef DIRECTIONAL_SKYLIGHT
+    // Sample sky SH
+    sky_sh_0 = mat3(
+        texelFetch(colortex4, ivec2(191, 2), 0).rgb,
+        texelFetch(colortex4, ivec2(191, 3), 0).rgb,
+        texelFetch(colortex4, ivec2(191, 4), 0).rgb
     );
+    sky_sh_1 = mat3(
+        texelFetch(colortex4, ivec2(191, 5), 0).rgb,
+        texelFetch(colortex4, ivec2(191, 6), 0).rgb,
+        texelFetch(colortex4, ivec2(191, 7), 0).rgb
+    );
+    sky_sh_2 = mat3(
+        texelFetch(colortex4, ivec2(191, 8), 0).rgb,
+        texelFetch(colortex4, ivec2(191, 9), 0).rgb,
+        texelFetch(colortex4, ivec2(191, 10), 0).rgb
+    );
+    skylight_up = texelFetch(colortex4, ivec2(191, 11), 0).rgb;
 #endif
-    fogParams = getFogParams(weather);
 
-
-    rainbowAmount = getRainbowAmount(weather);
+    rainbow_amount = get_rainbow_amount(weather);
 #endif
 
-    vec2 vertexPos = gl_Vertex.xy * taauViewportScale;
-    gl_Position = vec4(vertexPos * 2.0 - 1.0, 0.0, 1.0);
+    vec2 vertex_pos = gl_Vertex.xy * taau_render_scale;
+    gl_Position = vec4(vertex_pos * 2.0 - 1.0, 0.0, 1.0);
 }

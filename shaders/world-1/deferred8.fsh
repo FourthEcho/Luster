@@ -1,24 +1,20 @@
+#version 400 compatibility
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  world-1/deferred8:
+  SSPT atrous filter (32 texel step)
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
-#version 400 compatibility
 #define WORLD_NETHER
-#define PROGRAM_DEFERRED8
-#define SVGF_SIZE 8
+#define PROGRAM_SSPT_FILTER_0
 #define fsh
-#include "/program/deferred/sspt/filter.fsh"
+/* RENDERTARGETS: 23 */
+
+#define svgf_size 32
+
+#include "/program/deferred/filter.fsh"

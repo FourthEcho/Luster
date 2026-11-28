@@ -1,53 +1,29 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/deferred/shading:
+  Shade terrain and entities, draw sky
 
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
-#ifndef LUSTER_D4_PASS
-#define LUSTER_D4_PASS 1
-#endif
+layout(location = 0) out vec3 fragment_color;
+layout(location = 1) out vec4 colortex3_clear;
+layout(location = 2) out vec3 emissive_radiance;   // emissive radiance for SSPT (colortex19)
+layout(location = 3) out vec4 material_color;      // albedo + lit flag for SSPT (colortex20)
+layout(location = 4) out vec3 direct_light_buffer; // pre-albedo direct lighting for SSPT (colortex27)
 
-layout(location = 0) out vec3 fragmentColor;
-
-#if LUSTER_D4_PASS == 1
-#ifdef useSeparateEntityDraws
-/* RENDERTARGETS: 0 */
-#else
-layout(location = 1) out vec4 colortex3Clear;
-/* RENDERTARGETS: 0,3 */
-#endif
-#else
-/* RENDERTARGETS: 0 */
-#endif
+/* RENDERTARGETS: 0,3,19,20,27 */
 
 in vec2 uv;
 
-flat in vec3 ambientColor;
-flat in vec3 lightColor;
+flat in vec3 ambient_color;
+flat in vec3 light_color;
 
-#if defined WORLD_OVERWORLD
-flat in vec3 sunColor;
-flat in vec3 moonColor;
-
-#include "/lib/atmos/air/overworld/params.glsl"
-flat in OverworldFogParams fogParams;
-
-flat in float rainbowAmount;
-#endif
 
 // ------------
 //   Uniforms
@@ -55,53 +31,36 @@ flat in float rainbowAmount;
 
 uniform sampler2D noisetex;
 
-uniform sampler2D colortex0; // skytextured output / previous pass output
+uniform sampler2D colortex0; // skytextured output
 uniform sampler2D colortex1; // gbuffer 0
 uniform sampler2D colortex2; // gbuffer 1
+uniform sampler2D colortex3; // OF damage overlay, armor glint
 uniform sampler2D colortex4; // sky map
-uniform sampler2D colortex5; // scene history (used by SSR reflection reprojection)
-uniform sampler2D colortex6; // ambient lighting data
-uniform sampler2D colortex7; // fog scattering history (used by SSR reflection reprojection)
+uniform sampler2D colortex5; // previous frame color
+uniform sampler2D colortex6; // ambient lighting data (AO, sss, bent normal)
+uniform sampler2D colortex7; // previous frame fog scattering
 uniform sampler2D colortex11; // clouds history
 uniform sampler2D colortex12; // clouds data
-uniform sampler2D colortex14; // ambient lighting history data
+uniform sampler2D colortex14; // AO history data (reversed depth, age)
+uniform sampler2D colortex17; // directional visibility (upper, side, lower)
 
-#ifdef ssptEnabled
-uniform sampler2D colortex17; // filtered SSPT emission (half res)
-#endif
-
-#ifndef useSeparateEntityDraws
-uniform sampler2D colortex3; // OF damage overlay, armor glint
-#endif
-
-#if defined WORLD_OVERWORLD && defined galaxy
+#if defined WORLD_OVERWORLD && defined GALAXY
 uniform sampler2D colortex13;
-
-// Galaxy/LoD support can both declare colortex15
-#ifndef LUSTER_COLORTEX15_DECLARED
-#define LUSTER_COLORTEX15_DECLARED
-uniform sampler2D colortex15;
-#endif
-#define galaxySampler colortex13
+#define galaxy_sampler colortex13
 #endif
 
-#ifdef cloudShadows
+#ifdef CLOUD_SHADOWS
 uniform sampler2D colortex8; // cloud shadow map
 #endif
 
-uniform sampler3D depthtex0; // atmosphere scattering LUT
 uniform sampler2D depthtex1;
 
-#ifdef blockyClouds
-uniform sampler2D depthtex2; // minecraft cloud texture
-#endif
-
 #ifndef WORLD_NETHER
-#ifdef shadow
+#ifdef SHADOW
 uniform sampler2D shadowtex0;
 uniform sampler2DShadow shadowtex1;
 
-#ifdef shadowColor
+#ifdef SHADOW_COLOR
 uniform sampler2D shadowcolor0;
 #endif
 #endif
@@ -130,7 +89,6 @@ uniform int worldTime;
 uniform int moonPhase;
 uniform float sunAngle;
 uniform float rainStrength;
-uniform float desertSandstormWeather;
 uniform float wetness;
 
 uniform int frameCounter;
@@ -141,27 +99,43 @@ uniform float blindness;
 uniform float nightVision;
 uniform float darknessFactor;
 
-uniform vec3 lightDir;
-uniform vec3 sunDir;
-uniform vec3 moonDir;
-uniform vec3 viewLightDir;
+uniform vec3 light_dir;
+uniform vec3 sun_dir;
+uniform vec3 moon_dir;
+uniform vec3 view_light_dir;
 
-uniform vec2 viewRes;
-uniform vec2 viewPixelSize;
-uniform vec2 taaOffset;
+uniform vec2 view_res;
+uniform vec2 view_pixel_size;
+uniform vec2 taa_offset;
 
-uniform float biomeCave;
-uniform float biomeMayRain;
-uniform float biomeMaySnow;
-uniform float biomeSnowy;
+uniform float biome_cave;
+uniform float biome_may_rain;
+uniform float biome_may_snow;
 
-uniform float timeSunrise;
-uniform float timeNoon;
-uniform float timeSunset;
-uniform float timeMidnight;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
 
-uniform float worldAge;
-uniform float eyeSkylight;
+uniform float world_age;
+uniform float eye_skylight;
+
+#if defined WORLD_OVERWORLD
+#define INCLUDE_CLOUDS_READBACK
+#include "/lib/atmos/clouds/core.glsl"
+flat in CloudsParameters clouds_params;
+#include "/lib/atmos/overworld/parameters.glsl"
+flat in vec3 sun_color;
+flat in vec3 moon_color;
+flat in OverworldFogParameters fog_params;
+#if defined DIRECTIONAL_SKYLIGHT
+flat in mat3 sky_sh_0;
+flat in mat3 sky_sh_1;
+flat in mat3 sky_sh_2;
+flat in vec3 skylight_up;
+#endif
+flat in float rainbow_amount;
+#endif
 
 /*
 const bool colortex5MipmapEnabled = true;
@@ -172,1215 +146,755 @@ const bool colortex11MipmapEnabled = true;
 //   Includes
 // ------------
 
-#define ATMOSPHERE_SCATTERING_LUT depthtex0
-
-// Baked once per frame by deferred0 (sky map) into colortex21; every
-// consumer of atmosphereTransmittance from this pass onward uses it.
-#define ATMOSPHERE_TRANSMITTANCE_LUT colortex21
 #define TEMPORAL_REPROJECTION
 
-#include "/lib/atmos/air/simple.glsl"
-#include "/lib/light/diffuse.glsl"
-#include "/lib/light/direct/pcss.glsl"
-#if !defined INCLUDE_LIGHT_DIRECT_LIGHT_SSRT
-#define INCLUDE_LIGHT_DIRECT_LIGHT_SSRT
-
-#include "/lib/util/random.glsl"
-#include "/lib/util/spaceConversion.glsl"
-
-bool raymarchShadow(
-    sampler2D depthSampler,
-    mat4 projectionMatrix,
-    mat4 projectionMatrixInverse,
-    vec3 rayOriginScreen,
-    vec3 rayOriginView,
-    vec3 rayDirView,
-    bool hasSss,
-    float dither,
-    out float sssDepth
-) {
-    const uint stepCount = uint(shadowSsrtSteps);
-    const float stepRatio = 2.0; // geometric sample distribution
-    const float zTolerance = 10.0; // assumed thickness in blocks
-
-    vec3 rayDirScreen = normalize(
-        viewToScreenSpace(
-            projectionMatrix,
-            rayOriginView + rayDirView,
-            true
-        )
-        - rayOriginScreen
-    );
-
-    vec3 invDir = 1.0 / (rayDirScreen + vec3(1e-9));
-    vec3 tToEdge = max(
-        (vec3(0.0) - rayOriginScreen) * invDir,
-        (vec3(1.0) - rayOriginScreen) * invDir
-    );
-    float rayLength = minOf(max(tToEdge, vec3(0.0)));
-    rayLength = min(
-        rayLength,
-        max(0.1, exp(-max0(length(rayOriginView) * 0.025 - 1.0)))
-    );
-
-    const float initialStepScale = stepRatio == 1.0
-        ? rcp(float(stepCount))
-        : (stepRatio - 1.0) / (pow(stepRatio, float(stepCount)) - 1.0);
-    float stepLength = rayLength * initialStepScale;
-
-    vec3 rayPos = rayOriginScreen + length(viewPixelSize) * rayDirScreen;
-
-    bool hit = false;
-    bool hitAfterSss = false;
-    bool sssRaymarch = hasSss;
-    vec3 exitPos = rayOriginScreen;
-
-    for (int i = 0; i < stepCount; ++i) {
-        vec3 rayStep = rayDirScreen * stepLength;
-        stepLength *= stepRatio;
-        vec3 ditheredPos = rayPos + dither * rayStep;
-        rayPos += rayStep;
-
-#ifdef LOD_MOD_ACTIVE
-        if (ditheredPos.z < 0.0) {
-            continue;
-        }
-#endif
-        if (clamp01(ditheredPos) != ditheredPos) {
-            break;
-        }
-
-        float depth = texelFetch(
-                          depthSampler,
-                          ivec2(ditheredPos.xy * viewRes * taauViewportScale),
-                          0
-        )
-                          .x;
-
-        float zRay = screenToViewSpaceDepth(
-            projectionMatrixInverse,
-            ditheredPos.z
-        );
-        float zSample
-            = screenToViewSpaceDepth(projectionMatrixInverse, depth);
-
-        bool inside = depth != 0.0 && depth < ditheredPos.z
-            && abs(zTolerance - (zRay - zSample)) < zTolerance;
-        hit = inside || hit;
-
-        if (sssRaymarch) {
-            if (!inside) {
-                exitPos = ditheredPos;
-                sssRaymarch = false;
-            }
-        }
-
-        else if (!sssRaymarch) {
-            hitAfterSss = inside || hitAfterSss;
-            if (hit) {
-                break;
-            }
-        }
-    }
-
-    exitPos = screenToViewSpace(projectionMatrixInverse, exitPos, true);
-    sssDepth = hitAfterSss ? -1.0
-                              : max0(distance(rayOriginView, exitPos) * 0.2);
-
-    return hit;
-}
-
-float getScreenSpaceShadows(
-    vec2 positionScreenXy,
-    vec3 positionView,
-    float depth,
-#ifdef LOD_MOD_ACTIVE
-    float depthLod,
-#endif
-    float skylight,
-    bool hasSss,
-    inout float sssDepth
-) {
-    // Dithering for ray offset
-    float dither = texelFetch(noisetex, ivec2(gl_FragCoord.xy) & 511, 0).b;
-    dither = r1(frameCounter, dither);
-
-    // Slightly randomise ray direction to create soft shadows
-    vec2 hash = hash2(gl_FragCoord.xy);
-    vec3 rayDir
-        = normalize(viewLightDir + 0.03 * uniformSphereSample(hash));
-
-#ifdef LOD_MOD_ACTIVE
-
-    bool raymarchCombinedDepth = lengthSquared(positionView)
-        < sqr(far + 64.0); // heuristic of 4 chunks overlap
-    bool hit;
-
-    /*
-    #ifdef MC_GL_KHR_shader_subgroup
-    // Using subgroup ops, we make sure that if any fragments in a warp are
-    raymarching the
-    // combined depth buffer, they all do, to avoid divergent branches.
-    raymarchCombinedDepth = subgroupAny(raymarchCombinedDepth);
-    #endif
-    */
-
-    if (raymarchCombinedDepth) {
-        hit = raymarchShadow(
-            combinedDepthTex,
-            combinedProjectionMatrix,
-            combinedProjectionMatrixInverse,
-            vec3(positionScreenXy, depth),
-            positionView,
-            rayDir,
-            hasSss,
-            dither,
-            sssDepth
-        );
-    } else {
-        hit = raymarchShadow(
-            lodDepthTex,
-            lodProjectionMatrix,
-            lodProjectionMatrixInverse,
-            vec3(positionScreenXy, depthLod),
-            screenToViewSpace(
-                lodProjectionMatrixInverse,
-                vec3(positionScreenXy, depthLod),
-                true
-            ),
-            rayDir,
-            hasSss,
-            dither,
-            sssDepth
-        );
-    }
-#else
-    bool hit = raymarchShadow(
-        depthtex1,
-        gbufferProjection,
-        gbufferProjectionInverse,
-        vec3(positionScreenXy, depth),
-        positionView,
-        viewLightDir,
-        hasSss,
-        dither,
-        sssDepth
-    );
-#endif
-
-    return float(!hit) * getLightmapLightLeakPrevention(skylight);
-}
-
-#endif // INCLUDE_LIGHT_DIRECT_LIGHT_SSRT
-
-#include "/lib/brdf/specular.glsl"
-#include "/lib/util/lodMod.glsl"
-#if !defined INCLUDE_POST_PURKINJE_SHIFT
-#define INCLUDE_POST_PURKINJE_SHIFT
-
-// Purkinje effect: mesopic shift toward rod (scotopic) peak sensitivity.
-// https://en.wikipedia.org/wiki/Purkinje_effect
-vec3 purkinjeShiftTransform(vec3 rgb, vec2 lightLevels) {
-#if !(defined purkinjeShift && defined WORLD_OVERWORLD)
-    return rgb;
-#else
-    float purkinjeIntensity = 0.05 * purkinjeShiftIntensity;
-    purkinjeIntensity = purkinjeIntensity
-        - purkinjeIntensity * smoothstep(-0.12, -0.06, sunDir.y)
-            * lightLevels.y; // No purkinje shift in daylight
-    purkinjeIntensity *= clamp01(
-        1.0 - lightLevels.x
-    ); // Reduce purkinje intensity in blocklight
-    purkinjeIntensity *= clamp01(
-        0.3 + 0.7 * cube(max(lightLevels.y, eyeSkylight))
-    ); // Reduce purkinje intensity underground
-
-    if (purkinjeIntensity < eps) {
-        return rgb;
-    }
-
-    const vec3 purkinjeTint = vec3(
-        purkinjeShiftR,
-        purkinjeShiftG,
-        purkinjeShiftB
-    ) * rec709ToWorkingColor;
-    const vec3 rodResponse
-        = vec3(7.15e-5, 4.81e-1, 3.28e-1) * rec709ToWorkingColor;
-
-    vec3 xyz = rgb * workingToXyzColor;
-
-    vec3 scotopicLuminance
-        = xyz * (1.33 * (1.0 + (xyz.y + xyz.z) / xyz.x) - 1.68);
-
-    float purkinje = dot(rodResponse, scotopicLuminance * xyzToWorkingColor);
-
-    rgb = mix(
-        rgb,
-        purkinje * purkinjeTint,
-        exp2(-rcp(purkinjeIntensity) * purkinje)
-    );
-
-    return max0(rgb);
-#endif
-}
-
-#endif // INCLUDE_POST_PURKINJE_SHIFT
-#include "/lib/atmos/sky.glsl"
-
-#if !defined INCLUDE_SURFACE_EDGE_HIGHLIGHT
-#define INCLUDE_SURFACE_EDGE_HIGHLIGHT
-
-#include "/lib/util/encode.glsl"
-#include "/lib/util/spaceConversion.glsl"
-
-// MC Dungeons-inspired edge highlight effect
-
-bool hasEdgeHighlight(vec3 normal) {
-    // Returns true for faces pointing along an axis
-    return abs(dot(abs(normal), vec3(1.0)) - 1.0) < 0.1;
-}
-
-float edgeHighlightCheck(
-    vec3 offset,
-    vec3 centerPos,
-    vec3 centerNormal,
-    float centerDepth,
-    float rcp_NoV,
-    vec2 depthGradient
-) {
-    // Calculate sample position in screen space
-    vec3 samplePos = sceneToViewSpace(centerPos + offset);
-    samplePos
-        = viewToScreenSpace(combinedProjectionMatrix, samplePos, true);
-
-    // Sample depth and gbuffer data
-    ivec2 texel = ivec2(samplePos.xy * viewRes * taauViewportScale);
-    float sampleDepth = texelFetch(combinedDepthTex, texel, 0).x;
-    float sampleData = texelFetch(colortex1, texel, 0).z;
-
-    // Test for depth discontinuity
-    sampleDepth = linearizeDepthFast(sampleDepth);
-    float expectedDepth
-        = centerDepth + dot(depthGradient, samplePos.xy - uv);
-    float depthEdge = float(
-        abs(sampleDepth - expectedDepth) > 0.25 * rcp_NoV
-        && expectedDepth < sampleDepth
-    );
-
-    // Test for normal discontinuity
-    vec3 sampleNormal = decodeUnitVector(unpackUnorm2x8(sampleData));
-    float normalEdge = float(
-        abs(dot(centerNormal, sampleNormal)) < 0.99
-        && dot(sampleNormal, normalize(offset)) > 0.01
-    );
-
-    return (depthEdge + normalEdge) * float(clamp01(samplePos) == samplePos)
-        * float(
-               hasEdgeHighlight(sampleNormal) || centerDepth < sampleDepth
-        );
-}
-
-float getEdgeHighlight(
-    vec3 scenePos,
-    vec3 worldNormal,
-    float depth,
-    uint materialMask
-) {
-    // Size of one block pixel in world-space
-    const float pixelSize = rcp(edgeHighlightScale);
-
-    // Calculate tangent and bitangent
-    mat3 tbn = getTbnMatrix(worldNormal) * pixelSize;
-
-    float depthLinear = linearizeDepthFast(depth);
-    vec2 depthGradient = vec2(dFdx(depthLinear), dFdy(depthLinear));
-
-    float rcp_NoV = abs(rcp(dot(normalize(scenePos), worldNormal)));
-
-    // Check for an edge in 5 directions around the sample point
-    float highlight = edgeHighlightCheck(
-        tbn[0],
-        scenePos,
-        worldNormal,
-        depthLinear,
-        rcp_NoV,
-        depthGradient
-    );
-    highlight += edgeHighlightCheck(
-        -tbn[0],
-        scenePos,
-        worldNormal,
-        depthLinear,
-        rcp_NoV,
-        depthGradient
-    );
-    highlight += edgeHighlightCheck(
-        tbn[1],
-        scenePos,
-        worldNormal,
-        depthLinear,
-        rcp_NoV,
-        depthGradient
-    );
-    highlight += edgeHighlightCheck(
-        -tbn[1],
-        scenePos,
-        worldNormal,
-        depthLinear,
-        rcp_NoV,
-        depthGradient
-    );
-    highlight += edgeHighlightCheck(
-        tbn[2],
-        scenePos,
-        worldNormal,
-        depthLinear,
-        rcp_NoV,
-        depthGradient
-    );
-
-    return clamp01(float(hasEdgeHighlight(worldNormal)) * highlight);
-}
-
-#endif // INCLUDE_SURFACE_EDGE_HIGHLIGHT
+#include "/lib/atmos/simpleFog.glsl"
+#include "/lib/light/colors.glsl"
 #include "/lib/brdf/material.glsl"
-#define LUSTER_INCLUDE_RAIN_PUDDLES
-#include "/lib/surface/rain.glsl"
-#undef LUSTER_INCLUDE_RAIN_PUDDLES
-#include "/lib/util/bicubic.glsl"
-#include "/lib/util/spaceConversion.glsl"
+#include "/lib/brdf/hammon.glsl"
+#include "/lib/util/sphericalHarmonics.glsl"
+#if !defined INCLUDE_LIGHTING_HANDHELD
+#define INCLUDE_LIGHTING_HANDHELD
 
-void bilateralUpscaleSample(
-    sampler2D dataSampler,
-    sampler2D depthSampler,
-    ivec2 baseTexel,
-    out vec4 data00,
-    out vec4 data10,
-    out vec4 data01,
-    out vec4 data11,
-    out float depth00,
-    out float depth10,
-    out float depth01,
-    out float depth11
-) {
-    ivec2 p10 = baseTexel + ivec2(1, 0);
-    ivec2 p01 = baseTexel + ivec2(0, 1);
-    ivec2 p11 = baseTexel + ivec2(1, 1);
+#include "/lib/light/colors.glsl"
+#include "/lib/util/math.glsl"
 
-    data00 = texelFetch(dataSampler, baseTexel, 0);
-    data10 = texelFetch(dataSampler, p10, 0);
-    data01 = texelFetch(dataSampler, p01, 0);
-    data11 = texelFetch(dataSampler, p11, 0);
+#ifdef HANDHELD_LIGHTING
+#ifndef INCLUDE_LIGHTING_HANDHELD_LIGHTING
+#define INCLUDE_LIGHTING_HANDHELD_LIGHTING
 
-    depth00 = texelFetch(depthSampler, baseTexel, 0).x;
-    depth10 = texelFetch(depthSampler, p10, 0).x;
-    depth01 = texelFetch(depthSampler, p01, 0).x;
-    depth11 = texelFetch(depthSampler, p11, 0).x;
+#ifdef IS_IRIS
+uniform vec3 relativeEyePosition;
+#endif
+
+uniform int heldItemId;
+uniform int heldItemId2;
+uniform int heldBlockLightValue;
+uniform int heldBlockLightValue2;
+
+uniform sampler2D light_data_sampler;
+
+float luminance(vec3 color) {
+    return dot(color, vec3(0.2125, 0.7154, 0.0721));
 }
 
-vec4 bilateralUpscaleResolve(
-    vec4 data00,
-    vec4 data10,
-    vec4 data01,
-    vec4 data11,
-    float depth00,
-    float depth10,
-    float depth01,
-    float depth11,
-    vec2 f,
-    mat4 projectionMatrixInverse,
-    float currentLinZ,
-    float depthWeightScale
-) {
-#define depthWeight(reversedDepth) \
-    exp2( \
-        -depthWeightScale \
-        * abs( \
-            screenToViewSpaceDepth( \
-                projectionMatrixInverse, \
-                1.0 - reversedDepth \
-            ) \
-            - currentLinZ \
-        ) \
-    )
-    float w00 = depthWeight(depth00) * (1.0 - f.x) * (1.0 - f.y);
-    float w10 = depthWeight(depth10) * (f.x - f.x * f.y);
-    float w01 = depthWeight(depth01) * (f.y - f.x * f.y);
-    float w11 = depthWeight(depth11) * (f.x * f.y);
-#undef depthWeight
+vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
+    bool is_emitter = 10032 <= held_item_id && held_item_id < 10080;
 
-    float weightSum = w00 + w10 + w01 + w11;
+    if (is_emitter) {
+        // Colored per-emitter light from the light data table; chroma
+        // normalized so brightness matches the pack's blocklight magnitude
+        vec3 emitter_chroma = texelFetch(
+            light_data_sampler,
+            ivec2(held_item_id - 10032, 0),
+            0
+        ).rgb;
 
-    if (abs(weightSum) > eps) {
-        return (data00 * w00 + data10 * w10 + data01 * w01 + data11 * w11)
-            * rcp(weightSum);
+        emitter_chroma = normalize_safe(emitter_chroma);
+
+        return emitter_chroma
+            * (luminance(blocklight_color) * blocklight_scale * rcp(15.0))
+            * held_item_light_value;
     }
 
-    return data00;
+    return (blocklight_color * blocklight_scale * rcp(15.0))
+        * held_item_light_value;
 }
-#include "/lib/util/color.glsl"
-#include "/lib/util/encode.glsl"
 
-#if defined WORLD_OVERWORLD
-#include "/lib/atmos/clouds/util/sampling.glsl"
-#if defined blockyClouds
-#if !defined INCLUDE_ATMOS_SKY_BLOCKY_CLOUDS
-#define INCLUDE_ATMOS_SKY_BLOCKY_CLOUDS
+float get_handheld_light_falloff(vec3 scene_pos, float ao) {
+    float falloff = lift(rcp(dot(scene_pos, scene_pos) + 1.0), 3.0);
+    return falloff * mix(ao, 1.0, falloff * falloff)
+        * HANDHELD_LIGHTING_INTENSITY;
+}
 
-#include "/lib/atmos/air/atmosphere.glsl"
-#include "/lib/util/color.glsl"
-#include "/lib/util/fastMath.glsl"
+vec3 get_handheld_lighting(vec3 scene_pos, float ao) {
+#ifdef IS_IRIS
+    // Center light on player rather than camera
+    scene_pos += relativeEyePosition;
+#endif
+
+    vec3 light_color = max(
+        get_handheld_light_color(heldItemId, heldBlockLightValue),
+        get_handheld_light_color(heldItemId2, heldBlockLightValue2)
+    );
+
+    float falloff = get_handheld_light_falloff(scene_pos, ao);
+
+    return light_color * falloff;
+}
+
+#endif // INCLUDE_LIGHTING_HANDHELD_LIGHTING
+
+#endif // HANDHELD_LIGHTING
+
+#endif // INCLUDE_LIGHTING_HANDHELD
+#if !defined INCLUDE_LIGHTING_SSS
+#define INCLUDE_LIGHTING_SSS
+
+#include "/lib/util/math.glsl"
 #include "/lib/util/phaseFunctions.glsl"
+#include "/lib/util/color.glsl"
 
-// Blocky volumetric clouds
+const float sss_density = 14.0;
+const float sss_scale = 5.0 * SSS_INTENSITY;
 
-const float blockyCloudsAltitudeL0 = blockyCloudsAltitude;
-const float blockyCloudsAltitudeL1 = blockyCloudsAltitude2;
-const float blockyCloudLayerThickness = blockyCloudsThickness;
-
-float blockyCloudsExtinctionCoeff
-    = mix(0.66, 1.0, smoothstep(0.0, 0.3, abs(sunDir.y)));
-float blockyCloudsScatteringCoeff = blockyCloudsExtinctionCoeff;
-
-float blockyCloudsPhaseSingle(
-    float cosTheta
-) { // Single scattering phase function
-    return 0.7 * kleinNishinaPhase(cosTheta, 2600.0) // forwards lobe
-        + 0.3 * henyeyGreensteinPhase(cosTheta, -0.2); // backwards lobe
-}
-
-float blockyCloudsPhaseMulti(
-    float cosTheta,
-    vec3 g
-) { // Multiple scattering phase function
-    return 0.65 * henyeyGreensteinPhase(cosTheta, g.x) // forwards lobe
-        + 0.10 * henyeyGreensteinPhase(cosTheta, g.y) // forwards peak
-        + 0.25 * henyeyGreensteinPhase(cosTheta, -g.z); // backwards lobe
-}
-
-float textureSoft(sampler2D sampler, vec2 coord, float softness) {
-    vec2 res = vec2(textureSize(sampler, 0));
-
-    coord = coord * res + 0.5;
-    vec2 i, f = modf(coord, i);
-
-    f = smoothstep(
-        0.5 - softness,
-        0.5 + softness,
-        f
-    ); // the closer the borders are to 0.5, the sharper the cloud edge
-    coord = i * rcp(res) + rcp(res);
-
-    vec4 samples = textureGather(sampler, coord, 3);
-    vec4 weights = vec4(
-        f.y - f.x * f.y,
-        f.x * f.y,
-        f.x - f.x * f.y,
-        1.0 - f.x - f.y + f.x * f.y
-    );
-
-    return dot(samples, weights);
-}
-
-float blockyCloudDensityProfile(
-    vec3 worldPos,
-    float altitudeFraction,
-    float layerOffset
+#ifdef SHADOW_VPS
+vec3 sss_approx(
+    vec3 albedo,
+    float sss_amount,
+    float sheen_amount,
+    float sss_depth,
+    float LoV,
+    float shadow
 ) {
-    const float windAngle = blockyCloudsWindAngle * degree;
-    const vec2 windVelocity
-        = blockyCloudsWindSpeed * vec2(cos(windAngle), sin(windAngle));
-
-    const float roundness
-        = 0.5 * blockyCloudsRoundness; // Controls the roundness of the clouds
-    const float sharpness = 0.5
-        * blockyCloudsSharpness; // Controls the sharpness of the cloud edges
-
-    // Adjust position
-
-    worldPos.xz = abs(worldPos.xz + 3000.0 + layerOffset);
-    worldPos.xz += windVelocity * worldAge;
-
-    // Minecraft cloud noise
-
-    float density = textureSoft(
-        depthtex2,
-        worldPos.xz * rcp(blockyCloudsSize * 5000),
-        roundness
-    );
-
-    // Adjust density
-    density *= linearStep(0.0, roundness, altitudeFraction);
-    density *= linearStep(0.0, roundness, 1.0 - altitudeFraction);
-    density = linearStep(sharpness, 1.0 - sharpness, density);
-
-    return clamp01(density) * blockyCloudsDensity;
-}
-
-float blockyCloudsOpticalDepth(
-    vec3 rayOrigin,
-    vec3 rayDir,
-    float layerAltitude,
-    float layerOffset,
-    float dither,
-    const uint stepCount
-) {
-    const float stepGrowth = 1.2;
-
-    float stepLength = blockyCloudLayerThickness / float(stepCount); // m
-
-    vec3 rayPos = rayOrigin;
-    vec4 rayStep = vec4(rayDir, 1.0) * stepLength;
-
-    float opticalDepth = 0.0;
-
-    for (uint i = 0u; i < stepCount; ++i, rayPos += rayStep.xyz) {
-        rayStep *= stepGrowth;
-        vec3 worldPos = rayPos + rayStep.xyz * dither;
-        float altitudeFraction = clamp01(
-            (worldPos.y - layerAltitude) * rcp(blockyCloudLayerThickness)
-        );
-
-        opticalDepth
-            += blockyCloudDensityProfile(worldPos, altitudeFraction, layerOffset)
-            * rayStep.w;
+    // Transmittance-based SSS
+    if (sss_amount < eps) {
+        return vec3(0.0);
     }
 
-    return opticalDepth;
+    vec3 coeff = albedo * inversesqrt(dot(albedo, luminance_weights) + eps);
+    coeff = 0.75 * clamp01(coeff);
+    coeff = (1.0 - coeff) * sss_density / sss_amount;
+
+    float phase
+        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.7), 0.33);
+
+    vec3 sss = sss_scale * phase * exp2(-coeff * sss_depth) * dampen(sss_amount)
+        * pi;
+
+#ifdef SSS_SHEEN
+    vec3 sheen = (0.8 * SSS_INTENSITY * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
+        * exp2(-1.0 * coeff * sss_depth) * henyey_greenstein_phase(-LoV, 0.5)
+        * linear_step(-0.8, -0.2, -LoV);
+    sss += sheen * sheen_amount;
+#endif
+
+    return sss;
 }
-
-vec2 blockyCloudsScattering(
-    float density,
-    float lightOpticalDepth,
-    float skyOpticalDepth,
-    float groundOpticalDepth,
-    float stepTransmittance,
-    float cosTheta,
-    float bouncedLight
-) {
-    vec2 scattering = vec2(0.0);
-
-    float scatterAmount = blockyCloudsScatteringCoeff;
-    float extinctAmount = blockyCloudsExtinctionCoeff;
-
-    float powder = 5.0 * (1.0 - exp2(-8.0 * density));
-
-    float scatteringIntegralTimesDensity
-        = (1.0 - stepTransmittance) / blockyCloudsExtinctionCoeff;
-
-    float phase = blockyCloudsPhaseSingle(cosTheta);
-    vec3 phaseG = pow(vec3(0.6, 0.9, 0.3), vec3(1.0 + lightOpticalDepth));
-
-    for (uint i = 0u; i < 8u; ++i) {
-        scattering.x += scatterAmount
-            * exp(-extinctAmount * lightOpticalDepth) * phase;
-        scattering.x += scatterAmount
-            * exp(-extinctAmount * groundOpticalDepth) * isotropicPhase
-            * bouncedLight;
-        scattering.y += scatterAmount
-            * exp(-extinctAmount * skyOpticalDepth) * isotropicPhase;
-
-        scatterAmount *= 0.5;
-        extinctAmount *= 0.5;
-        phaseG *= 0.8;
-
-        phase = blockyCloudsPhaseMulti(cosTheta, phaseG);
-    }
-
-    return scattering * scatteringIntegralTimesDensity * powder;
-}
-
-vec4 raymarchBlockyClouds(
-    vec3 worldStartPos,
-    vec3 worldEndPos,
-    bool sky,
-    float layerAltitude,
-    float dither
-) {
-    const uint primarySteps = blockyCloudsPrimarySteps;
-    const uint lightSteps = blockyCloudsLightSteps;
-    const float maxRayLength = 512;
-    const float minTransmittance = 0.075;
-
-    // ---------------------
-    //   Raymarching Setup
-    // ---------------------
-
-    vec3 worldDir = worldEndPos - worldStartPos;
-
-    float lengthSq = lengthSquared(worldDir);
-    float norm = inversesqrt(lengthSq);
-    float rayLength = lengthSq * norm;
-    worldDir *= norm;
-
-    float distanceToLowerPlane
-        = (layerAltitude - eyeAltitude) / worldDir.y;
-    float distanceToUpperPlane
-        = (layerAltitude + blockyCloudLayerThickness - eyeAltitude)
-        / worldDir.y;
-    float distanceToVolumeStart, distanceToVolumeEnd;
-
-    if (eyeAltitude < layerAltitude) {
-        // Below volume
-        distanceToVolumeStart = distanceToLowerPlane;
-        distanceToVolumeEnd
-            = worldDir.y < 0.0 ? -1.0 : distanceToUpperPlane;
-    } else if (eyeAltitude < layerAltitude + blockyCloudLayerThickness) {
-        // Inside volume
-        distanceToVolumeStart = 0.0;
-        distanceToVolumeEnd = worldDir.y < 0.0
-            ? distanceToLowerPlane
-            : distanceToUpperPlane;
-    } else {
-        // Above volume
-        distanceToVolumeStart = distanceToUpperPlane;
-        distanceToVolumeEnd
-            = worldDir.y < 0.0 ? distanceToLowerPlane : -1.0;
-    }
-
-    if (distanceToVolumeEnd < 0.0) {
-        return vec4(vec3(0.0), 1.0);
-    }
-
-    rayLength = sky ? distanceToVolumeEnd : rayLength;
-    rayLength
-        = clamp(rayLength - distanceToVolumeStart, 0.0, maxRayLength);
-
-    float stepLength = rayLength * rcp(float(primarySteps));
-
-    vec3 worldStep = worldDir * stepLength;
-    vec3 worldPos = worldStartPos
-        + worldDir * (distanceToVolumeStart + stepLength * dither);
-
-    // ------------------
-    //   Lighting Setup
-    // ------------------
-
-    vec3 scattering = vec3(0.0);
-    float transmittance = 1.0;
-
-    float lightDither
-        = interleavedGradientNoise(gl_FragCoord.xy, frameCounter);
-
-    bool moonlit = sunDir.y < -0.06;
-
-    vec3 lightDir = moonlit ? moonDir : sunDir;
-
-    vec3 lightColor = moonlit ? moonColor : sunColor;
-    lightColor *= atmosphereTransmittance(lightDir.y, planetRadius + 1e3);
-    lightColor *= 1.5 - 0.5 * smoothstep(0.0, 0.15, abs(sunDir.y));
-    lightColor *= 1.0 - rainStrength;
-
-    float cosTheta = dot(worldDir, lightDir);
-    float bouncedLight = blockyCloudsBottomlight;
-
-    mat2x3 lightColors = mat2x3(lightColor, ambientColor);
-
-    float distanceSum = 0.0;
-    float distanceWeightSum = 0.0;
-
-#ifdef blockyCloudsLayer2
-    // Offset upper layer so it isn't identical to the below
-    float layerOffset
-        = abs(layerAltitude - blockyCloudsAltitudeL1) < 0.5 ? 3000.0 : 0.0;
 #else
-    const float layerOffset = 0.0;
-#endif
-
-    // --------------------
-    //   Raymarching Loop
-    // --------------------
-
-    for (uint i = 0u; i < primarySteps; ++i, worldPos += worldStep) {
-        if (transmittance < minTransmittance) {
-            break;
-        }
-
-        float altitudeFraction
-            = (worldPos.y - layerAltitude) * rcp(blockyCloudLayerThickness);
-
-        float density
-            = blockyCloudDensityProfile(worldPos, altitudeFraction, layerOffset);
-        if (density < eps) {
-            continue;
-        }
-
-        float stepOpticalDepth
-            = density * blockyCloudsExtinctionCoeff * stepLength;
-        float stepTransmittance = exp(-stepOpticalDepth);
-
-        float lightOpticalDepth = blockyCloudsOpticalDepth(
-            worldPos,
-            lightDir,
-            layerAltitude,
-            layerOffset,
-            lightDither,
-            lightSteps
-        );
-        float groundOpticalDepth
-            = blockyCloudLayerThickness * altitudeFraction;
-        float skyOpticalDepth
-            = blockyCloudLayerThickness * (1.0 - altitudeFraction);
-
-        scattering
-            += lightColors
-            * blockyCloudsScattering(
-                   density,
-                   lightOpticalDepth,
-                   skyOpticalDepth,
-                   groundOpticalDepth,
-                   stepTransmittance,
-                   cosTheta,
-                   bouncedLight
-            )
-            * transmittance * mix(0.8, 1.25, cubicSmooth(altitudeFraction));
-
-        transmittance *= stepTransmittance;
-
-        // Update distance to cloud
-        float distanceToSample = distance(cameraPosition, worldPos);
-        distanceSum += distanceToSample * density;
-        distanceWeightSum += density;
-    }
-
-    // Remap the transmittance so that minTransmittance is 0
-    float cloudsTransmittance
-        = linearStep(minTransmittance, 1.0, transmittance);
-
-    // Distance fade
-    float distanceFade = distanceWeightSum == 0.0
-        ? 1.0
-        : exp(-0.002 * distanceSum / distanceWeightSum);
-
-#ifdef blockyCloudsAtmosphericScattering
-    scattering
-        *= distanceFade * mix(vec3(1.0, 0.66, 0.50), vec3(1.0), distanceFade);
+vec3 sss_approx(
+    vec3 albedo,
+    float sss_amount,
+    float sheen_amount,
+    float sss_depth,
+    float LoV,
+    float shadow
+) {
+    // Blur-based SSS
+    float sss = 0.06 * sss_scale * pi;
+#ifdef SSS_SHEEN
+    vec3 sheen = (0.8 * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
+        * henyey_greenstein_phase(-LoV, 0.5)
+        * linear_step(-0.8, -0.2, -LoV) * shadow;
+    return sss + sheen * sheen_amount;
 #else
-    scattering *= distanceFade;
+    return vec3(sss);
 #endif
-    scattering *= blockyCloudsBrightness;
-
-    transmittance = mix(1.0, transmittance, distanceFade);
-
-    return vec4(scattering, transmittance);
 }
-
-#endif // INCLUDE_ATMOS_SKY_BLOCKY_CLOUDS
-
-#endif
 #endif
 
-#if defined cloudShadows
-#define LUSTER_INCLUDE_CLOUD_SHADOWS
-#if defined(LUSTER_INCLUDE_CLOUD_SHADOWS)
-// Cloud-shadow projection and sampling.
-#if !defined INCLUDE_LIGHT_CLOUD_SHADOWS
-#define INCLUDE_LIGHT_CLOUD_SHADOWS
+#endif // INCLUDE_LIGHTING_SSS
+#if !defined INCLUDE_LIGHTING_FALLOFF
+#define INCLUDE_LIGHTING_FALLOFF
 
-#include "/lib/atmos/clouds/util/constants.glsl"
-#include "/lib/util/bicubic.glsl"
+#include "/lib/util/math.glsl"
 
-const ivec2 cloudShadowRes = ivec2(512);
+const float night_vision_scale = 1.5;
+const float metal_diffuse_amount
+    = 0.5; // Scales diffuse lighting on metals, ideally this would be zero but
 
-const float cloudShadowExtent = 256.0 / (cloudsScale / 10.0);
+float get_blocklight_falloff(float blocklight, float skylight, float ao) {
+    float lightmap = pow5(blocklight);
+    float secondary_fill = cube(linear_step(0.1, 0.61, lightmap));
+    float falloff = 0.5 * lightmap + secondary_fill;
 
-vec2 shadowViewToCloudShadowSpace(vec3 shadowViewPos) {
-    vec2 cloudShadowPos = shadowViewPos.xy / cloudShadowExtent;
-    cloudShadowPos /= 1.0 + length(cloudShadowPos);
-    cloudShadowPos = cloudShadowPos * 0.5 + 0.5;
-
-    return cloudShadowPos;
+    falloff *= sqr(ao);
+    return falloff;
 }
 
-vec2 projectCloudShadowMap(vec3 scenePos) {
-    return shadowViewToCloudShadowSpace(
-        transform(shadowModelView, scenePos)
-    );
-}
-
-vec3 unprojectCloudShadowMap(vec2 cloudShadowPos) {
-    cloudShadowPos = cloudShadowPos * 2.0 - 1.0;
-    cloudShadowPos /= 1.0 - length(cloudShadowPos);
-
-    vec3 shadowViewPos = vec3(cloudShadowPos * cloudShadowExtent, 1.0);
-
-    return transform(shadowModelViewInverse, shadowViewPos);
-}
-
-float getCloudShadows(sampler2D cloudShadowMap, vec3 scenePos) {
-#ifndef cloudShadows
+float get_skylight_falloff(float skylight) {
+#if defined WORLD_OVERWORLD
+    // Lightmap Blending shapes how strongly the vanilla skylight map gates
+    // the ambient: 0.0 disables the gating, 1.0 is the default falloff,
+    // 2.0 gates twice as hard
+    return pow(sqr(skylight), sspt_lightmap_blend);
+#else
     return 1.0;
+#endif
+}
+
+#endif // INCLUDE_LIGHTING_FALLOFF
+
+#if !defined WORLD_OVERWORLD
+#undef CLOUD_SHADOWS
+#endif
+
+vec3 get_block_lighting(
+    vec3 scene_pos,
+    vec3 flat_normal,
+    vec2 light_levels,
+    float ao,
+    float directional_lighting
+) {
+    vec3 lighting = vec3(0.0f);
+
+    float blocklight_falloff
+        = get_blocklight_falloff(light_levels.x, light_levels.y, ao);
+
+    vec3 mc_blocklight = blocklight_falloff
+        * (blocklight_scale * blocklight_color);
+    lighting += mc_blocklight;
+
+#ifdef HANDHELD_LIGHTING
+    lighting += get_handheld_lighting(scene_pos, ao);
+#endif
+
+    return lighting;
+}
+
+// Minimum ambient light floor, kappa calibration
+const vec3 minimum_ambient_color = vec3(0.7, 0.7, 1.0);
+const float minimum_ambient_mult = 0.005;
+
+vec3 get_sky_lighting(
+    Material material,
+    vec3 bent_normal,
+    vec2 light_levels,
+    float ao,
+    float ambient_sss,
+    float directional_lighting,
+    vec3 directional_visibility
+) {
+    vec3 lighting = vec3(0.0f);
+
+#if defined WORLD_OVERWORLD && defined PROGRAM_DEFERRED4 && defined DIRECTIONAL_SKYLIGHT
+    sh3 sky_sh_compat = sh3(sky_sh_0, sky_sh_1, sky_sh_2);
+
+    vec3 visibility = clamp(
+        mix(vec3(ao), directional_visibility, 0.75),
+        0.0,
+        1.0
+    );
+
+    vec3 up_dir = vec3(0.0, 1.0, 0.0);
+    vec3 down_dir = vec3(0.0, -1.0, 0.0);
+    vec3 side_dir = normalize_safe(vec3(bent_normal.x, 0.0, bent_normal.z));
+    if (dot(side_dir, side_dir) <= eps) {
+        side_dir = vec3(1.0, 0.0, 0.0);
+    }
+
+    vec3 weights = vec3(
+        clamp01(bent_normal.y),
+        length(bent_normal.xz),
+        clamp01(-bent_normal.y)
+    );
+    weights /= max(dot(weights, vec3(1.0)), eps);
+
+    vec3 skylight =
+          sh_evaluate_irradiance(sky_sh_compat, up_dir, visibility.x)
+            * weights.x
+        + sh_evaluate_irradiance(sky_sh_compat, side_dir, visibility.y)
+            * weights.y
+        + sh_evaluate_irradiance(sky_sh_compat, down_dir, visibility.z)
+            * weights.z;
+
+    skylight = mix(skylight_up, skylight, sqr(light_levels.y));
 #else
-    vec2 cloudShadowPos = projectCloudShadowMap(scenePos)
-        * vec2(cloudShadowRes) / vec2(textureSize(cloudShadowMap, 0));
-
-    if (clamp01(cloudShadowPos) != cloudShadowPos) {
-        return 1.0;
-    }
-
-    // fade out cloud shadows when:
-    //  - the fragment is above the cloud layer
-    //  - the sun is near the horizon
-    float r = planetRadius
-        + (scenePos.y + eyeAltitude - 63.0) * cloudsScale;
-    float altitudeFraction
-        = linearStep(cloudsCumulusRadius, cloudsCumulusTopRadius, r);
-    float cloudShadowFade = smoothstep(0.05, 0.15, lightDir.y)
-        * clamp01(1.0 - altitudeFraction);
-
-    float cloudShadow = bicubicFilter(cloudShadowMap, cloudShadowPos).x;
-    cloudShadow = cloudShadow * cloudShadowFade + (1.0 - cloudShadowFade);
-
-    return cloudShadow * cloudShadowsIntensity
-        + (1.0 - cloudShadowsIntensity);
+    vec3 skylight = ambient_color * ao;
+    vec3 skylight_up = skylight;
 #endif
+
+    // Hammon-style multiple-scattering fill keeps rough surfaces from going
+    // flat under the directional SH skylight.
+    skylight += 0.1159 * material.roughness * ambient_color;
+
+    // Skylight SSS
+    skylight = mix(skylight, 0.5 * skylight_up * ao, material.sss_amount);
+    skylight += ambient_sss * skylight_up * material.sss_amount * 2.0;
+
+#if defined WORLD_NETHER
+    // Brighten + desaturate nether ambient
+    skylight = 16.0 * directional_lighting
+        * mix(skylight, vec3(dot(skylight, luminance_weights_rec2020)), 0.5);
+#endif
+
+    lighting += skylight * get_skylight_falloff(light_levels.y) * skylight_color;
+
+    return lighting;
 }
 
-#if defined PROGRAM_PREPARE && defined cloudShadows
-#include "/lib/atmos/clouds/altocumulus.glsl"
-#include "/lib/atmos/clouds/cirrus.glsl"
-#include "/lib/atmos/clouds/cumulus.glsl"
-#include "/lib/atmos/clouds/cumulusCongestus.glsl"
-
-vec2 renderCloudShadowMap(vec2 uv) {
-    // Transform position from scene-space to clouds-space
-    vec3 rayOrigin = unprojectCloudShadowMap(uv);
-    rayOrigin = vec3(rayOrigin.xz, rayOrigin.y + eyeAltitude - 63.0).xzy
-            * cloudsScale
-        + vec3(0.0, planetRadius, 0.0);
-
-    vec3 pos;
-    float t, density, extinctionCoeff;
-    float shadowVis = 1.0;
-    float shadowCumulusOnly = 1.0;
-    float distanceFade;
-    float distanceFadeStrength = 0.00000001 * pulse(lightDir.y, -0.01, 0.2);
-
-#ifdef cloudsCumulus
-    extinctionCoeff = 0.25 * cloudsParams.l0ExtinctionCoeff;
-    t = intersectSphere(
-            rayOrigin,
-            lightDir,
-            cloudsCumulusRadius + 0.25 * cumulusLayerThickness
-    )
-            .y;
-    pos = rayOrigin + lightDir * t;
-    distanceFade = exp2(-distanceFadeStrength * length(pos.xy));
-    density = cumulusDensityProfile(pos);
-    shadowVis *= exp(
-        -1.00 * distanceFade * extinctionCoeff * cumulusLayerThickness
-        * rcp(abs(lightDir.y) + eps) * density
-    );
-    shadowCumulusOnly = shadowVis;
+vec3 get_diffuse_lighting(
+    Material material,
+    vec3 scene_pos,
+    vec3 normal,
+    vec3 flat_normal,
+    vec3 bent_normal,
+    vec3 shadows,
+    vec2 light_levels,
+    float ao,
+    float ambient_sss,
+    float sss_depth,
+#ifdef CLOUD_SHADOWS
+    float cloud_shadows,
 #endif
-
-#ifdef cloudsAltocumulus
-    extinctionCoeff = mix(0.05, 0.1, dayFactor) * cloudsAltocumulusDensity
-        * (1.0 - 0.33 * rainStrength);
-    t = intersectSphere(
-            rayOrigin,
-            lightDir,
-            cloudsAltocumulusRadius + 0.5 * altocumulusLayerThickness
-    )
-            .y;
-    pos = rayOrigin + lightDir * t;
-    distanceFade = exp2(-distanceFadeStrength * length(pos.xy));
-    density = altocumulusDensityProfile(pos);
-    shadowVis *= exp(
-        -1.00 * distanceFade * extinctionCoeff * altocumulusLayerThickness
-        * rcp(abs(lightDir.y) + eps) * density
-    );
-#endif
-
-#ifdef cloudsCirrus
-    t = intersectSphere(rayOrigin, lightDir, cloudsCirrusRadius).y;
-    pos = rayOrigin + lightDir * t;
-    distanceFade = exp2(-distanceFadeStrength * length(pos.xy));
-    density = cirrusDensityProfile(pos.xz, 0.5);
-    shadowVis *= exp(-1.00 * distanceFade * cloudsCirrusExtinctionCoeff
-                  * cirrusLayerThickness * rcp(abs(lightDir.y) + eps)
-                  * density)
-            * 0.5
-        + 0.5;
-#endif
-
-    return vec2(shadowVis, shadowCumulusOnly);
-}
-#endif
-#endif // INCLUDE_LIGHT_CLOUD_SHADOWS
-#endif
-
-#if defined(LUSTER_INCLUDE_DIRECTIONAL_LIGHTMAPS)
-// Directional lightmap modulation.
-#if !defined INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-#define INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-
-// Based on Ninjamike's implementation in shaderLABS #snippets
-
-vec2 getDirectionalLightmaps(vec3 positionScene, vec3 normal) {
-    vec2 lightmapMul = vec2(1.0);
-
-    vec2 lightmapGradient;
-    vec3 lightmapDir;
-    mat2x3 posGradient = mat2x3(dFdx(positionScene), dFdy(positionScene));
-
-    // Blocklight
-
-    lightmapGradient = vec2(dFdx(lightLevels.x), dFdy(lightLevels.x));
-    lightmapDir = posGradient * lightmapGradient;
-
-    if (lengthSquared(lightmapGradient) > 1e-12) {
-        lightmapMul.x = (clamp01(dot(normalize(lightmapDir), normal) + 0.8)
-                              * directionalLightmapsIntensity
-                          + (1.0 - directionalLightmapsIntensity))
-            // Clamp the renormalization: near-zero lightmaps would
-            // otherwise boost noise up to ~1000x (fireflies in caves)
-            * inversesqrt(sqrt(max(lightLevels.x, 0.0625)) + eps);
-
-        // Fade the effect out where the lightmap is nearly zero: the
-        // gradient is quantized/noisy there and would speckle dark areas.
-        lightmapMul.x = mix(
-            1.0,
-            lightmapMul.x,
-            sqr(linearStep(0.03, 0.30, lightLevels.x))
-        );
+    float shadow_distance_fade,
+    float NoL,
+    float NoV,
+    float NoH,
+    float LoV,
+    vec3 directional_visibility
+) {
+#if defined PROGRAM_GBUFFERS_WATER
+    // Small optimization, don't calculate diffuse lighting when albedo is 0 (eg
+    // water)
+    if (max_of(material.albedo) < eps) {
+        return vec3(0.0);
     }
+#endif
+
+    vec3 lighting = vec3(0.0);
+
+    // Arbitrary directional shading to make faces easier to distinguish
+    float directional_lighting
+        = (0.9 + 0.1 * normal.x) * (0.8 + 0.2 * abs(flat_normal.y))
+        + 2.0 * ambient_sss * material.sss_amount;
+
+    // Negative SSS depth => SSS blocked by occluder (SSRT SSS)
+    bool sss_blocked = sss_depth < 0.0 || light_levels.y < 0.1;
+    sss_depth = max0(sss_depth);
+
+#if defined WORLD_OVERWORLD || defined WORLD_END
+
+    // Sunlight/moonlight
+
+#if defined SHADOW || defined SHADOW_SSRT
+    vec3 diffuse = vec3(
+        pi * diffuse_hammon(
+            material.roughness,
+            material.f0.x,
+            NoL,
+            NoV,
+            NoH,
+            LoV
+        ) * (1.0 - 0.5 * material.sss_amount)
+    );
+
+    vec3 bounced = vec3(0.0);
+#if SHADER_AO != SHADER_AO_NONE && !defined SSPT_ACTIVE
+    bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
+        * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
+#endif
+
+    vec3 sss = sss_approx(
+                   material.albedo,
+                   material.sss_amount,
+                   material.sheen_amount,
+                   mix(sss_depth, 0.0, shadow_distance_fade),
+                   LoV,
+                   shadows.x
+               )
+        * float(!sss_blocked);
+
+    // Adjust SSS outside of shadow distance
+    sss *= mix(
+        1.0,
+        (ao + pi * ambient_sss) * (clamp01(NoL) * 0.8 + 0.2),
+        clamp01(shadow_distance_fade)
+    );
+
+#ifdef SHADOW_VPS
+    // Add SSS and diffuse
+    lighting += diffuse * shadows + bounced + sss;
+#else
+    // Blend SSS and diffuse
+    lighting += mix(diffuse, sss, material.sss_amount) * shadows + bounced;
+#endif
+#else
+    // Simple shading for when shadows are disabled
+    vec3 sss = 0.08 * sss_scale * pi
+        + 0.5 * material.sheen_amount * rcp(material.albedo + eps)
+            * henyey_greenstein_phase(-LoV, 0.5)
+            * linear_step(-0.8, -0.2, -LoV);
+
+    vec3 diffuse
+        = vec3(
+            pi * diffuse_hammon(
+                material.roughness,
+                material.f0.x,
+                NoL,
+                NoV,
+                NoH,
+                LoV
+            )
+        ) * (shadows * 0.8 + 0.2);
+    diffuse = diffuse + max0(sss * lift(material.sss_amount, 5.0));
+    diffuse *= 1.0 * (0.9 + 0.1 * normal.x) * (0.8 + 0.2 * abs(flat_normal.y));
+    diffuse *= pow4(light_levels.y) * (dampen(light_dir.y) * 0.5 + 0.5);
+
+    lighting += diffuse;
+#endif
+
+    lighting *= light_color;
+
+#ifdef CLOUD_SHADOWS
+    lighting *= cloud_shadows;
+#endif
+#endif
 
     // Skylight
 
-    lightmapGradient = vec2(dFdx(lightLevels.y), dFdy(lightLevels.y));
-    lightmapDir = posGradient * lightmapGradient;
+    lighting += get_sky_lighting(
+        material,
+        bent_normal,
+        light_levels,
+        ao,
+        ambient_sss,
+        directional_lighting,
+        directional_visibility
+    );
 
-    if (lengthSquared(lightmapGradient) > 1e-12) {
-        lightmapMul.y = (clamp01(dot(normalize(lightmapDir), normal) + 0.8)
-                              * directionalLightmapsIntensity
-                          + (1.0 - directionalLightmapsIntensity))
-            // Clamp the renormalization: near-zero lightmaps would
-            // otherwise boost noise up to ~1000x (fireflies in caves)
-            * inversesqrt(sqrt(max(lightLevels.y, 0.0625)) + eps);
+    // Blocklight
 
-        // Fade the effect out where the lightmap is nearly zero: the
-        // gradient is quantized/noisy there and would speckle dark areas.
-        lightmapMul.y = mix(
-            1.0,
-            lightmapMul.y,
-            sqr(linearStep(0.03, 0.30, lightLevels.y))
-        );
-    }
+    lighting += get_block_lighting(
+        scene_pos,
+        flat_normal,
+        light_levels,
+        ao,
+        directional_lighting
+    );
 
-    return lightmapMul;
-}
+#if defined WORLD_OVERWORLD
+    // Minimum ambient light: a small bluish floor that keeps enclosed
+    // spaces from going fully black; never gated by the lightmap
+    lighting += minimum_ambient_color * minimum_ambient_mult
+        * minimum_ambient_illum * ao;
 
-#endif // INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
+    lighting += nightVision * night_vision_scale * directional_lighting * ao;
 #endif
 
+    return max0(lighting);
+}
 
-#undef LUSTER_INCLUDE_CLOUD_SHADOWS
+#define PCSS_SHADOWS
+#include "/lib/light/pcss.glsl"
+#if !defined INCLUDE_LIGHTING_SHADOWS_SSRT_SHADOWS
+#define INCLUDE_LIGHTING_SHADOWS_SSRT_SHADOWS
+
+#include "/lib/light/pcss.glsl"
+#include "/lib/offset/random.glsl"
+#include "/lib/util/spaceConversion.glsl"
+
+#include "/lib/light/ssrt.glsl"
+
+#endif // INCLUDE_LIGHTING_SHADOWS_SSRT_SHADOWS
+
+#include "/lib/brdf/specular.glsl"
+#include "/lib/util/lodMod.glsl"
+
+#include "/lib/atmos/sky.glsl"
+#include "/lib/brdf/material.glsl"
+#if !defined INCLUDE_MISC_RAIN_PUDDLES
+#define INCLUDE_MISC_RAIN_PUDDLES
+
+float get_ripple_height(vec2 coord) {
+    const float ripple_frequency = 0.3;
+    const float ripple_speed = 0.1;
+    const vec2 ripple_dir_0 = vec2(3.0, 4.0) / 5.0;
+    const vec2 ripple_dir_1 = vec2(-5.0, -12.0) / 13.0;
+
+    float ripple_noise_1
+        = texture(
+              noisetex,
+              coord * ripple_frequency
+                  + frameTimeCounter * ripple_speed * RAIN_RIPPLE_SPEED
+                    * ripple_dir_0
+        )
+              .y;
+    float ripple_noise_2
+        = texture(
+              noisetex,
+              coord * ripple_frequency
+                  + frameTimeCounter * ripple_speed * RAIN_RIPPLE_SPEED
+                    * ripple_dir_1
+        )
+              .y;
+
+    return mix(ripple_noise_1, ripple_noise_2, 0.5);
+}
+
+float get_puddle_noise(vec3 world_pos, vec3 flat_normal, vec2 light_levels) {
+    const float puddle_frequency = 0.025;
+
+#if WETNESS_MODE == WETNESS_MODE_EVERYWHERE
+    // Puddles form everywhere rain can reach
+    float puddle = 1.0;
+#else
+    float puddle = texture(noisetex, world_pos.xz * puddle_frequency).w;
+    puddle = linear_step(0.45, 0.55, puddle);
+#endif
+    puddle = puddle * wetness * biome_may_rain
+        * step(0.99, flat_normal.y) * RAIN_PUDDLES_INTENSITY;
+
+    // Prevent puddles from appearing indoors
+    puddle *= (1.0 - cube(light_levels.x))
+        * linear_step(14.0 / 15.0, 1.0, light_levels.y);
+
+    return puddle;
+}
+
+bool get_rain_puddles(
+    vec3 world_pos,
+    vec3 flat_normal,
+    vec2 light_levels,
+    float porosity,
+    uint material_mask,
+    inout vec3 normal,
+    inout vec3 albedo,
+    inout vec3 f0,
+    inout float roughness,
+    inout float ssr_multiplier
+) {
+#if WETNESS_MODE == WETNESS_MODE_OFF
+    return false;
+#endif
+
+    const float puddle_f0 = 0.02;
+    const float puddle_roughness = 0.002;
+    const float puddle_darkening_factor = 0.33;
+    const float puddle_darkening_factor_porous = 0.67;
+
+    if (wetness < 0.0 || biome_may_rain < 0.0
+        || material_mask == MATERIAL_LEAVES) {
+        return false;
+    }
+
+    float puddle = get_puddle_noise(world_pos, flat_normal, light_levels);
+
+    if (puddle < eps) {
+        return false;
+    }
+
+    // Puddle darkening
+    albedo *= 1.0 - puddle_darkening_factor_porous * porosity * puddle;
+    puddle *= 1.0 - porosity;
+    albedo *= 1.0 - puddle_darkening_factor * puddle;
+
+    // Replace material with puddle material
+    f0 = max(f0, mix(f0, vec3(puddle_f0), puddle));
+    roughness = puddle_roughness;
+    ssr_multiplier = max(ssr_multiplier, puddle);
+
+    // Ripple animation
+    const float h = 0.1;
+    float ripple0 = get_ripple_height(world_pos.xz);
+    float ripple1 = get_ripple_height(world_pos.xz + vec2(h, 0.0));
+    float ripple2 = get_ripple_height(world_pos.xz + vec2(0.0, h));
+
+    vec3 ripple_normal = vec3(ripple1 - ripple0, ripple2 - ripple0, h);
+    ripple_normal.xy
+        *= 0.05
+        * smoothstep(
+               0.0,
+               0.1,
+               abs(dot(flat_normal, normalize(world_pos - cameraPosition)))
+        );
+    ripple_normal = normalize(ripple_normal);
+    ripple_normal = ripple_normal.xzy; // convert to world space
+
+    normal = mix(normal, flat_normal, puddle);
+    normal = mix(normal, ripple_normal, puddle * rainStrength);
+    normal = normalize_safe(normal);
+
+    return true;
+}
+
+#endif // INCLUDE_MISC_RAIN_PUDDLES
+
+#include "/lib/util/bicubic.glsl"
+#include "/lib/util/dither.glsl"
+#include "/lib/util/color.glsl"
+#include "/lib/util/encode.glsl"
+#include "/lib/util/spaceConversion.glsl"
+
+#if defined WORLD_OVERWORLD
+#include "/lib/atmos/clouds/core.glsl"
+#endif
+
+#if defined CLOUD_SHADOWS
+#include "/lib/atmos/clouds/shadow.glsl"
 #endif
 
 void main() {
-#if LUSTER_D4_PASS == 1 && !defined useSeparateEntityDraws
-    colortex3Clear = vec4(0.0);
-#endif
+    colortex3_clear = vec4(0.0);
 
     ivec2 texel = ivec2(gl_FragCoord.xy);
 
     // Sample textures
 
-    float depth = texelFetch(combinedDepthTex, texel, 0).x;
-    vec4 gbufferData0 = texelFetch(colortex1, texel, 0);
-#if defined normalMapping || defined specularMapping
-    vec4 gbufferData1 = texelFetch(colortex2, texel, 0);
+    float depth = texelFetch(combined_depth_tex, texel, 0).x;
+    vec4 gbuffer_data_0 = texelFetch(colortex1, texel, 0);
+#if defined NORMAL_MAPPING || defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED
+    vec4 gbuffer_data_1 = texelFetch(colortex2, texel, 0);
 #endif
-#if LUSTER_D4_PASS == 1 && !defined useSeparateEntityDraws
     vec4 overlays = texelFetch(colortex3, texel, 0);
-#endif
 
     // Check for LoD terrain
 
 #ifdef LOD_MOD_ACTIVE
-    float depthMc = texelFetch(depthtex1, texel, 0).x;
-    float depthLod = texelFetch(lodDepthTexShading, texel, 0).x;
-    bool isLod = isLodTerrain(depthMc, depthLod);
+    float depth_mc = texelFetch(depthtex1, texel, 0).x;
+    float depth_lod = texelFetch(lod_depth_tex_shading, texel, 0).x;
+    bool is_lod = is_lod_terrain(depth_mc, depth_lod);
 #else
-    const bool isLod = false;
-#define depthMc depth
+    const bool is_lod = false;
+#define depth_mc depth
 #endif
 
     // Space conversions
 
-    bool isHand;
-    fixHandDepth(depthMc, isHand);
+    bool is_hand;
+    fix_hand_depth(depth_mc, is_hand);
 
-    vec3 positionView = screenToViewSpace(
-        combinedProjectionMatrixInverse,
+    vec3 position_view = screen_to_view_space(
+        combined_projection_matrix_inverse,
         vec3(uv, depth),
         true
     );
-    vec3 positionScene = viewToSceneSpace(positionView);
-    vec3 positionWorld = positionScene + cameraPosition;
-    vec3 directionWorld
-        = normalize(positionScene - gbufferModelViewInverse[3].xyz);
+    vec3 position_scene = view_to_scene_space(position_view);
+    vec3 position_world = position_scene + cameraPosition;
+    vec3 direction_world
+        = normalize(position_scene - gbufferModelViewInverse[3].xyz);
 
-    // Shared stochastic offset used by cloud lighting. Animated IGN so
-
-#if LUSTER_D4_PASS == 2
-    float dither = interleavedGradientNoise(vec2(texel), frameCounter);
-#endif
-
-#if LUSTER_D4_PASS == 2 && defined WORLD_OVERWORLD
+#if defined WORLD_OVERWORLD
     // Atmosphere
 
-    vec3 atmosphere = atmosphereScattering(
-        directionWorld,
-        sunColor,
-        sunDir,
-        moonColor,
-        moonDir,
-        /* useKleinNishinaPhase */ depth == 1.0
+    vec3 atmosphere = atmosphere_scattering(
+        direction_world,
+        sun_color,
+        sun_dir,
+        moon_color,
+        moon_dir,
+        atmosphere_view_height(eyeAltitude)
     );
 
-    // Read clouds/aurora/crepuscular rays
+    // Read cloud scattering and crepuscular rays
 
-    float cloudsApparentDistance;
-    vec4 cloudsAndAurora
-        = readCloudsAndAurora(uv, cloudsApparentDistance);
+    float clouds_apparent_distance;
+    vec4 clouds_result
+        = read_clouds(uv, clouds_apparent_distance);
 
-    // Blocky clouds
-
-#ifdef blockyClouds
-    vec3 worldStartPos = gbufferModelViewInverse[3].xyz + cameraPosition;
-    vec3 worldEndPos = positionWorld;
-
-    vec4 blockyCloudLayer = raymarchBlockyClouds(
-        worldStartPos,
-        worldEndPos,
-        depth == 1.0,
-        blockyCloudsAltitudeL0,
-        dither
-    );
-
-#ifdef blockyCloudsLayer2
-    float visibility = pow4(blockyCloudLayer.a);
-    vec4 blockyCloudsL2 = raymarchBlockyClouds(
-        worldStartPos,
-        worldEndPos,
-        depth == 1.0,
-        blockyCloudsAltitudeL1,
-        dither
-    );
-    blockyCloudLayer.rgb += blockyCloudsL2.xyz * visibility;
-    blockyCloudLayer.a *= mix(1.0, blockyCloudsL2.a, visibility);
-#endif
-
-    float newAlpha = sqr(sqr(blockyCloudLayer.a));
-    blockyCloudLayer.rgb
-        += atmosphere * (1.0 - newAlpha) * (blockyCloudLayer.a - newAlpha);
-    blockyCloudLayer.a = newAlpha;
-#endif
 #endif
 
     if (depth == 1.0) { // Sky
-#if LUSTER_D4_PASS == 1
-        // Lighting pass: sky is drawn in the compose pass.
-        fragmentColor = vec3(0.0);
-#else
 #if defined WORLD_OVERWORLD
-        fragmentColor = drawSky(
-            directionWorld,
+        fragment_color = draw_sky(
+            direction_world,
             atmosphere,
-            cloudsAndAurora,
-            cloudsApparentDistance
+            clouds_result,
+            clouds_apparent_distance
         );
 #else
-        fragmentColor = drawSky(directionWorld);
-#endif
-
-        // Apply blocky clouds
-#if defined WORLD_OVERWORLD && defined blockyClouds
-        fragmentColor = fragmentColor * blockyCloudLayer.w + blockyCloudLayer.xyz;
+        fragment_color = draw_sky(direction_world);
 #endif
 
         // Apply common fog
-        vec4 fog = commonFog(far, true, directionWorld * far);
-        fragmentColor = mix(fog.rgb, fragmentColor.rgb, fog.a);
+        vec4 fog = common_fog(far, true);
+        fragment_color = mix(fog.rgb, fragment_color.rgb, fog.a);
 
         // Apply purkinje shift
-        fragmentColor = purkinjeShiftTransform(fragmentColor, vec2(0.0, 1.0));
-#endif
+        fragment_color = purkinje_shift(fragment_color, vec2(0.0, 1.0), sun_dir, eye_skylight);
+
+        emissive_radiance = vec3(0.0);
+        direct_light_buffer = vec3(0.0);
+        material_color = vec4(fragment_color, 0.0); // passthrough flag
     } else { // Terrain
-#if LUSTER_D4_PASS == 1
         // Sample ambient occlusion a while before using it (latency hiding)
 
-        vec2 halfResPos = gl_FragCoord.xy * (0.5 / taauViewportScale) - 0.5;
-
-        ivec2 i = ivec2(halfResPos);
-        vec2 f = fract(halfResPos);
-
-        // Sampled early for latency hiding - resolved further down once
-        // this fragment's own linear depth (linZ) is available.
-        vec4 aoData00, aoData10, aoData01, aoData11;
-        float aoDepth00, aoDepth10, aoDepth01, aoDepth11;
-        bilateralUpscaleSample(
-            colortex6,
-            colortex14,
-            i,
-            aoData00, aoData10, aoData01, aoData11,
-            aoDepth00, aoDepth10, aoDepth01, aoDepth11
+        ivec2 ao_size = textureSize(colortex6, 0);
+        ivec2 depth_size = textureSize(combined_depth_tex, 0);
+        vec2 half_res_pos = clamp(
+            gl_FragCoord.xy * (vec2(ao_size) / vec2(depth_size)) - 0.5,
+            vec2(0.0),
+            vec2(ao_size - 1)
         );
+
+        ivec2 i = ivec2(floor(half_res_pos));
+        vec2 f = fract(half_res_pos);
+
+        ivec2 p10 = min(i + ivec2(1, 0), ao_size - 1);
+        ivec2 p01 = min(i + ivec2(0, 1), ao_size - 1);
+        ivec2 p11 = min(i + ivec2(1, 1), ao_size - 1);
+
+        vec4 ambient_00 = texelFetch(colortex6, i, 0);
+        vec4 ambient_10 = texelFetch(colortex6, p10, 0);
+        vec4 ambient_01 = texelFetch(colortex6, p01, 0);
+        vec4 ambient_11 = texelFetch(colortex6, p11, 0);
+
+        // AO directional visibility shares the AO buffer's layout, so it is
+        // upscaled with the same bilateral weights below.
+        vec4 ao_00 = texelFetch(colortex17, i, 0);
+        vec4 ao_10 = texelFetch(colortex17, p10, 0);
+        vec4 ao_01 = texelFetch(colortex17, p01, 0);
+        vec4 ao_11 = texelFetch(colortex17, p11, 0);
+
+        float ambient_depth_00 = texelFetch(colortex14, i, 0).x;
+        float ambient_depth_10 = texelFetch(colortex14, p10, 0).x;
+        float ambient_depth_01 = texelFetch(colortex14, p01, 0).x;
+        float ambient_depth_11 = texelFetch(colortex14, p11, 0).x;
 
         // Unpack gbuffer data
 
         mat4x2 data = mat4x2(
-            unpackUnorm2x8(gbufferData0.x),
-            unpackUnorm2x8(gbufferData0.y),
-            unpackUnorm2x8(gbufferData0.z),
-            unpackUnorm2x8(gbufferData0.w)
+            unpack_unorm_2x8(gbuffer_data_0.x),
+            unpack_unorm_2x8(gbuffer_data_0.y),
+            unpack_unorm_2x8(gbuffer_data_0.z),
+            unpack_unorm_2x8(gbuffer_data_0.w)
         );
 
         vec3 albedo = vec3(data[0], data[1].x);
-        uint materialMask = uint(255.0 * data[1].y);
-        vec3 flatNormal = decodeUnitVector(data[2]);
-        vec2 lightLevels = data[3];
+        uint material_mask = uint(255.0 * data[1].y);
+        vec3 flat_normal = decode_unit_vector(data[2]);
+        vec2 light_levels = data[3];
 
-#if LUSTER_D4_PASS == 1 && !defined useSeparateEntityDraws
-        uint overlayId = uint(255.0 * overlays.a);
-        albedo = overlayId == 0u ? albedo + overlays.rgb
+        uint overlay_id = uint(255.0 * overlays.a);
+        albedo = overlay_id == 0u ? albedo + overlays.rgb
                                   : albedo; // enchantment glint
-        albedo = overlayId == 1u && !isHand
+        albedo = overlay_id == 1u && !is_hand
             ? 2.0 * albedo * overlays.rgb
             : albedo; // damage overlay
-#endif
 
         // Get material and normal
 
-        Material material = materialFrom(
+        Material material = material_from(
             albedo,
-            materialMask,
-            positionWorld,
-            flatNormal,
-            lightLevels
+            material_mask,
+            position_world,
+            flat_normal,
+            light_levels
         );
 
-        vec3 normal = flatNormal;
-        bool parallaxShadow = false;
+        vec3 normal = flat_normal;
+        bool parallax_shadow = false;
 
 #ifdef LOD_MOD_ACTIVE
-        if (!isLod) {
+        if (!is_lod) {
 #endif
 
-#ifdef normalMapping
-            normal = decodeUnitVector(gbufferData1.xy);
+#ifdef NORMAL_MAPPING
+            normal = decode_unit_vector(gbuffer_data_1.xy);
 #endif
 
-#ifdef specularMapping
-            vec4 specularMap = vec4(
-                unpackUnorm2x8(gbufferData1.z),
-                unpackUnorm2x8(gbufferData1.w)
+#if defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED
+            vec4 specular_map = vec4(
+                unpack_unorm_2x8(gbuffer_data_1.z),
+                unpack_unorm_2x8(gbuffer_data_1.w)
             );
-            decodeSpecularMap(specularMap, material, parallaxShadow);
-#elif defined normalMapping
-            parallaxShadow = gbufferData1.z >= 0.5;
+#ifdef SPECULAR_MAPPING
+            decode_specular_map(specular_map, material, parallax_shadow);
+#else
+            decode_emission_map(specular_map, material, parallax_shadow);
+#endif
+#elif defined NORMAL_MAPPING
+            parallax_shadow = gbuffer_data_1.z >= 0.5;
 #endif
 
 #ifdef LOD_MOD_ACTIVE
@@ -1389,352 +903,343 @@ void main() {
 
         // Rain puddles
 
-#if defined WORLD_OVERWORLD && defined rainPuddles
-        if (wetness > eps && biomeMayRain > eps) {
-            bool puddle = getRainPuddles(
-                positionWorld,
-                flatNormal,
-                lightLevels,
-                material.porosityAmount,
-                materialMask,
+#if defined WORLD_OVERWORLD && WETNESS_MODE != WETNESS_MODE_OFF
+        if (wetness > eps && biome_may_rain > eps) {
+            bool puddle = get_rain_puddles(
+                position_world,
+                flat_normal,
+                light_levels,
+                material.porosity,
+                material_mask,
                 normal,
                 material.albedo,
                 material.f0,
                 material.roughness,
-                material.ssrMultiplier
-            );
-        }
-#endif
-
-#if defined WORLD_OVERWORLD && defined porosity
-        if (wetness > eps && material.porosityAmount > eps) {
-            material.albedo = applyWetPorosityDarkening(
-                material.albedo,
-                material.porosityAmount,
-                wetness * max0(biomeMayRain)
+                material.ssr_multiplier
             );
         }
 #endif
 
         // Upscale ambient occlusion
 
-        float linZ = screenToViewSpaceDepth(
-            combinedProjectionMatrixInverse,
+        float lin_z = screen_to_view_space_depth(
+            combined_projection_matrix_inverse,
             depth
         );
 
-        vec4 ambientUpscaled = bilateralUpscaleResolve(
-            aoData00, aoData10, aoData01, aoData11,
-            aoDepth00, aoDepth10, aoDepth01, aoDepth11,
-            f,
-            combinedProjectionMatrixInverse,
-            linZ,
-            10.0
+#define depth_weight(reversed_depth) \
+    exp2( \
+        -10.0 \
+        * abs( \
+            screen_to_view_space_depth( \
+                combined_projection_matrix_inverse, \
+                1.0 - reversed_depth \
+            ) \
+            - lin_z \
+        ) \
+    )
+        float w00 = depth_weight(ambient_depth_00) * (1.0 - f.x) * (1.0 - f.y);
+        float w10 = depth_weight(ambient_depth_10) * (f.x - f.x * f.y);
+        float w01 = depth_weight(ambient_depth_01) * (f.y - f.x * f.y);
+        float w11 = depth_weight(ambient_depth_11) * (f.x * f.y);
+#undef depth_weight
+
+        // Four-tap depth-aware AO upsampling. The directional visibility
+        // payload uses the same weights so it stays registered to the scalar
+        // AO and bent normal.
+        vec4 ambient_upscaled;
+        vec4 ao_upscaled;
+        float weight_sum = w00 + w10 + w01 + w11;
+
+        if (weight_sum > eps) {
+            float inv_weight_sum = rcp(weight_sum);
+            ambient_upscaled = (ambient_00 * w00 + ambient_10 * w10
+                + ambient_01 * w01 + ambient_11 * w11) * inv_weight_sum;
+            ao_upscaled = (ao_00 * w00 + ao_10 * w10
+                + ao_01 * w01 + ao_11 * w11) * inv_weight_sum;
+        } else {
+            // If all four depth weights underflow at a hard surface boundary,
+            // select the closest-depth AO sample instead of blindly taking
+            // the upper-left tap (which may belong to a different surface).
+            float dz00 = abs(screen_to_view_space_depth(
+                combined_projection_matrix_inverse,
+                1.0 - ambient_depth_00
+            ) - lin_z);
+            float dz10 = abs(screen_to_view_space_depth(
+                combined_projection_matrix_inverse,
+                1.0 - ambient_depth_10
+            ) - lin_z);
+            float dz01 = abs(screen_to_view_space_depth(
+                combined_projection_matrix_inverse,
+                1.0 - ambient_depth_01
+            ) - lin_z);
+            float dz11 = abs(screen_to_view_space_depth(
+                combined_projection_matrix_inverse,
+                1.0 - ambient_depth_11
+            ) - lin_z);
+
+            ambient_upscaled = ambient_00;
+            ao_upscaled = ao_00;
+            float best_dz = dz00;
+            if (dz10 < best_dz) {
+                best_dz = dz10;
+                ambient_upscaled = ambient_10;
+                ao_upscaled = ao_10;
+            }
+            if (dz01 < best_dz) {
+                best_dz = dz01;
+                ambient_upscaled = ambient_01;
+                ao_upscaled = ao_01;
+            }
+            if (dz11 < best_dz) {
+                ambient_upscaled = ambient_11;
+                ao_upscaled = ao_11;
+            }
+        }
+        vec3 directional_visibility = clamp01(ao_upscaled.xyz);
+
+        float ao = ambient_upscaled.x;
+        float ambient_sss = ambient_upscaled.y;
+
+        // Bent normals are stored as view-space XY with positive Z.
+        // Reconstruct Z before returning to world.
+        vec3 bent_normal;
+        bent_normal.xy = ambient_upscaled.zw * 2.0 - 1.0;
+        bent_normal.z = sqrt(
+            clamp01(1.0 - dot(bent_normal.xy, bent_normal.xy))
         );
-
-        float ao = ambientUpscaled.x;
-        float ambientSss = ambientUpscaled.y;
-
-        vec3 bentNormal;
-        bentNormal.xy = ambientUpscaled.zw * 2.0 - 1.0;
-        bentNormal.z
-            = sqrt(clamp01(1.0 - dot(bentNormal.xy, bentNormal.xy)));
-        bentNormal = mat3(gbufferModelViewInverse) * bentNormal;
+        bent_normal = mat3(gbufferModelViewInverse) * bent_normal;
 
         // Sense check bent normal
-        if (dot(bentNormal, normal) < eps) {
-            bentNormal = normal;
+        if (dot(bent_normal, normal) < eps) {
+            bent_normal = normal;
         }
 
         // No AO/bent normal on hand
-        if (isHand) {
+        if (is_hand) {
             ao = 1.0;
-            bentNormal = normal;
+            bent_normal = normal;
+            directional_visibility = vec3(1.0);
         }
 
         // Calculate lighting dot products
 
-        float NoL = dot(normal, lightDir);
-        float NoV = clamp01(dot(normal, -directionWorld));
-        float LoV = dot(lightDir, -directionWorld);
-        float halfwayNorm = inversesqrt(2.0 * LoV + 2.0);
-        float NoH = (NoL + NoV) * halfwayNorm;
-        float LoH = LoV * halfwayNorm + halfwayNorm;
+        float NoL = dot(normal, light_dir);
+        float NoV = clamp01(dot(normal, -direction_world));
+        float LoV = dot(light_dir, -direction_world);
+        float halfway_norm = inversesqrt(2.0 * LoV + 2.0);
+        float NoH = (NoL + NoV) * halfway_norm;
+        float LoH = LoV * halfway_norm + halfway_norm;
 
         // Cloud shadows
 
-#if defined WORLD_OVERWORLD && defined cloudShadows
-        float cloudShadowMask = getCloudShadows(colortex8, positionScene);
+#if defined WORLD_OVERWORLD && defined CLOUD_SHADOWS
+        float cloud_shadows = get_cloud_shadows(colortex8, position_scene);
 #else
-        const float cloudShadowMask = 1.0;
+        const float cloud_shadows = 1.0;
 #endif
 
         // Shadows
 
 #if defined WORLD_OVERWORLD || defined WORLD_END
         vec3 shadows = vec3(0.0);
-        float shadowDistanceFade = 1.0;
-        float sssDepth = 0.0;
+        float shadow_distance_fade = 1.0;
+        float sss_depth = 0.0;
 
-        if (NoL > 1e-3 || material.sssAmount > 1e-3) {
+        if (NoL > 1e-3 || material.sss_amount > 1e-3) {
             // Calculate near shadows
-            vec3 shadowNear = vec3(0.0);
-            float shadowDistant = 0.0;
-            float sssDepthNear = 0.0;
-            float sssDepthDistant = 0.0;
+            vec3 shadow_near = vec3(0.0);
+            float shadow_distant = 0.0;
+            float sss_depth_near = 0.0;
+            float sss_depth_distant = 0.0;
 
-#ifdef shadow
-            shadowNear = getFilteredShadows(
-                positionScene,
-                flatNormal,
-                lightLevels.y,
-                cloudShadowMask,
-                material.sssAmount,
-                shadowDistanceFade,
-                sssDepthNear
+#ifdef SHADOW
+            shadow_near = get_filtered_shadows(
+                position_scene,
+                flat_normal,
+                light_levels.y,
+                cloud_shadows,
+                material.sss_amount,
+                shadow_distance_fade,
+                sss_depth_near
             );
 #endif
 
             // Calculate distant shadows
-            if (shadowDistanceFade >= eps) {
-#ifdef shadowSsrt
-                shadowDistant = getScreenSpaceShadows(
+            if (shadow_distance_fade >= eps) {
+#ifdef SHADOW_SSRT
+                shadow_distant = get_screen_space_shadows(
                     uv,
-                    positionView,
+                    position_view,
                     depth,
 #ifdef LOD_MOD_ACTIVE
-                    depthLod,
+                    depth_lod,
 #endif
-                    lightLevels.y,
-                    material.sssAmount > eps,
-                    sssDepthDistant
+                    light_levels.y,
+                    material.sss_amount > eps,
+                    sss_depth_distant
                 );
 #else
-                shadowDistant = getLightmapShadows(lightLevels.y);
+                shadow_distant = get_lightmap_shadows(light_levels.y);
 #endif
             }
 
             shadows = mix(
-                shadowNear,
-                vec3(shadowDistant),
-                clamp01(shadowDistanceFade)
+                shadow_near,
+                vec3(shadow_distant),
+                clamp01(shadow_distance_fade)
             );
 
-            sssDepth = mix(
-                sssDepthNear,
-                sssDepthDistant,
-                clamp01(shadowDistanceFade)
+            sss_depth = mix(
+                sss_depth_near,
+                sss_depth_distant,
+                clamp01(shadow_distance_fade)
             );
 
-#if defined pom && defined pomShadow \
-    && (defined specularMapping || defined normalMapping)
-            shadows *= float(!parallaxShadow);
+            // Apply parallax shadow
+#if defined POM && defined POM_SHADOW \
+    && (defined SPECULAR_MAPPING || defined NORMAL_MAPPING)
+            shadows *= float(!parallax_shadow);
 #endif
 
         }
 #else
         const vec3 shadows = vec3(1.0);
-        const float shadowDistanceFade = 1.0;
-        const float sssDepth = 0.0;
+        const float shadow_distance_fade = 1.0;
+        const float sss_depth = 0.0;
 #endif
 
-        vec3 skyIrradiance = ambientColor;
+        // Diffuse lighting
 
-        fragmentColor = getDiffuseLight(
+        vec3 pre_albedo_lighting = get_diffuse_lighting(
             material,
-            positionScene,
+            position_scene,
             normal,
-            flatNormal,
+            flat_normal,
+            bent_normal,
             shadows,
-            lightLevels,
+            light_levels,
             ao,
-            ambientSss,
-            sssDepth,
-#ifdef cloudShadows
-            cloudShadowMask,
+            ambient_sss,
+            sss_depth,
+#ifdef CLOUD_SHADOWS
+            cloud_shadows,
 #endif
-#ifdef shadowSsrt
+#ifdef SHADOW_SSRT
             0.0,
 #else
-            shadowDistanceFade,
+            shadow_distance_fade,
 #endif
             NoL,
             NoV,
             NoH,
             LoV,
-            skyIrradiance
+            directional_visibility
         );
 
-#ifdef ssptEnabled
-        {
-
-            // d5SsptAccumulate and a-trous filtered by d6SsptFilter.
-
-            vec3 ssptLight = max0(texture(colortex17, uv).rgb);
-
-            // diffuse modulation by albedo and metal diffuse amount. SSPT
-
-            ssptLight *= material.albedo;
-            ssptLight *= mix(1.0, metalDiffuseAmount, float(material.isMetal));
-
-            // clouds physically, and traced sky arrives pre-darkened by the
-
-            fragmentColor += ssptLight;
-        }
-#endif
+        fragment_color = max0(pre_albedo_lighting) * material.albedo * rcp_pi
+            * mix(1.0, metal_diffuse_amount, float(material.is_metal));
 
         // Specular highlight
 
 #if defined WORLD_OVERWORLD || defined WORLD_END
-        fragmentColor
-            += getSpecularHighlight(material, NoL, NoV, NoH, LoV, LoH)
-            * lightColor * shadows * cloudShadowMask * ao;
-#endif
-#else
-
-        fragmentColor = texelFetch(colortex0, texel, 0).rgb;
-
-        mat4x2 compData = mat4x2(
-            unpackUnorm2x8(gbufferData0.x),
-            unpackUnorm2x8(gbufferData0.y),
-            unpackUnorm2x8(gbufferData0.z),
-            unpackUnorm2x8(gbufferData0.w)
-        );
-
-        vec3 compAlbedo = vec3(compData[0], compData[1].x);
-        uint materialMask = uint(255.0 * compData[1].y);
-        vec3 flatNormal = decodeUnitVector(compData[2]);
-        vec2 lightLevels = compData[3];
-
-        Material material = materialFrom(
-            compAlbedo,
-            materialMask,
-            positionWorld,
-            flatNormal,
-            lightLevels
-        );
-
-        vec3 normal = flatNormal;
-
-#ifdef LOD_MOD_ACTIVE
-        if (!isLod) {
-#endif
-
-#ifdef normalMapping
-            normal = decodeUnitVector(gbufferData1.xy);
-#endif
-
-#ifdef specularMapping
-            vec4 compSpecularMap = vec4(
-                unpackUnorm2x8(gbufferData1.z),
-                unpackUnorm2x8(gbufferData1.w)
-            );
-            bool compParallax = false;
-            decodeSpecularMap(compSpecularMap, material, compParallax);
-#endif
-
-#ifdef LOD_MOD_ACTIVE
-        }
+        fragment_color
+            += get_specular_highlight(material, NoL, NoV, LoV, LoH)
+            * light_color * shadows * cloud_shadows;
 #endif
 
         // Specular reflections
 
-#if defined environmentReflections || defined skyReflections
-        if (material.ssrMultiplier > eps) {
-            mat3 tbn = getTbnMatrix(normal);
+#if defined ENVIRONMENT_REFLECTIONS || defined SKY_REFLECTIONS
+        if (material.ssr_multiplier > eps) {
+            mat3 tbn = get_tbn_matrix(normal);
 
-            fragmentColor += getSpecularReflections(
+            fragment_color += get_specular_reflections(
                 material,
                 tbn,
                 vec3(uv, depth),
-                positionView,
-                positionWorld,
+                position_view,
+                position_world,
                 normal,
-                flatNormal,
-                directionWorld,
-                directionWorld * tbn,
-                lightLevels.y,
+                flat_normal,
+                direction_world,
+                direction_world * tbn,
+                light_levels.y,
                 false
             );
         }
 #endif
-        // Edge highlight
-
-#ifdef edgeHighlight
-        fragmentColor *= 1.0
-            + 0.5
-                * getEdgeHighlight(
-                    positionScene,
-                    flatNormal,
-                    depth,
-                    materialMask
-                );
-#endif
 
         // Apply fog
 
-        float viewDistance = length(positionView);
+        float view_distance = length(position_view);
 
-#ifdef borderFog
+#ifdef BORDER_FOG
 #if defined WORLD_OVERWORLD
-        vec3 horizonDir = normalize(
-            vec3(directionWorld.xz, min(directionWorld.y, -0.1)).xzy
+        vec3 horizon_dir = normalize(
+            vec3(direction_world.xz, min(direction_world.y, -0.1)).xzy
         );
-        vec3 horizonColor = texture(colortex4, projectSky(horizonDir)).rgb;
+        vec3 horizon_color = texture(colortex4, project_sky(horizon_dir)).rgb;
 
-        float horizonFactor
-            = linearStep(0.1, 1.0, exp(-75.0 * sqr(sunDir.y + 0.0496)));
-        horizonFactor = clamp01(horizonFactor + step(0.01, rainStrength));
-        horizonFactor = max(
-            horizonFactor,
-            dampen(linearStep(0.15, 0.05, directionWorld.y))
+        float horizon_factor
+            = linear_step(0.1, 1.0, exp(-75.0 * sqr(sun_dir.y + 0.0496)));
+        horizon_factor = clamp01(horizon_factor + step(0.01, rainStrength));
+        horizon_factor = max(
+            horizon_factor,
+            dampen(linear_step(0.15, 0.05, direction_world.y))
         );
 
-        vec3 borderFogColor
-            = mix(atmosphere, horizonColor, sqr(horizonFactor))
-            * (1.0 - biomeCave);
+        vec3 border_fog_color
+            = mix(atmosphere, horizon_color, sqr(horizon_factor))
+            * (1.0 - biome_cave);
 #else
-        vec3 borderFogColor
-            = texture(colortex4, projectSky(directionWorld)).rgb;
+        vec3 border_fog_color
+            = texture(colortex4, project_sky(direction_world)).rgb;
 #endif
 
-        float borderFogFactor = borderFogFactor(positionScene, directionWorld);
-        fragmentColor = mix(borderFogColor, fragmentColor, borderFogFactor);
+        float border_fog = border_fog(position_scene, direction_world);
+        fragment_color = mix(border_fog_color, fragment_color, border_fog);
 #endif
 
-        vec4 fog = commonFog(viewDistance, false, positionScene);
-        fragmentColor = fragmentColor * fog.a + fog.rgb;
+        vec4 fog = common_fog(view_distance, false);
+        fragment_color = fragment_color * fog.a + fog.rgb;
 
 #if defined WORLD_OVERWORLD
         // Apply clouds in front of terrain
 
-#ifdef blockyClouds
-        fragmentColor = fragmentColor * blockyCloudLayer.w + blockyCloudLayer.xyz;
-#else
-        if (sqr(cloudsApparentDistance) < lengthSquared(positionView)) {
-            fragmentColor
-                = fragmentColor * cloudsAndAurora.w + cloudsAndAurora.xyz;
+        if (sqr(clouds_apparent_distance) < length_squared(position_view)) {
+            fragment_color
+                = fragment_color * clouds_result.w + clouds_result.xyz;
         }
-#endif
 
         // Apply rainbows in front of terrain
 
-#ifdef rainbows
-        fragmentColor = drawRainbows(
-            fragmentColor,
-            directionWorld,
-            min(viewDistance,
-                mix(cloudsApparentDistance,
+#ifdef RAINBOWS
+        fragment_color = draw_rainbows(
+            fragment_color,
+            direction_world,
+            min(view_distance,
+                mix(clouds_apparent_distance,
                     1e6,
-                    linearStep(1.0, 0.95, cloudsAndAurora.w)))
+                    linear_step(1.0, 0.95, clouds_result.w)))
         );
 #endif
 #endif
 
+        // Direct light buffer for the SSPT combine (pre-albedo)
+        direct_light_buffer = pre_albedo_lighting;
+
+        // Emissive radiance; added outside the albedo multiply so emissive
+        // surfaces keep full brightness (colortex19 feeds SSPT)
+        emissive_radiance = material.emission * emission_scale;
+        fragment_color += emissive_radiance;
+
         // Apply purkinje shift
 
-        fragmentColor = purkinjeShiftTransform(fragmentColor, lightLevels);
-// end LUSTER_D4_PASS terrain split
-#endif
+        fragment_color = purkinje_shift(fragment_color, light_levels, sun_dir, eye_skylight);
+
+        // Material color + lit flag; the SSPT composite multiplies the
+        // lighting assembly by the albedo itself
+        material_color = vec4(material.albedo, 1.0);
     }
 }

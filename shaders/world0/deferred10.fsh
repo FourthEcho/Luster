@@ -1,24 +1,20 @@
+#version 400 compatibility
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  world0/deferred10:
+  SSPT atrous filter and scene composite
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
-#version 400 compatibility
 #define WORLD_OVERWORLD
-#define PROGRAM_DEFERRED10
-#define SVGF_SIZE 2
+#define PROGRAM_SSPT_COMPOSITE
 #define fsh
-#include "/program/deferred/sspt/filter.fsh"
+/* RENDERTARGETS: 0 */
+
+#define svgf_size 8
+
+#include "/program/deferred/filter.fsh"

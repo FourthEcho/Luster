@@ -1,57 +1,56 @@
-/*
-====================================================================================================
-
-    Copyright (C) 2026 FourthEcho
-
-    All Rights Reserved unless otherwise explicitly stated.
-
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
-*/
-
 #if !defined INCLUDE_BRDF_HAMMON
 #define INCLUDE_BRDF_HAMMON
 
+#include "/lib/util/math.glsl"
 #include "/lib/brdf/fresnel.glsl"
 
-float diffuseHammon(vec3 normal, vec3 viewDir, vec3 lightDir, float roughness) {
-    float nDotL = max0(dot(normal, lightDir));
+float diffuse_hammon(
+    float roughness,
+    float f0,
+    float NoL,
+    float NoV,
+    float NoH,
+    float LoV
+) {
+    if (NoL <= 0.0) {
+        return 0.0;
+    }
 
-    if (nDotL <= 0.0) return 0.0;
+    float facing = 0.5 * LoV + 0.5;
 
-    float nDotV = max0(dot(normal, viewDir));
-    float lDotV = max0(dot(lightDir, viewDir));
+    float fresnel_nl = fresnel_dielectric(max(NoL, 1e-2), f0).x;
+    float fresnel_nv = fresnel_dielectric(max(NoV, 1e-2), f0).x;
+    float energy_conservation_factor
+        = 1.0 - (4.0 * sqrt(f0) + 5.0 * f0 * f0) * (1.0 / 9.0);
 
-    vec3 halfway = normalize(viewDir + lightDir);
-    float nDotH = max0(dot(normal, halfway));
+    float single_rough = max0(facing) * (0.9 - 0.4 * facing)
+        * (0.5 + NoH) * rcp(max(NoH, 0.02));
+    float single_smooth = (1.0 - fresnel_nl) * (1.0 - fresnel_nv)
+        / max(energy_conservation_factor, eps);
 
-    float facing = lDotV * 0.5 + 0.5;
-
-    float singleRough = facing * (0.9 - 0.4 * facing)
-                       * ((0.5 + nDotH) * rcp(max(nDotH, 0.02)));
-    float singleSmooth = 1.05 * fresnelSchlickInverse(0.0, nDotL)
-                        * fresnelSchlickInverse(0.0, max0(nDotV));
-
-    float single = clamp01(mix(singleSmooth, singleRough, roughness) * rcpPi);
+    float single = min(
+        mix(single_smooth, single_rough, roughness) * rcp_pi,
+        1.0
+    );
     float multi = 0.1159 * roughness;
 
-    return clamp01((multi + single) * nDotL);
+    return single + multi;
 }
 
-// Clamped Hammon diffuse BRDF, normalized by the cosine lobe the ray was
-// drawn from. Used as the multibounce path weight.
-float brdfWeight(vec3 normal, vec3 incoming, vec3 outgoing) {
+// BRDF path weight for cosine-distributed rays.
+float hammon_path_weight(
+    float roughness,
+    float f0,
+    float NoL,
+    float NoV,
+    float NoH,
+    float LoV
+) {
     return clamp(
-        diffuseHammon(normal, incoming, outgoing, 1.0)
-            / clamp01(dot(outgoing, normal) * rcpPi),
-        0.0, halfPi
+        diffuse_hammon(roughness, f0, NoL, NoV, NoH, LoV)
+            * rcp(max(NoL * rcp_pi, eps)),
+        0.0,
+        tau
     );
 }
 

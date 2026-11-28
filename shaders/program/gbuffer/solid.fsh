@@ -1,96 +1,123 @@
 /*
-====================================================================================================
+--------------------------------------------------------------------------------
 
-    Copyright (C) 2026 FourthEcho
+  Luster Shader by FourthEcho
 
-    All Rights Reserved unless otherwise explicitly stated.
+  program/gbuffer/solid:
+  Handle terrain, entities, the hand, beacon beams and spider eyes
 
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
+--------------------------------------------------------------------------------
 */
 
 #include "/lib/global.glsl"
 
-#ifdef pomSlopeNormals
-// Iris requires boolean shader options to be checked with #ifdef/#ifndef.
-#define POM_SLOPE_NORMALS_OPTION_ENABLED
-#endif
-// Legacy singular guard name (pre-rename). Treat it as the plural toggle.
-#ifdef POM_SLOPE_NORMAL
-#define POM_SLOPE_NORMALS_OPTION_ENABLED
-#ifndef pomSlopeNormals
-#define pomSlopeNormals
-#endif
-#endif
-#ifdef pomDepthWrite
-// Iris requires boolean shader options to be checked with #ifdef/#ifndef.
-#define POM_DEPTH_WRITE_OPTION_ENABLED
+#ifdef DIRECTIONAL_LIGHTMAPS
+#define INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
+
+vec2 get_directional_lightmaps(
+    vec2 light_levels,
+    vec3 normal,
+    vec2 blocklight_gradient,
+    vec2 skylight_gradient,
+    mat2x3 position_gradient
+) {
+    vec2 lightmap_mul = vec2(1.0);
+
+    // Blocklight
+    vec3 blocklight_dir = position_gradient * blocklight_gradient;
+    float blocklight_dir_len_sq = length_squared(blocklight_dir);
+
+    if (length_squared(blocklight_gradient) > 1e-12
+        && blocklight_dir_len_sq > 1e-12) {
+        blocklight_dir *= inversesqrt(blocklight_dir_len_sq);
+
+        float directional_blocklight = clamp01(
+            dot(blocklight_dir, normal) + 0.8
+        ) * DIRECTIONAL_LIGHTMAPS_INTENSITY
+          + (1.0 - DIRECTIONAL_LIGHTMAPS_INTENSITY);
+
+        lightmap_mul.x = directional_blocklight
+            * inversesqrt(sqrt(max(light_levels.x, 0.0)) + eps);
+    }
+
+    // Skylight
+    vec3 skylight_dir = position_gradient * skylight_gradient;
+    float skylight_dir_len_sq = length_squared(skylight_dir);
+
+    if (length_squared(skylight_gradient) > 1e-12
+        && skylight_dir_len_sq > 1e-12) {
+        skylight_dir *= inversesqrt(skylight_dir_len_sq);
+
+        float directional_skylight = clamp01(
+            dot(skylight_dir, normal) + 0.8
+        ) * DIRECTIONAL_LIGHTMAPS_INTENSITY
+          + (1.0 - DIRECTIONAL_LIGHTMAPS_INTENSITY);
+
+        lightmap_mul.y = directional_skylight
+            * inversesqrt(sqrt(max(light_levels.y, 0.0)) + eps);
+    }
+
+    return lightmap_mul;
+}
 #endif
 
 layout(
     location = 0
-) out vec4 gbufferData0; // albedo, block ID, flat normal, light levels
+) out vec4 gbuffer_data_0; // albedo, block ID, flat normal, light levels
 layout(
     location = 1
-) out vec4 gbufferData1; // detailed normal, specular map (optional)
-#ifdef ssptEnabled
-layout(
-    location = 2
-) out vec4 emissionRadiance; // emission radiance bake for the SSPT tracer
-#endif
+) out vec4 gbuffer_data_1; // detailed normal, specular map (optional)
 
 /* RENDERTARGETS: 1 */
 
-#ifdef normalMapping
+#ifdef NORMAL_MAPPING
 /* RENDERTARGETS: 1,2 */
 #endif
 
-#ifdef specularMapping
+#if defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED \
+    || (defined POM && defined POM_SHADOW)
 /* RENDERTARGETS: 1,2 */
 #endif
 
-#ifdef ssptEnabled
-/* RENDERTARGETS: 1,2,22 */
+// Standalone boolean check so Iris discovers this option in the settings UI.
+#ifdef POM_DEPTH_WRITE
+#define POM_DEPTH_WRITE_OPTION_ENABLED
+#endif
+
+// POM only moves the traced surface farther from the camera; depth_greater
+// accurately describes the conservative depth range for this fragment shader.
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
+layout (depth_greater) out float gl_FragDepth;
 #endif
 
 in vec2 uv;
-in vec3 scenePos;
+in vec3 scene_pos;
 in vec4 tint;
 
-flat in uint materialMask;
+flat in uint material_mask;
 flat in mat3 tbn;
 
-#if defined pom
-in vec2 atlasTileCoord;
-in vec3 tangentPos;
-flat in vec2 atlasTileOffset;
-flat in vec2 atlasTileScale;
+#if defined POM
+in vec2 atlas_tile_coord;
+in vec3 tangent_pos;
+flat in vec2 atlas_tile_offset;
+flat in vec2 atlas_tile_scale;
 #endif
 
 #ifdef COLORWHEEL
-vec2 lightLevels;
-float mcAo;
+vec2 light_levels;
+float vanilla_ao;
 #else
-in vec2 lightLevels;
+in vec2 light_levels;
 #if defined PROGRAM_GBUFFERS_TERRAIN
-in float mcAo;
+in float vanilla_ao;
 #endif
 #endif
 
 #if defined PROGRAM_GBUFFERS_ENTITIES || defined PROGRAM_GBUFFERS_HAND
-in vec2 uvLocal;
+in vec2 uv_local;
 #endif
 
-#if defined PROGRAM_GBUFFERS_VOXELS
-in vec3 blockNormal;
-#endif
 
 // ------------
 //   Uniforms
@@ -100,11 +127,11 @@ uniform sampler2D noisetex;
 
 uniform sampler2D gtexture;
 
-#if defined normalMapping || defined pom
+#if defined NORMAL_MAPPING || defined POM
 uniform sampler2D normals;
 #endif
 
-#if defined specularMapping
+#if defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED
 uniform sampler2D specular;
 #endif
 
@@ -121,11 +148,11 @@ uniform float far;
 uniform int frameCounter;
 uniform float frameTimeCounter;
 
-uniform vec2 viewRes;
-uniform vec2 viewPixelSize;
-uniform vec2 taaOffset;
+uniform vec2 view_res;
+uniform vec2 view_pixel_size;
+uniform vec2 taa_offset;
 
-uniform vec3 lightDir;
+uniform vec3 light_dir;
 
 uniform float alphaTestRef = 0.1;
 
@@ -138,213 +165,293 @@ uniform vec4 entityColor;
 #define NO_NORMAL
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined pom
-#include "/lib/surface/parallax.glsl"
-#endif
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM
+#if !defined INCLUDE_MISC_PARALLAX
+#define INCLUDE_MISC_PARALLAX
 
-#ifdef directionalLightmaps
-#define LUSTER_INCLUDE_DIRECTIONAL_LIGHTMAPS
-
-#if defined(LUSTER_INCLUDE_DIRECTIONAL_LIGHTMAPS)
-// Directional lightmap modulation.
-#if !defined INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-#define INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
-
-// Based on Ninjamike's implementation in shaderLABS #snippets
-
-vec2 getDirectionalLightmaps(vec3 positionScene, vec3 normal) {
-    vec2 lightmapMul = vec2(1.0);
-
-    vec2 lightmapGradient;
-    vec3 lightmapDir;
-    mat2x3 posGradient = mat2x3(dFdx(positionScene), dFdy(positionScene));
-
-    // Blocklight
-
-    lightmapGradient = vec2(dFdx(lightLevels.x), dFdy(lightLevels.x));
-    lightmapDir = posGradient * lightmapGradient;
-
-    if (lengthSquared(lightmapGradient) > 1e-12) {
-        lightmapMul.x = (clamp01(dot(normalize(lightmapDir), normal) + 0.8)
-                              * directionalLightmapsIntensity
-                          + (1.0 - directionalLightmapsIntensity))
-            // Clamp the renormalization: near-zero lightmaps would
-            // otherwise boost noise up to ~1000x (fireflies in caves)
-            * inversesqrt(sqrt(max(lightLevels.x, 0.0625)) + eps);
-
-        // Fade the effect out where the lightmap is nearly zero: the
-        // gradient is quantized/noisy there and would speckle dark areas.
-        lightmapMul.x = mix(
-            1.0,
-            lightmapMul.x,
-            sqr(linearStep(0.03, 0.30, lightLevels.x))
-        );
-    }
-
-    // Skylight
-
-    lightmapGradient = vec2(dFdx(lightLevels.y), dFdy(lightLevels.y));
-    lightmapDir = posGradient * lightmapGradient;
-
-    if (lengthSquared(lightmapGradient) > 1e-12) {
-        lightmapMul.y = (clamp01(dot(normalize(lightmapDir), normal) + 0.8)
-                              * directionalLightmapsIntensity
-                          + (1.0 - directionalLightmapsIntensity))
-            // Clamp the renormalization: near-zero lightmaps would
-            // otherwise boost noise up to ~1000x (fireflies in caves)
-            * inversesqrt(sqrt(max(lightLevels.y, 0.0625)) + eps);
-
-        // Fade the effect out where the lightmap is nearly zero: the
-        // gradient is quantized/noisy there and would speckle dark areas.
-        lightmapMul.y = mix(
-            1.0,
-            lightmapMul.y,
-            sqr(linearStep(0.03, 0.30, lightLevels.y))
-        );
-    }
-
-    return lightmapMul;
+vec2 get_uv_from_local_coord(vec2 local_coord) {
+    return atlas_tile_offset + atlas_tile_scale * fract(local_coord);
 }
 
-#endif // INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
+vec2 get_local_coord_from_uv(vec2 uv) {
+    return (uv - atlas_tile_offset) * rcp(atlas_tile_scale);
+}
+
+float get_height_value(vec2 local_coord, mat2 uv_gradient) {
+    vec2 uv = get_uv_from_local_coord(local_coord);
+    return textureGrad(normals, uv, uv_gradient[0], uv_gradient[1]).w;
+}
+
+float get_depth_value(vec2 local_coord, mat2 uv_gradient) {
+    return 1.0 - get_height_value(local_coord, uv_gradient);
+}
+
+vec2 get_parallax_uv(
+    vec3 tangent_dir,
+    mat2 uv_gradient,
+    float view_distance,
+    float dither,
+    out vec3 previous_ray_pos,
+    out float pom_depth,
+    out float step_depth
+) {
+    const float depth_step = rcp(float(POM_SAMPLES));
+
+    // Perform one POM step at the original position, fixes POM tiling
+    // Thanks to Null for teaching me this
+    float depth_value = get_depth_value(atlas_tile_coord, uv_gradient);
+    if (depth_value < rcp(255.0)) {
+        previous_ray_pos = vec3(atlas_tile_coord, 0.0);
+        pom_depth = 0.0;
+        step_depth = 0.0;
+        return uv;
+    }
+
+    float parallax_fade
+        = linear_step(0.75 * POM_DISTANCE, POM_DISTANCE, view_distance);
+
+    vec3 ray_step = vec3(
+                        tangent_dir.xy * rcp(-tangent_dir.z) * POM_DEPTH
+                            * (1.0 - parallax_fade),
+                        1.0
+                    )
+        * depth_step;
+    vec3 pos = vec3(atlas_tile_coord + ray_step.xy * dither, 0.0);
+
+    while (depth_value - pos.z >= rcp(255.0)) {
+        previous_ray_pos = vec3(pos);
+        depth_value = get_depth_value(pos.xy, uv_gradient);
+        pos += ray_step;
+    }
+
+    pom_depth = depth_value;
+
+    // Depth of the step edge crossed by the last trace sample, if any
+    step_depth = max0(pos.z - depth_value);
+
+    return get_uv_from_local_coord(pos.xy);
+}
+
+// Calculates an axis-aligned normal from the height field, fixes the shading
+// of steep slopes created by POM. Recommended for lower resolution resource
+// packs
+vec3 get_slope_normal(
+    vec3 tangent_dir,
+    vec2 local_coord,
+    mat2 uv_gradient,
+    float height
+) {
+    vec2 texel_size = rcp(atlas_tile_scale * vec2(textureSize(normals, 0)));
+
+    // Snap to the texel grid and step towards the viewer to find slopes too
+    // steep to be represented by the normal map
+    vec2 coord_snapped = floor(local_coord / texel_size) * texel_size;
+    vec2 coord_offset = local_coord - coord_snapped - 0.5 * texel_size;
+    vec2 step_sign = sign(tangent_dir.xy);
+
+    vec2 coord_x = coord_snapped + vec2(texel_size.x * step_sign.x, 0.0);
+    float height_x = get_height_value(coord_x, uv_gradient);
+    bool has_x = height > height_x && sign(coord_offset.x) == step_sign.x;
+
+    vec2 coord_y = coord_snapped + vec2(0.0, texel_size.y * step_sign.y);
+    float height_y = get_height_value(coord_y, uv_gradient);
+    bool has_y = height > height_y && sign(coord_offset.y) == step_sign.y;
+
+    if (abs(coord_offset.x) < abs(coord_offset.y)) {
+        if (has_y) return vec3(0.0, step_sign.y, 0.0);
+        if (has_x) return vec3(step_sign.x, 0.0, 0.0);
+    } else {
+        if (has_x) return vec3(step_sign.x, 0.0, 0.0);
+        if (has_y) return vec3(0.0, step_sign.y, 0.0);
+    }
+
+    float s = step(abs(tangent_dir.y), abs(tangent_dir.x));
+    return vec3(vec2(1.0 - s, s) * step_sign, 0.0);
+}
+
+bool get_parallax_shadow(
+    vec3 pos,
+    mat2 uv_gradient,
+    float view_distance,
+    float dither
+) {
+    float parallax_fade
+        = linear_step(0.75 * POM_DISTANCE, POM_DISTANCE, view_distance);
+
+    vec3 tangent_dir = light_dir * tbn;
+    vec3 ray_step = vec3(
+                        tangent_dir.xy * rcp(tangent_dir.z) * POM_DEPTH
+                            * (1.0 - parallax_fade),
+                        -1.0
+                    )
+        * pos.z * rcp(float(POM_SHADOW_SAMPLES));
+
+    pos.xy += ray_step.xy * dither;
+
+    float max_height = get_depth_value(pos.xy, uv_gradient);
+    for (int i = 0; i < POM_SHADOW_SAMPLES; ++i) {
+        pos += ray_step;
+        float offset_height = get_depth_value(pos.xy, uv_gradient);
+        float diff = pos.z - offset_height;
+        if (diff > 0.0 && max_height - offset_height > eps) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+#endif // INCLUDE_MISC_PARALLAX
+
 #endif
 
 
-#undef LUSTER_INCLUDE_DIRECTIONAL_LIGHTMAPS
-#endif
+#if !defined INCLUDE_MISC_MATERIAL_FIX
+#define INCLUDE_MISC_MATERIAL_FIX
+
 // Change the material mask of some handheld/dropped items to help the hardcoded
 // emission
 
 #if defined PROGRAM_GBUFFERS_ENTITIES || defined PROGRAM_GBUFFERS_HAND
-uint fixMaterialMask() {
+uint fix_material_mask() {
 #if defined PROGRAM_GBUFFERS_ENTITIES
     if (entityId != 10100) {
-        return materialMask;
+        return material_mask;
     }
-    bool isTopFace = tbn[2].y > 0.5;
+    bool is_top_face = tbn[2].y > 0.5;
 #else
-    bool isTopFace = (mat3(gbufferModelView) * tbn[2]).y > 0.5;
+    bool is_top_face = (mat3(gbufferModelView) * tbn[2]).y > 0.5;
 #endif
 
     // Warped stems
-    if (19 <= materialMask && materialMask < 22) {
-        bool isLit = !isTopFace
+    if (19 <= material_mask && material_mask < 22) {
+        bool is_lit = !is_top_face
             || any(
-                lessThan(vec4(uvLocal, 1.0 - uvLocal), vec4(rcp(16.0) - 1e-3))
+                lessThan(vec4(uv_local, 1.0 - uv_local), vec4(rcp(16.0) - 1e-3))
             );
-        return isLit ? 22u : 0u;
+        return is_lit ? 22u : 0u;
     }
 
     // Crimson stems
-    if (23 <= materialMask && materialMask < 26) {
-        bool isLit = !isTopFace
+    if (23 <= material_mask && material_mask < 26) {
+        bool is_lit = !is_top_face
             || any(
-                lessThan(vec4(uvLocal, 1.0 - uvLocal), vec4(rcp(16.0) - 1e-3))
+                lessThan(vec4(uv_local, 1.0 - uv_local), vec4(rcp(16.0) - 1e-3))
             );
-        return isLit ? 26u : 0u;
+        return is_lit ? 26u : 0u;
     }
 
-    return materialMask;
+    return material_mask;
 }
 #endif
+
+#endif // INCLUDE_MISC_MATERIAL_FIX
+
+#include "/lib/util/dither.glsl"
 #include "/lib/util/encode.glsl"
-#include "/lib/util/fastMath.glsl"
-#include "/lib/util/random.glsl"
+#include "/lib/util/math.glsl"
+#include "/lib/offset/random.glsl"
 #include "/lib/util/spaceConversion.glsl"
 
-#ifdef ssptEnabled
-#include "/lib/light/emission.glsl"
-#endif
-
-#if defined PROGRAM_GBUFFERS_VOXELS
-#endif
-
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined pom
-#define readTex(x) textureGrad(x, parallaxUv, uvGradient[0], uvGradient[1])
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM
+#define read_tex(x) textureGrad(x, parallax_uv, uv_gradient[0], uv_gradient[1])
 #else
-// Plain isotropic sampling with the render-scale LOD bias.
-#define readTex(x) texture(x, uv, lodBias)
+#define read_tex(x) texture(x, uv, lod_bias)
+#endif
+
+#if TEXTURE_FORMAT == TEXTURE_FORMAT_LAB
+void decode_normal_map(vec3 normal_map, out vec3 normal, out float ao) {
+    normal.xy = normal_map.xy * 2.0 - 1.0;
+    normal.z = sqrt(clamp01(1.0 - dot(normal.xy, normal.xy)));
+    ao = normal_map.z;
+}
+#elif TEXTURE_FORMAT == TEXTURE_FORMAT_OLD
+void decode_normal_map(vec3 normal_map, out vec3 normal, out float ao) {
+    normal = normal_map * 2.0 - 1.0;
+    ao = length(normal);
+    normal *= rcp(ao);
+}
 #endif
 
 #if defined PROGRAM_GBUFFERS_BLOCK
-vec3 drawEndPortal() {
-    const int layerCount = 8; // Number of layers
-    const float depthScale = 0.33; // Apparent distance between layers
-    const float depthFade = 0.5; // How quickly the layers fade to black
-    const float thresh = 0.99; // Threshold for the "stars". Lower values
+vec3 draw_end_portal() {
+    const int layer_count = 8; // Number of layers
+    const float depth_scale = 0.33; // Apparent distance between layers
+    const float depth_fade = 0.5; // How quickly the layers fade to black
+    const float threshold = 0.99; // Threshold for the "stars". Lower values
                                   // mean more stars appear
-    const float twinkleSpeed = 0.4; // How fast the stars appear to twinkle
-    const float twinkleAmount = 0.04; // How many twinkling stars appear
+    const float twinkle_speed = 0.4; // How fast the stars appear to twinkle
+    const float twinkle_amount = 0.04; // How many twinkling stars appear
     const vec3 color0 = pow(vec3(0.80, 0.90, 0.99), vec3(2.2));
     const vec3 color1 = pow(vec3(0.75, 0.40, 0.93), vec3(2.2));
     const vec3 color2 = pow(vec3(0.20, 0.70, 0.90), vec3(2.2));
 
-    vec3 screenPos = vec3(
-        gl_FragCoord.xy * viewPixelSize * rcp(taauViewportScale),
+    vec3 screen_pos = vec3(
+        gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale),
         gl_FragCoord.z
     );
-    vec3 viewPos = screenToViewSpace(screenPos, true);
-    vec3 scenePos = viewToSceneSpace(viewPos);
+    vec3 view_pos = screen_to_view_space(screen_pos, true);
+    vec3 scene_pos = view_to_scene_space(view_pos);
 
-    vec3 worldPos = scenePos + cameraPosition;
-    vec3 worldDir = normalize(scenePos - gbufferModelViewInverse[3].xyz);
+    vec3 world_pos = scene_pos + cameraPosition;
+    vec3 world_dir = normalize(scene_pos - gbufferModelViewInverse[3].xyz);
 
     // Get tangent-space position/direction without tangent/bitangent
 
-    vec2 tangentPos, tangentDir;
+    vec2 tangent_pos, tangent_dir;
     if (abs(tbn[2].x) > 0.5) {
-        tangentPos = worldPos.yz;
-        tangentDir = worldDir.yz / abs(worldDir.x + eps);
+        tangent_pos = world_pos.yz;
+        tangent_dir = world_dir.yz / abs(world_dir.x + eps);
     } else if (abs(tbn[2].y) > 0.5) {
-        tangentPos = worldPos.xz;
-        tangentDir = worldDir.xz / abs(worldDir.y + eps);
+        tangent_pos = world_pos.xz;
+        tangent_dir = world_dir.xz / abs(world_dir.y + eps);
     } else {
-        tangentPos = worldPos.xy;
-        tangentDir = worldDir.xy / abs(worldDir.z + eps);
+        tangent_pos = world_pos.xy;
+        tangent_dir = world_dir.xy / abs(world_dir.z + eps);
     }
 
     vec3 result = vec3(0.0);
 
-    for (int i = 0; i < layerCount; ++i) {
+    for (int i = 0; i < layer_count; ++i) {
         // Random layer offset
-        vec2 layerOffset = r2(i) * 512.0;
+        vec2 layer_offset = r2(i) * 512.0;
 
         // Make layers drift over time
-        float angle = i * goldenAngle;
+        float angle = i * golden_angle;
         vec2 drift
             = 0.033 * vec2(cos(angle), sin(angle)) * frameTimeCounter * r1(i);
 
-        // Snap tangentPos to a grid and calculate a seed for the RNG
-        ivec2 gridPos = ivec2((tangentPos + drift) * 32.0 + layerOffset);
-        uint seed = uint(80000 * gridPos.y + gridPos.x);
+        // Snap tangent_pos to a grid and calculate a seed for the RNG
+        ivec2 grid_pos = ivec2((tangent_pos + drift) * 32.0 + layer_offset);
+        uint seed = uint(80000 * grid_pos.y + grid_pos.x);
 
         // 4 random numbers for this grid cell
-        vec4 random = randNextVec4(seed);
+        vec4 random = rand_next_vec4(seed);
 
         // Twinkling animation
-        float twinkleOffset = tau * random.w;
+        float twinkle_offset = tau * random.w;
         random.x *= 1.0
-            - twinkleAmount
-                * cos(frameTimeCounter * twinkleSpeed + twinkleOffset);
+            - twinkle_amount
+                * cos(frameTimeCounter * twinkle_speed + twinkle_offset);
 
         // Stomp all values below threshold to zero
-        float intensity = pow8(linearStep(thresh, 1.0, random.x));
+        float intensity = pow8(linear_step(threshold, 1.0, random.x));
 
         // Blend between the 3 colors
         vec3 color = mix(color0, color1, random.y);
         color = mix(color, color2, random.z);
 
         // Fade away with depth
-        float fade = exp2(-depthFade * float(i));
+        float fade = exp2(-depth_fade * float(i));
 
         result += color * intensity * exp2(-3.0 * (1.0 - fade) * (1.0 - color))
             * fade;
 
         // Step along the view ray
-        tangentPos
-            += tangentDir * depthScale * gbufferProjection[1][1] * rcp(1.37);
+        tangent_pos
+            += tangent_dir * depth_scale * gbufferProjection[1][1] * rcp(1.37);
 
-        if (random.x > thresh) {
+        if (random.x > threshold) {
             break;
         }
     }
@@ -357,369 +464,272 @@ vec3 drawEndPortal() {
 }
 #endif
 
-const float lodBias = log2(taauViewportScale);
+const float lod_bias = log2(taau_render_scale);
 
 void main() {
-#if defined taa && defined taau
-    vec2 coord = gl_FragCoord.xy * viewPixelSize * rcp(taauViewportScale);
+#if defined DIRECTIONAL_LIGHTMAPS && defined NORMAL_MAPPING && !defined NO_NORMAL && !defined COLORWHEEL
+    // Capture screen-space derivatives before any non-uniform control flow.
+    vec2 directional_blocklight_gradient = vec2(
+        dFdx(light_levels.x), dFdy(light_levels.x)
+    );
+    vec2 directional_skylight_gradient = vec2(
+        dFdx(light_levels.y), dFdy(light_levels.y)
+    );
+    mat2x3 directional_position_gradient = mat2x3(
+        dFdx(scene_pos), dFdy(scene_pos)
+    );
+#endif
+
+#if defined TAA && defined TAAU
+    vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
     if (clamp01(coord) != coord) {
         discard;
         return;
     }
 #endif
 
-    bool parallaxShadow = false;
-    float dither = interleavedGradientNoise(gl_FragCoord.xy, frameCounter);
-    // pom relief state shared by slope normals and depth write. Stays zero
-    // when the march is skipped so both effects fade out together.
-    float pomRelief = 0.0;
-    float pomSlopeFade = 0.0;
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
+    // Default depth, only overwritten when POM is applied
+    gl_FragDepth = gl_FragCoord.z;
+#endif
 
-#ifndef PROGRAM_GBUFFERS_VOXELS
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined pom
-    float viewDistance = length(tangentPos);
+    bool parallax_shadow = false;
+    float dither = interleaved_gradient_noise(gl_FragCoord.xy, frameCounter);
 
-    bool hasPom
-        = viewDistance < pomDistance; // Only calculate pom for close terrain
-    hasPom = hasPom
-        && materialMask
-            != MATERIAL_LAVA; // Do not calculate pom for water or lava
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM
+    float view_distance = length(tangent_pos);
 
-    vec3 tangentDir = -normalize(tangentPos);
-    mat2 uvGradient = mat2(dFdx(uv), dFdy(uv));
+    bool has_pom
+        = view_distance < POM_DISTANCE; // Only calculate POM for close terrain
+    has_pom = has_pom
+        && material_mask
+            != MATERIAL_LAVA; // Do not calculate POM for water or lava
 
-    vec2 parallaxUv;
+    vec3 tangent_dir = -normalize(tangent_pos);
+    mat2 uv_gradient = mat2(dFdx(uv), dFdy(uv));
 
-    if (hasPom) {
-        float pomDepthNorm;
-        vec3 shadowTracePos;
+    vec2 parallax_uv;
+    float pom_depth = 0.0;
+    float step_depth = 0.0;
 
-        parallaxUv = getParallaxUv(
-            tangentDir,
-            uvGradient,
-            viewDistance,
+    if (has_pom) {
+        vec3 shadow_trace_pos;
+
+        parallax_uv = get_parallax_uv(
+            tangent_dir,
+            uv_gradient,
+            view_distance,
             dither,
-            shadowTracePos,
-            pomDepthNorm
+            shadow_trace_pos,
+            pom_depth,
+            step_depth
         );
-
-        pomRelief = getPomWorldRelief(pomDepthNorm, viewDistance);
-        pomSlopeFade = getPomReliefScale(viewDistance);
-#ifdef pomShadow
-        if (dot(tbn[2], lightDir) >= eps) {
-            parallaxShadow = getParallaxShadow(
-                shadowTracePos,
-                uvGradient,
-                viewDistance,
+#ifdef POM_SHADOW
+        if (dot(tbn[2], light_dir) >= eps) {
+            parallax_shadow = get_parallax_shadow(
+                shadow_trace_pos,
+                uv_gradient,
+                view_distance,
                 dither
             );
         } else {
-            parallaxShadow = false;
+            parallax_shadow = false;
         }
 #endif
     } else {
-        parallaxUv = uv;
-        parallaxShadow = false;
+        parallax_uv = uv;
+        parallax_shadow = false;
+    }
+#endif
+
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
+    if (has_pom) {
+        // Move the fragment to the surface height traced by POM, so that it
+        // is occluded by geometry in front of it
+        vec3 depth_view_pos = scene_to_view_space(scene_pos);
+        depth_view_pos.z
+            += pom_depth * rcp(max(tangent_dir.z, eps)) * POM_DEPTH
+                * normalize(depth_view_pos).z;
+        gl_FragDepth = view_to_screen_space(gbufferProjection, depth_view_pos, false).z;
     }
 #endif
 
     //--//
 
-    vec4 baseColor;
+    vec4 base_color;
 #if defined COLORWHEEL
-    baseColor = readTex(gtexture);
+    base_color = read_tex(gtexture);
     vec4 overlayColor;
 
     clrwl_computeFragment(
-        baseColor,
-        baseColor,
-        lightLevels,
-        mcAo,
+        base_color,
+        base_color,
+        light_levels,
+        vanilla_ao,
         overlayColor
     );
-    lightLevels = clamp((lightLevels - 1.0 / 32.0) * 32.0 / 30.0, 0.0, 1.0);
+    light_levels = clamp((light_levels - 1.0 / 32.0) * 32.0 / 30.0, 0.0, 1.0);
 #else
-    baseColor = readTex(gtexture) * tint;
+    base_color = read_tex(gtexture) * tint;
 
 #if defined IRIS_INLINE_GLINT
     if (mc_hasGlint()) {
-        baseColor.rgb += sqr(mc_sampleGlint());
+        base_color.rgb += sqr(mc_sampleGlint());
     }
 #endif
 #endif
 
-#ifdef normalMapping
-    vec3 normalMap = readTex(normals).xyz;
+#ifdef NORMAL_MAPPING
+    vec3 normal_map = read_tex(normals).xyz;
 #endif
-#ifdef specularMapping
-    vec4 specularMap = readTex(specular);
+#if defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED
+    vec4 specular_map = read_tex(specular);
 #endif
-#else
-    vec3 screenPos = vec3(
-        gl_FragCoord.xy * viewPixelSize * rcp(taauViewportScale),
-        gl_FragCoord.z
-    );
-
-    vec3 viewPos = screenToViewSpace(screenPos, true);
-    vec3 scenePos = viewToSceneSpace(viewPos);
-
-    vec3 worldPos = scenePos + cameraPosition;
-    vec3 worldDir = normalize(scenePos - gbufferModelViewInverse[3].xyz);
-
-    RayJob ray = RayJob(
-        worldPos - worldOffset - 0.001f * blockNormal, // Ray origin
-        worldDir, // Ray direction
-        vec3(0),
-        vec3(0),
-        vec3(0),
-        false
-    );
-
-    rayConstraint = ivec3(ray.origin);
-    traceRay(ray);
-
-    if (!ray.resultHit) {
-        discard;
-    }
-    if (ray.resultNormal == vec3(0.0)) {
-        ray.resultNormal = blockNormal;
-    }
-
-    scenePos = ray.resultPosition + worldOffset - cameraPosition;
-    viewPos = sceneToViewSpace(scenePos);
-    screenPos = viewToScreenSpace(gbufferProjection, viewPos, true);
-
-    gl_FragDepth = screenPos.z;
-
-    vec4 baseColor = vec4(ray.resultColor, 1.0f);
-    vec3 phNormal = ray.resultNormal;
-
-#if defined specularMapping
-    vec4 specularMap = vec4(0.0f);
-#endif
-#endif
-
 #if defined PROGRAM_GBUFFERS_ENTITIES
-    if (materialMask == MATERIAL_LIGHTNING_BOLT) {
-        baseColor = vec4(1.0);
+    if (material_mask == MATERIAL_LIGHTNING_BOLT) {
+        base_color = vec4(1.0);
     }
-    if (baseColor.a < alphaTestRef && materialMask != MATERIAL_BOAT) {
+    if (base_color.a < alphaTestRef && material_mask != MATERIAL_BOAT) {
         discard;
         return;
     } // Save transparent quad in boats, which masks out water
 #elif !defined PROGRAM_GBUFFERS_TERRAIN_SOLID
-    if (baseColor.a < alphaTestRef) {
+    if (base_color.a < alphaTestRef) {
         discard;
         return;
     }
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined vanillaAo
-#if shaderAo != shaderAoNone
-    const float vanillaAoStrength = 0.9 * 1.00;
-    const float mcAoLift = clamp(0.5 * (1-((1-1.00)*0.5)) + vanillaAoLift, 0.0, 1.0);
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined VANILLA_AO
+#if SHADER_AO != SHADER_AO_NONE
+    const float vanilla_ao_strength = 0.9 * VANILLA_AO_INTENSITY;
+    const float vanilla_ao_lift = 0.5 * (1-((1-VANILLA_AO_INTENSITY)*0.5));
 #else
-    const float vanillaAoStrength = 1.0 * 1.00;
-    const float mcAoLift = clamp(vanillaAoLift, 0.0, 1.0);
+    const float vanilla_ao_strength = 1.0 * VANILLA_AO_INTENSITY;
+    const float vanilla_ao_lift = 0.0;
 #endif
 
-    baseColor.rgb *= lift(mcAo, mcAoLift) * vanillaAoStrength
-        + (1.0 - vanillaAoStrength);
+    base_color.rgb *= lift(vanilla_ao, vanilla_ao_lift) * vanilla_ao_strength
+        + (1.0 - vanilla_ao_strength);
 #endif
 
 #if defined PROGRAM_GBUFFERS_ENTITIES
-    baseColor.rgb = mix(baseColor.rgb, entityColor.rgb, entityColor.a);
+    base_color.rgb = mix(base_color.rgb, entityColor.rgb, entityColor.a);
 #endif
 
 #if defined COLORWHEEL
-    baseColor.rgb = mix(baseColor.rgb, overlayColor.rgb, overlayColor.a);
+    base_color.rgb = mix(base_color.rgb, overlayColor.rgb, overlayColor.a);
 #endif
 
 #if defined PROGRAM_GBUFFERS_BLOCK
     // parallax end portal
-    if (materialMask == MATERIAL_END_PORTAL) {
-        baseColor.rgb = drawEndPortal();
+    if (material_mask == MATERIAL_END_PORTAL) {
+        base_color.rgb = draw_end_portal();
     }
 #endif
 
 #if defined PROGRAM_GBUFFERS_BEACONBEAM
     // Discard the translucent edge part of the beam
-    if (baseColor.a < 0.5) {
+    if (base_color.a < 0.5) {
         discard;
     }
 #endif
 
-    vec2 adjustedLightLevels = lightLevels;
+    vec2 adjusted_light_levels = light_levels;
 
-#if defined normalMapping && !defined PROGRAM_GBUFFERS_VOXELS
+#if defined NORMAL_MAPPING
     vec3 normal;
-    float materialAo;
-// #ifdef references so Iris registers both toggles on the settings screen
-// (the selection below uses a combined plain "#if defined").
-#ifdef pomSlopeNormalsOnly
+    float material_ao;
+    mat3 normal_tbn = tbn;
+#ifdef VERTEX_ATTRIBUTE_FIX_ACTIVE
+    normal_tbn = get_vertex_attribute_fix_tbn(
+        scene_pos, uv, tbn[2], tbn, vec2(textureSize(normals, 0))
+    );
 #endif
-#ifdef pomSlopeNormalOnly
-#endif
-#if defined pomSlopeNormalsOnly || defined pomSlopeNormalOnly
-    normal = vec3(0.0, 0.0, 1.0);
-    materialAo = 1.0;
+    decode_normal_map(normal_map, normal, material_ao);
+
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM
+#ifdef POM_SLOPE_NORMALS
+    if (has_pom && step_depth >= 0.024) {
+        normal = normal_tbn * get_slope_normal(
+            tangent_dir,
+            get_local_coord_from_uv(parallax_uv),
+            uv_gradient,
+            1.0 - pom_depth
+        );
+    } else {
+        normal = normal_tbn * normal;
+    }
 #else
-    decodeNormalMap(normalMap, normal, materialAo);
+    normal = normal_tbn * normal;
+#endif
+#else
+    normal = normal_tbn * normal;
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined pom \
-    && defined pomSlopeNormals && info > 0
-
-
-    if (hasPom && pomSlopeFade > 1e-4) {
-        normal = normalize(
-            normal
-            + getPomSlopeNormal(
-                getLocalCoordFromUv(parallaxUv),
-                uvGradient
-            )
-                * pomSlopeFade
-        );
-    }
+#ifdef TEXTURE_AO
+    adjusted_light_levels *= mix(0.7, 1.0, material_ao);
 #endif
 
-    normal = tbn * normal;
-
-#ifdef textureAo
-
-
-    // occlude the lightmap. Off by default.
-    adjustedLightLevels *= mix(0.7, 1.0, clamp01(materialAo));
+#if defined DIRECTIONAL_LIGHTMAPS && !defined NO_NORMAL && !defined COLORWHEEL
+    adjusted_light_levels *= get_directional_lightmaps(
+        light_levels,
+        normal,
+        directional_blocklight_gradient,
+        directional_skylight_gradient,
+        directional_position_gradient
+    );
+#endif
 #endif
 
-#ifdef directionalLightmaps
-    adjustedLightLevels *= getDirectionalLightmaps(scenePos, normal);
-#endif
-#elif defined PROGRAM_GBUFFERS_TERRAIN && defined pom \
-    && defined pomSlopeNormals && info > 0
-
-
-    vec3 normal = tbn[2];
-    if (hasPom && pomSlopeFade > 1e-4) {
-        normal = tbn * normalize(
-            vec3(0.0, 0.0, 1.0)
-            + getPomSlopeNormal(
-                getLocalCoordFromUv(parallaxUv),
-                uvGradient
-            )
-                * pomSlopeFade
-        );
-    }
-#endif
-
-#if defined PROGRAM_GBUFFERS_VOXELS
-#define flatNormal phNormal
-#define detailedNormal phNormal
-#elif defined NO_NORMAL
+#if defined NO_NORMAL
     // No normal vector => make one from screen-space partial derivatives
-    vec3 particleNormal = normalize(cross(dFdx(scenePos), dFdy(scenePos)));
-#define flatNormal particleNormal
-#define detailedNormal particleNormal
+    vec3 particle_normal = normalize(cross(dFdx(scene_pos), dFdy(scene_pos)));
+#define flat_normal particle_normal
+#define detailed_normal particle_normal
 #else
-#define flatNormal tbn[2]
-#define detailedNormal normal
+#define flat_normal tbn[2]
+#define detailed_normal normal
 #endif
 
 #if defined PROGRAM_GBUFFERS_ENTITIES || defined PROGRAM_GBUFFERS_HAND
-    uint newMaterialMask = fixMaterialMask();
-#define materialMask newMaterialMask
+    uint new_material_mask = fix_material_mask();
+#define material_mask new_material_mask
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined pom && defined pomDepthWrite
-    // pom depth write: recess the fragment into the surface by the raymarched
-
-
-    gl_FragDepth = gl_FragCoord.z;
-    if (hasPom && pomRelief > 1e-5) {
-
-
-        float pomCosTheta = max(abs(tangentDir.z), 0.15);
-        float pomRayDist = pomRelief * rcp(pomCosTheta);
-        vec3 pomDisplacedScene
-            = scenePos * (1.0 + pomRayDist * rcp(max(length(scenePos), 1e-3)));
-        vec3 pomDisplacedView = sceneToViewSpace(pomDisplacedScene);
-        vec3 pomDisplacedScreen = viewToScreenSpace(
-            gbufferProjection,
-            pomDisplacedView,
-            true
-        );
-        float pomDepthZ = pomDisplacedScreen.z;
-        // Only accept finite results, never pull the surface toward the
-        // camera, and stay strictly inside the depth range (>= 1.0 = sky).
-        if (pomDepthZ == pomDepthZ) {
-            gl_FragDepth = clamp(
-                max(pomDepthZ, gl_FragCoord.z),
-                0.0,
-                0.999999
-            );
-        }
-    }
-#endif
-
-    gbufferData0.x = packUnorm2x8(baseColor.rg);
-    gbufferData0.y = packUnorm2x8(
-        baseColor.b,
-        clamp01(float(materialMask) * rcp(255.0))
+    gbuffer_data_0.x = pack_unorm_2x8(base_color.rg);
+    gbuffer_data_0.y = pack_unorm_2x8(
+        base_color.b,
+        clamp01(float(material_mask) * rcp(255.0))
     );
-    gbufferData0.z = packUnorm2x8(encodeUnitVector(flatNormal));
-    gbufferData0.w
-        = packUnorm2x8(dither8bit(adjustedLightLevels, dither));
+    gbuffer_data_0.z = pack_unorm_2x8(encode_unit_vector(flat_normal));
+    gbuffer_data_0.w
+        = pack_unorm_2x8(dither_8bit(adjusted_light_levels, dither));
 
-#ifdef ssptEnabled
-    // Emission radiance bake (colortex22). Runs the same material decode
-    // the direct path uses, once per gbuffer fragment, so every SSPT ray
-    // hit downstream is a single texelFetch instead of a material decode.
-    // specularMap is sampled pre-pomShadow-overload, so the alpha channel
-    // still carries the clean labPBR emission value here.
-    {
-        vec2 bakeLightLevels = adjustedLightLevels;
-        emissionRadiance = vec4(
-            computeEmissionRadiance(
-                baseColor.rgb,
-                materialMask,
-                scenePos + cameraPosition,
-                flatNormal,
-                bakeLightLevels,
-            #ifdef specularMapping
-                specularMap
-            #else
-                vec4(0.0)
-            #endif
-            ),
-            1.0
-        );
-    }
+#ifdef NORMAL_MAPPING
+    gbuffer_data_1.xy = encode_unit_vector(detailed_normal);
 #endif
 
-#ifdef normalMapping
-    gbufferData1.xy = encodeUnitVector(detailedNormal);
+#if defined SPECULAR_MAPPING || defined SPECULAR_MAP_REQUIRED
+#if defined POM && defined POM_SHADOW
+    // Reserve the upper half of alpha for the POM shadow bit while retaining
+    // the emissive channel at half precision in emission-only mode.
+    specular_map.a *= step(specular_map.a, 0.999);
+    specular_map.a
+        = clamp01(specular_map.a * 0.5 + 0.5 * float(parallax_shadow));
 #endif
 
-#ifdef specularMapping
-#if defined pom && defined pomShadow
-    // Pack parallax shadow in alpha component of specular map
-    // Specular map alpha >= 0.5 => parallax shadow
-    specularMap.a *= step(specularMap.a, 0.999);
-    specularMap.a
-        = clamp01(specularMap.a * 0.5 + 0.5 * float(parallaxShadow));
-#endif
-
-    gbufferData1.z = packUnorm2x8(specularMap.xy);
-    gbufferData1.w = packUnorm2x8(specularMap.zw);
+    gbuffer_data_1.z = pack_unorm_2x8(specular_map.xy);
+    gbuffer_data_1.w = pack_unorm_2x8(specular_map.zw);
 #else
-#if defined pom && defined pomShadow
-    gbufferData1.z = float(parallaxShadow);
+#if defined POM && defined POM_SHADOW
+    gbuffer_data_1.z = float(parallax_shadow);
 #endif
 #endif
 
 #if defined PROGRAM_GBUFFERS_PARTICLES
     // Kill the little rain splash particles
-    if (baseColor.r < 0.29 && baseColor.g < 0.45 && baseColor.b > 0.75) {
+    if (base_color.r < 0.29 && base_color.g < 0.45 && base_color.b > 0.75) {
         discard;
     }
 #endif

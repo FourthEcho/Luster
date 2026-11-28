@@ -1,0 +1,763 @@
+# Profiles
+
+profile.low                            = §eDüşük
+profile.medium                         = §aOrta
+profile.high                           = §bYüksek
+profile.ultra                          = §dUltra
+
+# Screens
+
+screen.lighting                        = Aydınlatma
+screen.fog                             = Sis
+screen.water                           = Su
+screen.post                            = Post-Processing
+screen.misc                            = Diğer
+
+screen.weather                         = Hava Durumu
+screen.reflections                     = Yansımalar
+screen.light_sources                   = Işık Kaynakları
+screen.exposure                        = Pozlama
+screen.box                             = Seçim Kutusu
+screen.developer                       = Geliştirici Seçenekleri
+
+screen.distant_horizons                = Distant Horizons
+
+screen.clouds                          = Bulutlar
+screen.clouds_cumulus                  = Kümülüs Bulut Ayarları
+screen.clouds_altocumulus              = Altokümülüs Bulut Ayarları
+screen.clouds_cumulus_congestus        = Kümülüs Kongestus Bulut Ayarları
+screen.clouds_cirrus                   = Sirrus/Sirrokümülüs Bulut Ayarları
+screen.clouds_noctilucent              = Noktilusen Bulut Ayarları
+
+screen.rayleigh                         = Rayleigh
+screen.mie                         = Mie
+screen.mie_density              = Density
+screen.mie_color                = Color
+screen.sunlight_color                  = Güneş Işığı Rengi
+screen.moonlight_color                 = Ay Işığı Rengi
+screen.sunlight_morning                = Sabah
+screen.sunlight_noon                   = Öğle
+screen.sunlight_evening                = Akşam
+screen.light_nether                    = Nether
+screen.light_end                       = End
+screen.fog_rlh_normal                  = Normal Renk
+screen.fog_rlh_rain                    = Yağmur Rengi
+screen.fog_rlh_arid                    = Kurak/Çöl Rengi
+screen.fog_rlh_snowy                   = Karlı Bölge Rengi
+screen.fog_rlh_taiga                   = Tayga Rengi
+screen.fog_rlh_jungle                  = Orman Rengi
+screen.fog_rlh_swamp                   = Bataklık Rengi
+screen.water_waves                     = Su Dalgaları
+screen.water_fog_coeff                 = Su Sisi Katsayıları
+
+screen.end_light_color                 = Işık Rengi
+screen.end_ambient_color               = Ortam Rengi
+screen.nether_color                    = Sabit Renk
+
+screen.distance_view                   = Görüş Mesafesi
+
+option.INFO                            = Luster Shader
+value.INFO.0                           = §eFourthEcho
+value.INFO.1                           = §aFourthEcho
+value.INFO.2                           = §bFourthEcho
+value.INFO.3                           = §dFourthEcho
+
+# World settings
+
+option.SLANTED_RAIN                    = Eğik Yağmur
+option.SLANTED_RAIN.comment            = Eğik yağmur parçacıkları. Yağmurlu havayı biraz daha atmosferik yapar
+option.RAIN_OPACITY                    = Yağmur Opaklığı
+option.RAIN_OPACITY.comment            = Yağmur parçacıklarının opaklığını ayarlar
+option.SEA_LEVEL                       = Deniz Seviyesi
+option.SEA_LEVEL.comment               = Denizin/zeminin y koordinatı.\n\n-60.0: 1.18 sonrası Süper Düz.\n4.0: 1.18 öncesi Süper Düz.\n63.0: Normal.
+option.SNOW_OPACITY                    = Kar Opaklığı
+option.SNOW_OPACITY.comment            = Kar parçacıklarının opaklığını ayarlar
+
+# Weather
+option.RANDOM_WEATHER_VARIATION            = Rastgele Değişkenlik
+option.BIOME_WEATHER_VARIATION             = Biyom Tabanlı Değişim
+option.WEATHER_TEMPERATURE_BIAS            = Hava Sıcaklığı Sapması
+option.WEATHER_HUMIDITY_BIAS               = Nem Yanlılığı
+option.WEATHER_WIND_BIAS                   = Rüzgar Sapması
+option.WEATHER_TEMPERATURE_VARIATION_SPEED = Sıcaklık Değişim Hızı
+option.WEATHER_HUMIDITY_VARIATION_SPEED    = Nem Değişim Hızı
+option.WEATHER_WIND_VARIATION_SPEED        = Rüzgar Değişim Hızı
+
+# Lighting settings
+
+option.HANDHELD_LIGHTING               = El Aydınlatması
+option.HANDHELD_LIGHTING.comment       = Elde tutulan eşyalar dünyaya ışık saçar. Renkli aydınlatma açıksa el ışığı, ışıkların kendisi gibi rengi olur
+option.HANDHELD_LIGHTING_INTENSITY     = El Aydınlatması Yoğunluğu
+option.HANDHELD_LIGHTING_INTENSITY.comment = Elde tutulan ışık kaynaklarının parlaklığını ayarlar
+option.CLOUD_SHADOWS                   = Bulut Gölgeleri
+option.CLOUD_SHADOWS.comment           = Bulutların yere düşürdüğü gölgeler
+option.CLOUD_SHADOWS_INTENSITY         = Bulut Gölgesi Yoğunluğu
+option.CLOUD_SHADOWS_INTENSITY.comment = Bulut gölgelerinin yoğunluğunu ayarlar
+option.DIRECTIONAL_SKYLIGHT                     = SH Gökyüzü Işığı
+option.DIRECTIONAL_SKYLIGHT.comment             = Overworld'de yönlü gökyüzü ışığı için küresel harmonikler kodlaması kullanır ve çok doğal bir sonuç verir.\nAO açıkken en iyi sonucu verir
+
+option.SSS_SHEEN                       = SSS Parlaklığı
+option.SSS_SHEEN.comment               = Bitkiler ve yapraklar üzerinde speküler "parlaklık" efekti; uzun otların ve benzerlerinin çimen speküleriyle daha iyi uyum sağlamasına yardımcı olur
+option.SSS_INTENSITY                   = SSS Yoğunluğu
+option.SSS_INTENSITY.comment           = Yüzey altı saçılımının (SSS) parlaklığını ayarlar
+option.SHADING_STRENGTH                = Gölgelendirme Gücü
+option.SHADING_STRENGTH.comment        = Doğrudan ışık gölgelendirmesinin kontrastını ayarlar. Bu seçeneği azaltmak, güneşe bakmayan ve gölgede olmayan yüzeyleri daha parlak yapar; artırmak ise daha karanlık yapar
+
+option.SHADOW                          = Gölge Haritalama
+option.SHADOW_PCF                      = Gölge Haritası Filtreleme
+option.SHADOW_SSRT                     = SSRT Uzak Gölgeler
+option.SHADOW_SSRT_STEPS               = SSRT Gölge Adımları
+option.SHADOW_VPS                      = Değişken Yarıgölge Gölgeleri
+option.SHADOW_VPS.comment              = Gölgeler, kaynaklarından uzaklaştıkça yumuşar
+option.shadowMapResolution             = Gölge Çözünürlüğü
+option.shadowDistance                  = Gölge Mesafesi
+option.sunPathRotation                 = Güneş Rotasyonu
+option.SHADOW_PENUMBRA_SCALE           = Gölge Yumuşaklığı
+option.SHADOW_PENUMBRA_SCALE.comment   = Gölgelerin yumuşaklığını ayarlar
+option.ENTITY_SHADOWS                  = Varlık Gölgeleri
+option.ENTITY_SHADOWS.comment          = Varlıkların gölge düşürüp düşürmeyeceği.\nBüyük çiftliklerin bulunduğu hayatta kalma üslerinde performansı artırmak için bunu kapatın
+option.BLOCK_ENTITY_SHADOWS            = Blok Varlık Gölgeleri
+option.SSS_STEPS                       = SSS Seviyesi
+option.SSS_STEPS.comment               = Yapraklarda ve SSS kullanan diğer malzemelerde gürültüyü azaltmak için artırın; performansı kötü etkiler.
+
+option.VANILLA_AO                      = Vanilla AO
+option.VANILLA_AO.comment              = Minecraft'ın kendi ortam aydınlatması
+
+option.SHADER_AO                     = Shader AO
+option.SHADER_AO.comment             = Only used for small-scale indirect shadowing when SSPT is in use to mitigate detail loss caused by SVGF Filter. Used as a fallback when SSPT is disabled.
+value.SHADER_AO.SHADER_AO_NONE       = Off
+value.SHADER_AO.SHADER_AO_SSAO       = SSAO
+value.SHADER_AO.SHADER_AO_GTAO       = GTAO
+option.SUN_NR                          = §c▍ §fKırmızı
+option.SUN_NG                          = §a▍ §fYeşil
+option.SUN_NB                          = §9▍ §fMavi
+option.SUN_MR                          = §c▍ §fKırmızı
+option.SUN_MG                          = §a▍ §fYeşil
+option.SUN_MB                          = §9▍ §fMavi
+option.SUN_ER                          = §c▍ §fKırmızı
+option.SUN_EG                          = §a▍ §fYeşil
+option.SUN_EB                          = §9▍ §fMavi
+option.SUN_I                           = Güneş Işığı Yoğunluğu
+option.MOON_R                          = §c▍ §fKırmızı
+option.MOON_G                          = §a▍ §fYeşil
+option.MOON_B                          = §9▍ §fMavi
+option.MOON_I                          = Ay Işığı Yoğunluğu
+option.SKYLIGHT_I                      = Gökyüzü Işığı Yoğunluğu
+option.BOUNCED_LIGHT_I                 = Yansıyan Güneş Işığı Yoğunluğu
+option.LIGHTNING_FLASH                 = Yıldırım Çakması
+option.NETHER_USE_BIOME_COLOR          = Biyom Rengini Kullan
+option.NETHER_I                        = Ortam Yoğunluğu
+option.NETHER_S                        = Ortam Doygunluğu
+option.NETHER_R                        = §c▍ §fKırmızı
+option.NETHER_G                        = §a▍ §fYeşil
+option.NETHER_B                        = §9▍ §fMavi
+option.END_LIGHT_R                     = §c▍ §fKırmızı
+option.END_LIGHT_G                     = §a▍ §fYeşil
+option.END_LIGHT_B                     = §9▍ §fMavi
+option.END_LIGHT_I                     = Işık Yoğunluğu
+option.END_AMBIENT_R                   = §c▍ §fKırmızı
+option.END_AMBIENT_G                   = §a▍ §fYeşil
+option.END_AMBIENT_B                   = §9▍ §fMavi
+option.END_AMBIENT_I                   = Ortam Yoğunluğu
+option.BLOCKLIGHT_I                    = Blok Işığı Yoğunluğu
+
+
+
+
+suffix.shadowMapResolution             = ²
+suffix.sunPathRotation                 = °
+
+value.shadowDistance.48.0              = 3 chunk
+value.shadowDistance.64.0              = 4 chunk
+value.shadowDistance.80.0              = 5 chunk
+value.shadowDistance.96.0              = 6 chunk
+value.shadowDistance.112.0             = 7 chunk
+value.shadowDistance.128.0             = 8 chunk
+value.shadowDistance.144.0             = 9 chunk
+value.shadowDistance.160.0             = 10 chunk
+value.shadowDistance.176.0             = 11 chunk
+value.shadowDistance.192.0             = 12 chunk
+value.shadowDistance.208.0             = 13 chunk
+value.shadowDistance.224.0             = 14 chunk
+value.shadowDistance.240.0             = 15 chunk
+value.shadowDistance.256.0             = 16 chunk
+value.shadowDistance.320.0             = 20 chunk
+value.shadowDistance.384.0             = 24 chunk
+value.shadowDistance.512.0             = 32 chunk
+value.shadowDistance.768.0             = 48 chunk
+value.shadowDistance.1024.0            = 64 chunk
+value.shadowDistance.2048.0            = 128 chunk
+value.shadowDistance.4096.0            = 256 chunk
+
+# Sky settings
+
+option.SUN_ANGULAR_RADIUS              = Güneş Açısal Yarıçapı
+option.MOON_ANGULAR_RADIUS             = Ay Açısal Yarıçapı
+option.GALAXY                          = Galaksi
+option.GALAXY.comment                  = Gece gökyüzündeki galaksi görüntüsü
+option.RAINBOWS                        = Gökkuşakları
+option.ATMOSPHERE_SATURATION_BOOST                    = Atmosfer Doygunluk Artışı
+option.ATMOSPHERE_SATURATION_BOOST.comment            = Günün saatine bağlı olarak gökyüzünün ve güneş ışığı renginin doygunluğunu artırır
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY          = Doygunluk Artışı Yoğunluğu
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment  = Atmosfer Doygunluk Artışının yoğunluğunu ayarlar
+option.ATMOSPHERE_RAIN_DESATURATION                   = Atmosfer Yağmur Doygunluk Azaltma
+option.ATMOSPHERE_RAIN_DESATURATION.comment           = Yağmur sırasında atmosferin doygunluğunu azaltır ve yağmurun daha soğuk görünmesini sağlar
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY         = Doygunluk Azaltma Yoğunluğu
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment = Atmosfer Yağmur Doygunluk Azaltmanın yoğunluğunu ayarlar
+
+# Clouds
+option.CLOUDS_CUMULUS                       = Kümülüs Bulutları
+option.CLOUDS_CUMULUS.comment               = Kümülüs bulutlarına benzetilmiş, alçak irtifa hacimsel bulutları
+option.CLOUDS_CUMULUS_PRIMARY_STEPS_H       = Ana Seviyeler - Ufuk
+option.CLOUDS_CUMULUS_PRIMARY_STEPS_Z       = Ana Adımlar - Tepe Noktası
+option.CLOUDS_CUMULUS_LIGHTING_STEPS        = Aydınlatma Adımları
+option.CLOUDS_CUMULUS_AMBIENT_STEPS         = Ortam Adımları
+option.CLOUDS_CUMULUS_ALTITUDE              = Yükseklik
+suffix.CLOUDS_CUMULUS_ALTITUDE              = m
+option.CLOUDS_CUMULUS_DEPTH             = Kalınlık
+option.CLOUDS_CUMULUS_DENSITY               = Yoğunluk
+option.COVERAGE                          = Coverage
+option.COVERAGE.comment                  = Overall cumulus cloud coverage
+option.CLOUDS_CUMULUS_SIZE                  = Boyut
+option.CLOUDS_CUMULUS_WIND_SPEED            = Rüzgar Hızı
+suffix.CLOUDS_CUMULUS_WIND_SPEED            = m/s
+option.CLOUDS_CUMULUS_WIND_ANGLE            = Rüzgar Açısı
+suffix.CLOUDS_CUMULUS_WIND_ANGLE            = °
+
+option.CLOUDS_ALTOCUMULUS                       = Altokümülüs Bulutlar
+option.CLOUDS_ALTOCUMULUS.comment               = Altokümülüs bulutlarına benzetilmiş, orta irtifa hacimsel bulutlar
+option.CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_H       = Ana Adımlar - Ufuk
+option.CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_Z       =  Ana Adımlar - Tepe Noktası
+option.CLOUDS_ALTOCUMULUS_LIGHTING_STEPS        = Aydınlatma Seviyeleri
+option.CLOUDS_ALTOCUMULUS_AMBIENT_STEPS         = Ortam Adımları
+option.CLOUDS_ALTOCUMULUS_ALTITUDE              = Yükseklik
+suffix.CLOUDS_ALTOCUMULUS_ALTITUDE              = m
+option.CLOUDS_ALTOCUMULUS_THICKNESS             = Kalınlık
+option.CLOUDS_ALTOCUMULUS_DENSITY               = Yoğunluk
+option.CLOUDS_ALTOCUMULUS_COVERAGE              = Kapsama
+option.CLOUDS_ALTOCUMULUS_SIZE                  = Boyut
+option.CLOUDS_ALTOCUMULUS_DETAIL_STRENGTH       = Detay Gücü
+option.CLOUDS_ALTOCUMULUS_WIND_SPEED            = Rüzgar Hızı
+suffix.CLOUDS_ALTOCUMULUS_WIND_SPEED            = m/s
+option.CLOUDS_ALTOCUMULUS_WIND_ANGLE            = Rüzgar Açısı
+suffix.CLOUDS_ALTOCUMULUS_WIND_ANGLE            = °
+
+option.CLOUDS_CUMULUS_CONGESTUS                       = Kümülüs Kongestus Bulutlar
+option.CLOUDS_CUMULUS_CONGESTUS.comment               = Devasa, uzak hacimsel bulutlar
+option.CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_H       = Ana Adımlar - Ufuk
+option.CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_Z       = Ana Adımlar - Tepe Noktası
+option.CLOUDS_CUMULUS_CONGESTUS_LIGHTING_STEPS        = Aydınlatma Adımları
+option.CLOUDS_CUMULUS_CONGESTUS_AMBIENT_STEPS         = Ortam Adımları
+option.CLOUDS_CUMULUS_CONGESTUS_ALTITUDE              = Yükseklik
+suffix.CLOUDS_CUMULUS_CONGESTUS_ALTITUDE              = m
+option.CLOUDS_CUMULUS_CONGESTUS_THICKNESS             = Kalınlık
+option.CLOUDS_CUMULUS_CONGESTUS_DENSITY               = Yoğunluk
+option.CLOUDS_CUMULUS_CONGESTUS_COVERAGE              = Kapsama
+option.CLOUDS_CUMULUS_CONGESTUS_SIZE                  = Boyut
+option.CLOUDS_CUMULUS_CONGESTUS_DETAIL_STRENGTH       = Detay Gücü
+option.CLOUDS_CUMULUS_CONGESTUS_WIND_SPEED            = Rüzgar Hızı
+suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_SPEED            = m/s
+option.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE            = Rüzgar Açısı
+suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE            = °
+
+option.CLOUDS_NOCTILUCENT               = Noktilusen Bulutlar
+
+
+option.CLOUDS_TEMPORAL_UPSCALING       = Zamansal Ölçeklendirme
+option.CLOUDS_AERIAL_PERSPECTIVE_BOOST = Hava Perspektifi Artışı
+option.CLOUDS_SCALE                    = Ölçek
+option.CLOUDS_SCALE.comment            = Tüm bulutlara bir ölçek çarpanı olarak uygulanır; bulutları gerçekçi bir boyut ve irtifadan oynanış sırasında erişilebilir bir irtifaya getirir. Bu değer 1.0 ise bulutlar gerçekçi biçimde konumlanır ve ilk katman varsayılan olarak 800 blok yukarıdadır. Bu değer daha yüksekse bulutlar daha küçük görünür ve yere daha yakın oluşur. Bu aynı zamanda bulut gölgelerinin boyutunu da etkiler
+suffix.CLOUDS_SCALE                    = ×
+value.CLOUDS_TEMPORAL_UPSCALING.1      = Kapalı
+value.CLOUDS_TEMPORAL_UPSCALING.2      = 4×
+value.CLOUDS_TEMPORAL_UPSCALING.3      = 9×
+value.CLOUDS_TEMPORAL_UPSCALING.4      = 16×
+
+option.CLOUDS_CIRRUS                       = Sirrus/Sirrokümülüs Bulutlar
+option.CLOUDS_CIRRUS.comment               = Düzlemsel sirrus ve sirrokümülüs bulutlar
+option.CLOUDS_CIRRUS_LIGHTING_STEPS        = Aydınlatma Adımları
+option.CLOUDS_CIRRUS_ALTITUDE              = Yükseklik
+suffix.CLOUDS_CIRRUS_ALTITUDE              = m
+option.CLOUDS_CIRRUS_DENSITY               = Sirrus Yoğunluğu
+option.CLOUDS_CIRRUS_COVERAGE              = Sirrus Kapsaması
+option.CLOUDS_CIRRUS_SIZE                  = Sirrus Boyutu
+option.CLOUDS_CIRRUS_DETAIL_STRENGTH       = Sirrus Detay Gücü
+option.CLOUDS_CIRRUS_CURL_STRENGTH         = Sirrus Kıvrım Gücü
+option.CLOUDS_CIRRUS_WIND_SPEED            = Rüzgar Hızı
+suffix.CLOUDS_CIRRUS_WIND_SPEED            = m/s
+option.CLOUDS_CIRRUS_WIND_ANGLE            = Rüzgar Açısı
+suffix.CLOUDS_CIRRUS_WIND_ANGLE            = °
+option.CLOUDS_CIRROCUMULUS_DENSITY         = Sirrokümülüs Yoğunluğu
+option.CLOUDS_CIRROCUMULUS_COVERAGE        = Sirrokümülüs Kapsaması
+option.CLOUDS_CIRROCUMULUS_SIZE            = Sirrokümülüs Boyutu
+option.CLOUDS_CIRROCUMULUS_DETAIL_STRENGTH = Sirrokümülüs Detay Seviyesi
+option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH   = Sirrokümülüs Kıvrım Seviyesi
+
+option.CLOUDS_NOCTILUCENT_INTENSITY    = Yoğunluk
+option.CLOUDS_NOCTILUCENT_RARITY       = Nadirlik
+
+
+
+
+# Fog settings
+
+option.BORDER_FOG                           = Sınır Sisi
+option.BORDER_FOG.comment                   = Chunk sınırlarını gizlemek için render mesafesinin kenarlarına yayılan yoğun sis
+option.CAVE_FOG                             = Mağara Sisi
+option.CAVE_FOG.comment                     = Yeraltında uygulanan hafif, hafifçe parlayan sis. Bu, büyük mağaraları çok daha atmosferik hissettirir ve mağaranın şeklini görmenize yardımcı olur
+option.BLOOMY_FOG                           = Parıltılı Sis
+option.BLOOMY_FOG.comment                   = Sisteki yoğun bloom. Parlak nesnelerden gelen ışığın sis içinde saçılıyormuş gibi görünmesini sağlar ve arkalarındaki alanı aydınlatır. Neredeyse hiç performans maliyeti yoktur
+option.BLOOMY_FOG_INTENSITY                 = Parıltılı Sis Yoğunluğu
+option.BLOOMY_FOG_INTENSITY.comment         = "Parıltılı sis" yoğunluğunu ayarlar
+option.OVERWORLD_FOG_INTENSITY              = Overworld Sis Yoğunluğu
+option.NETHER_FOG_INTENSITY                 = Nether Sis Yoğunluğu
+option.VL                                   = Hacimsel Sis
+option.VL.comment                           = Işık hüzmeleri ve değişken sis yoğunluğu ekler
+option.VL_RENDER_SCALE                      = VL Render Ölçeği
+option.AIR_FOG_CLOUDY_NOISE                 = Bulutlu Sis
+option.AIR_FOG_CLOUDY_NOISE.comment         = Sisin içinde belli belirsiz bulut şekilleri; en iyi sabahları görülür.\nHacimsel sis gerektirir!
+
+
+# Rayleigh Fog
+option.AIR_FOG_RAYLEIGH_FALLOFF_START             = Rayleigh Sönümlenme Başlangıcı
+option.AIR_FOG_RAYLEIGH_FALLOFF_START.comment     = Rayleigh sisinin azalmaya başladığı, deniz seviyesinden itibaren yükseklik
+option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE         = Rayleigh Sönümlenme Yarı Ömrü
+option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE.comment = Rayleigh sis yoğunluğunun yarıya indiği, Rayleigh Sönümlenme Başlangıcı'nın üzerindeki yükseklik
+
+option.AIR_FOG_RAYLEIGH_DENSITY        = Normal Yoğunluk
+option.AIR_FOG_RAYLEIGH_R              = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G              = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B              = §9▍ §fMavi
+
+option.AIR_FOG_RAYLEIGH_DENSITY_RAIN   = Yağmur Yoğunluğu
+option.AIR_FOG_RAYLEIGH_R_RAIN         = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G_RAIN         = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B_RAIN         = §9▍ §fMavi
+
+option.AIR_FOG_RAYLEIGH_DENSITY_ARID   = Kurak/Çöl Yoğunluğu
+option.AIR_FOG_RAYLEIGH_R_ARID         = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G_ARID         = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B_ARID         = §9▍ §fMavi
+
+option.AIR_FOG_RAYLEIGH_DENSITY_SNOWY  = Karlı Bölge Yoğunluğu
+option.AIR_FOG_RAYLEIGH_R_SNOWY        = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G_SNOWY        = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B_SNOWY        = §9▍ §fMavi
+
+option.AIR_FOG_RAYLEIGH_DENSITY_TAIGA  = Tayga Yoğunluğu
+option.AIR_FOG_RAYLEIGH_R_TAIGA        = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G_TAIGA        = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B_TAIGA        = §9▍ §fMavi
+
+option.AIR_FOG_RAYLEIGH_DENSITY_JUNGLE = Orman Yoğunluğu
+option.AIR_FOG_RAYLEIGH_R_JUNGLE       = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G_JUNGLE       = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B_JUNGLE       = §9▍ §fMavi
+
+option.AIR_FOG_RAYLEIGH_DENSITY_SWAMP  = Bataklık Yoğunluğu
+option.AIR_FOG_RAYLEIGH_R_SWAMP        = §c▍ §fKırmızı
+option.AIR_FOG_RAYLEIGH_G_SWAMP        = §a▍ §fYeşil
+option.AIR_FOG_RAYLEIGH_B_SWAMP        = §9▍ §fMavi
+
+# Mie Fog
+option.AIR_FOG_MIE_DENSITY_MORNING           = Sabah Yoğunluğu
+option.AIR_FOG_MIE_DENSITY_NOON              = Öğle Yoğunluğu
+option.AIR_FOG_MIE_DENSITY_EVENING           = Akşam Yoğunluğu
+option.AIR_FOG_MIE_DENSITY_MIDNIGHT          = Gece Yarısı Yoğunluğu
+option.AIR_FOG_MIE_DENSITY_RAIN              = Yağmur Yoğunluğu
+option.AIR_FOG_MIE_DENSITY_BLUE_HOUR         = Şafak/Alacakaranlık Yoğunluğu
+option.AIR_FOG_MIE_FALLOFF_START             = Yükseklik Solma Başlangıcı
+option.AIR_FOG_MIE_FALLOFF_START.comment     = Mie sisinin azalmaya başladığı, deniz seviyesinden itibaren yükseklik
+option.AIR_FOG_MIE_FALLOFF_HALF_LIFE         = Yükseklik Solma Yarı Ömrü
+option.AIR_FOG_MIE_FALLOFF_HALF_LIFE.comment = Mie sis yoğunluğunun yarıya indiği, Mie Sönümlenme Başlangıcı'nın üzerindeki yükseklik
+option.AIR_FOG_MIE_R                     = §c▍ §fRed
+option.AIR_FOG_MIE_G                     = §a▍ §fGreen
+option.AIR_FOG_MIE_B                     = §9▍ §fBlue
+option.AIR_FOG_MIE_ANISOTROPY            = Fog Mie Anisotropy
+option.AIR_FOG_MIE_ANISOTROPY.comment    = Forward-scattering anisotropy of the Mie fog halo. Higher values produce a tighter, brighter sun halo.
+option.AIR_FOG_MIE_SKY_ANISOTROPY        = Sky Mie Anisotropy
+option.AIR_FOG_MIE_SKY_ANISOTROPY.comment = Forward-scattering anisotropy of the Mie haze in the sky gradient.
+
+
+# Materials settings
+
+option.POM                             = Paralaks Gömme Haritalama
+option.TEXTURE_FORMAT                  = Doku Biçimi
+option.TEXTURE_FORMAT.comment          = Kaynak paketinin kullandığı doku biçimi. Çoğu modern kaynak paketi LabPBR kullanır; SEUS ile çalışacak şekilde tasarlanmış paketler ise OldPBR kullanabilir.
+option.DIRECTIONAL_LIGHTMAPS           = Yönlü Işık Haritaları
+option.DIRECTIONAL_LIGHTMAPS.comment   = Blok ışığının ve gökyüzü ışığının normal haritalarından etkilenmesini sağlar. Yöntemin sınırlamaları nedeniyle bazı görsel sorunlara yol açabilir
+option.POM_DEPTH                       = Paralaks Derinliği
+option.POM_DEPTH.comment               = POM'un bir bloğun içine ne kadar derine inebileceği
+option.POM_SAMPLES                     = Paralaks Örnekleri
+option.POM_SAMPLES.comment             = POM kalitesini ayarlar; performans pahasına
+option.POM_SHADOW                      = POM Öz Gölgelendirme
+option.POM_SHADOW.comment              = POM için öz gölgelendirme. Speküler Haritalama gerektirir!
+option.POM_SHADOW_SAMPLES              = POM Öz Gölge Örnekleri
+option.POM_SHADOW_SAMPLES.comment      = Paralaks Gölgelerinin kalitesini ayarlar; performans pahasına
+option.POM_SLOPE_NORMALS               = POM Eğim Normalleri
+option.POM_DISTANCE                    = POM Mesafesi
+option.REFRACTIONS                      = Kırılma
+
+suffix.POM_DEPTH                       = m
+suffix.POM_DISTANCE                    = m
+
+value.TEXTURE_FORMAT.TEXTURE_FORMAT_LAB = LabPBR
+value.TEXTURE_FORMAT.TEXTURE_FORMAT_OLD = Eski PBR
+
+option.ENVIRONMENT_REFLECTIONS         = Ortam Yansımaları
+option.ENVIRONMENT_REFLECTIONS.comment = Ekran alanı yansımaları. Suyun ve parlak blokların çevrelerini yansıtmasını sağlar. Performansa etkisi büyüktür
+option.SKY_REFLECTIONS                 = Gökyüzü Yansımaları
+option.SKY_REFLECTIONS.comment         = Suyun ve parlak blokların gökyüzünü yansıtmasını sağlar
+option.SSR_ROUGHNESS_SUPPORT           = Pürüzlülük Desteği
+option.SSR_ROUGHNESS_SUPPORT.comment   = Pürüzlü yüzeylerdeki yansımaların gerçekten pürüzlü görünmesini sağlar. Performansa etkisi büyüktür
+option.SSR_RAY_COUNT                   = Işın Sayısı
+option.SSR_RAY_COUNT.comment           = Pürüzlü yansımalar için izlenen ışın sayısı. Daha fazla ışın daha az gürültü demektir ama performans düşer
+option.SSR_INTERSECTION_STEPS_SMOOTH   = Kesişim Adımları - Pürüzsüz
+option.SSR_INTERSECTION_STEPS_SMOOTH.comment = Pürüzsüz yansımaların doğruluğunu ayarlar; performans pahasına
+option.SSR_INTERSECTION_STEPS_ROUGH    = Kesişim Adımları - Pürüzlü
+option.SSR_INTERSECTION_STEPS_ROUGH.comment = Pürüzlü yansımaların doğruluğunu ayarlar; performans pahasına
+option.SSR_REFINEMENT_STEPS            = İyileştirme Adımları
+option.SSR_REFINEMENT_STEPS.comment    = Tüm yansımaların doğruluğunu ayarlar; performans pahasına
+option.SSR_ROUGHNESS_THRESHOLD         = Pürüzlülük Eşiği
+option.SSR_ROUGHNESS_THRESHOLD.comment = Yansımaların görünmesi için bir yüzeyin ne kadar pürüzsüz olması gerektiğini ayarlar
+option.SKY_OCCLUSION                   = Gökyüzü Kapanması
+option.SKY_OCCLUSION.comment           = Gökyüzü ışığının düşük olduğu alanlarda gökyüzü yansımalarının ne kadar solacağını ayarlar
+
+# Water settings
+option.WATER_CAUSTICS=Projected Caustics
+option.WATER_CAUSTICS.comment=Enables projected caustic light patterns.
+
+option.WATER_CAUSTICS_INTENSITY = Intensity
+option.WATER_CAUSTICS_INTENSITY.comment = Controls the brightness of projected caustic light patterns.
+option.WATER_EDGE_HIGHLIGHT            = Su Kenarı Vurgusu
+option.WATER_EDGE_HIGHLIGHT.comment    = Suyun araziyle buluştuğu yerlerdeki beyaz vurgular. Bazı durumlarda suyun daha kolay görülmesine yardımcı olur
+option.WATER_EDGE_HIGHLIGHT_INTENSITY = Intensity
+option.SNELLS_WINDOW                   = Snell Penceresi
+option.SNELLS_WINDOW.comment           = Su altında toplam iç yansıma
+option.WATER_TEXTURE                   = Su Dokusu
+option.WATER_TEXTURE.comment           = Vanilla su dokusunun nasıl kullanılacağı.\n\nKapalı - su dokusu yok.\nVurgular: su dokusu, Bedrock RTX'teki gibi suya vurgular ekler.\nVanilla: su dokusu diğer dokular gibi kullanılır
+
+value.WATER_TEXTURE.WATER_TEXTURE_OFF                   = Kapalı
+value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT             = Parlak Alanlar
+value.WATER_TEXTURE.WATER_TEXTURE_VANILLA               = Vanilla
+value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT_UNDERGROUND = Parlak Alanlar (Yalnızca Yeraltı)
+
+option.WATER_WAVES                     = Etkin
+option.WATER_WAVE_ITERATIONS           = Yineleme
+option.WATER_WAVE_STRENGTH             = Yoğunluk
+option.WATER_WAVE_FREQUENCY            = Frekans
+option.WATER_WAVE_SPEED_STILL          = Hız (Durgun)
+option.WATER_WAVE_SPEED_FLOWING        = Hız (Akan)
+option.WATER_WAVE_PERSISTENCE          = Kalıcılık
+option.WATER_WAVE_LACUNARITY           = Lakünarite
+option.WATER_PARALLAX                  = Su Paralaksı
+option.WATER_PARALLAX.comment          = Su dalgalarının 3 boyutlu görünmesini sağlar
+option.WATER_DISPLACEMENT              = Su Yer Değiştirmesi
+option.WATER_DISPLACEMENT.comment      = Sallanan yaprakların çalışma şekline benzer biçimde, su geometrisinin kendisini hafifçe dalgalandırır; böylece kıyı çizgisi daha az düz görünür
+option.WATER_WAVES_HEIGHT_VARIATION           = Yerel Yükseklik Değişimi
+option.WATER_WAVES_HEIGHT_VARIATION.comment   = Su dalgalarının yüksekliği konuma göre değişir
+
+option.WATER_ABSORPTION_R              = §c▍ §fKırmızı Emilim
+option.WATER_ABSORPTION_G              = §a▍ §fYeşil Emilim
+option.WATER_ABSORPTION_B              = §9▍ §fMavi Emilim
+option.WATER_SCATTERING                = Saçılım
+
+option.WATER_ABSORPTION_R_UNDERWATER   = §c▍ §fKırmızı Emilim - Su Altı
+option.WATER_ABSORPTION_G_UNDERWATER   = §a▍ §fYeşil Emilim - Su Altı
+option.WATER_ABSORPTION_B_UNDERWATER   = §9▍ §fMavi Emilim - Su Altı
+option.WATER_SCATTERING_UNDERWATER     = Saçılım - Su Altı
+
+# Post-processing settings
+
+option.BLOOM                           = Bloom
+option.BLOOM.comment                   = Parlak alanların ve ışık kaynaklarının çevresinde yumuşak "parıltı" efekti
+option.BLOOM_INTENSITY                 = Yoğunluk
+option.BLOOM_INTENSITY.comment         = Bloom'un son görüntüyü ne kadar etkilediğini ayarlar
+option.BLOOM_SPREAD = Yayılım
+option.BLOOM_UPSAMPLING_FILTER = Yükseltme Filtresi
+value.BLOOM_UPSAMPLING_FILTER.texture  = Bilinear
+value.BLOOM_UPSAMPLING_FILTER.bicubic_filter = Bicubic
+option.BLOOM_SPREAD.comment            = Bloom'un ne kadar yayılacağını ayarlar
+option.DOF                             = Alan Derinliği
+option.DOF.comment                     = Kamera odak efekti - odak dışı alanları bulanıklaştırır
+option.DOF_SAMPLES                     = DoF Örnekleri
+option.DOF_SAMPLES.comment             = Alan Derinliği için alınan örnek sayısı. Daha yüksek örnek sayıları daha kaliteli bulanıklık sağlar ama daha fazla performans harcar
+option.MOTION_BLUR                     = Hareket Bulanıklığı
+option.MOTION_BLUR.comment             = Hareket halinde sinematik bulanıklık; düşük kare hızlarını yumuşatmak için de işe yarar ama hareket hastalığına neden olabilir
+option.MOTION_BLUR_INTENSITY           = Yoğunluk
+option.MOTION_BLUR_INTENSITY.comment   = Hareket Bulanıklığının yoğunluğunu ayarlar
+option.VIGNETTE                        = Kenar Karartma
+option.VIGNETTE.comment                = Ekranın kenarlarını karartır
+option.VIGNETTE_INTENSITY              = Yoğunluk
+option.VIGNETTE_INTENSITY.comment      = Kenar karartma yoğunluğunu ayarlar
+
+value.DOF_FOCUS.-1.0                   = Otomatik
+
+
+
+# Color Grading
+
+suffix.GRADE_WHITE_BALANCE             = K
+suffix.GRADE_GREEN_HUE_SHIFT           = °
+
+option.PURKINJE_SHIFT                  = Purkinje Kayması
+option.PURKINJE_SHIFT.comment          = Düşük ışığın insan görüşü üzerindeki etkisini simüle eder; tüm renklerin doygunluğunu azaltır ve kırmızı tonları karartır
+option.PURKINJE_SHIFT_INTENSITY        = Purkinje Kayması Yoğunluğu
+
+# Exposure
+
+option.ADVANCED_EXPOSURE                         = Otomatik Pozlama
+option.LOCAL_EXPOSURE                        = Local Exposure
+option.AUTO_EXPOSURE_MIN                     = Minimum Pozlama
+option.AUTO_EXPOSURE_MAX                     = Maksimum Pozlama
+option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT      = Pozlama Hızı - Artan
+option.AUTO_EXPOSURE_RATE_BRIGHT_TO_DIM      = Pozlama Hızı - Azalan
+option.MANUAL_EXPOSURE_VALUE                 = Manuel Pozlama Değeri
+option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS = Parlaklık Kaydırıcısını Kullan
+option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment = Pozlama değeri, Video Ayarları menüsündeki Parlaklık kaydırıcısına göre Minimum Pozlama ile Maksimum Pozlama arasında enterpolasyon yapar
+option.HISTOGRAM_BINS                        = Histogram Aralıkları
+option.HISTOGRAM_TARGET                      = Histogram Hedef CDF Değeri
+
+
+# Misc settings
+
+option.DEBUG_VIEW                      = Hata Ayıklama Görünümü
+option.DEBUG_SAMPLER                   = Hata Ayıklama Örnekleyicisi
+option.TONEMAP_COMPARISON = Etkin
+option.tonemap_left = Sol Mod
+option.tonemap_right = Sağ Mod
+
+value.DEBUG_VIEW.DEBUG_VIEW_NONE       = KAPALI
+value.DEBUG_VIEW.DEBUG_VIEW_SAMPLER    = Örnekleyici
+value.DEBUG_VIEW.DEBUG_VIEW_HISTOGRAM  = Histogram
+value.DEBUG_VIEW.DEBUG_VIEW_WEATHER    = Hava Durumu
+
+value.tonemap_left.tonemap_aces_fit       = Academy Fit
+value.tonemap_left.tonemap_aces_full      = Academy RRT
+value.tonemap_left.tonemap_lottes         = Lottes
+value.tonemap_left.tonemap_hejl_2015      = Hejl 2015
+value.tonemap_left.tonemap_hejl_burgess   = Hejl-Burgess
+value.tonemap_left.tonemap_uncharted_2    = Uncharted 2
+value.tonemap_left.tonemap_tech           = Tech
+value.tonemap_left.tonemap_ozius          = Ozius
+value.tonemap_left.tonemap_reinhard       = Reinhard
+value.tonemap_left.tonemap_reinhard_jodie = Reinhard-Jodie
+
+value.tonemap_right.tonemap_aces_fit       = Academy Fit
+value.tonemap_right.tonemap_aces_full      = Academy RRT
+value.tonemap_right.tonemap_lottes         = Lottes
+value.tonemap_right.tonemap_hejl_burgess   = Hejl-Burgess
+value.tonemap_right.tonemap_hejl_2015      = Hejl 2015
+value.tonemap_right.tonemap_uncharted_2    = Uncharted 2
+value.tonemap_right.tonemap_tech           = Tech
+value.tonemap_right.tonemap_ozius          = Ozius
+value.tonemap_right.tonemap_reinhard       = Reinhard
+value.tonemap_right.tonemap_reinhard_jodie = Reinhard-Jodie
+
+# Distance View 
+
+option.DISTANCE_VIEW                   = Etkin
+option.DISTANCE_VIEW_METHOD            = Yöntem
+option.DISTANCE_VIEW_MAX_DISTANCE      = Azami Mesafe
+suffix.DISTANCE_VIEW_MAX_DISTANCE      = m
+
+value.DISTANCE_VIEW_METHOD.DISTANCE_VIEW_DISTANCE = Mesafe
+value.DISTANCE_VIEW_METHOD.DISTANCE_VIEW_DEPTH    = Derinlik
+
+# Box
+
+option.BOX_MODE                 = Mod
+option.BOX_MODE.comment         = Seçim Kutusu Modu
+value.BOX_MODE.BOX_MODE_NONE    = Varsayılan
+value.BOX_MODE.BOX_MODE_COLOR   = Özel Renk
+value.BOX_MODE.BOX_MODE_RAINBOW = Gökkuşağı
+option.BOX_COLOR_R              = §c▍ §fKırmızı
+option.BOX_COLOR_G              = §a▍ §fYeşil
+option.BOX_COLOR_B              = §9▍ §fMavi
+option.BOX_EMISSION             = Emisyon
+option.BOX_EMISSION.comment     = Rengi 1'in ötesine ölçekler. Bloom gerektirir.
+option.BOX_LINE_WIDTH           = Çizgi Kalınlığı
+
+# Distant Horizons
+
+option.DH_OVERDRAW_DISTANCE     = Aşırı Çizim Mesafesi
+option.DH_OVERDRAW_FADE_LENGTH  = Aşırı Çizim Solma Uzunluğu
+option.NOISE_ON_DH_TERRAIN      = DH Arazisinde Gürültü
+
+
+
+screen.indirect_light                  = Indirect Light
+screen.direct_lighting                 = Direct Lighting
+screen.fog_general                       = General
+screen.fog_environment                   = Environment Fog
+screen.water_fog_coeff_surface           = Surface
+screen.water_fog_coeff_underwater        = Underwater
+screen.shadow_general                  = General
+screen.shadow_quality                      = Kalite
+screen.bloom                             = Bloom
+screen.dof                               = Depth of Field
+screen.anti_aliasing                     = Anti-Aliasing
+screen.camera                            = Camera
+option.WIND_EFFECTS                    = Wind Effects
+option.WIND_EFFECTS.comment            = Makes ground plants and leaves sway in the wind.\n\nTo add more waving blocks, add them to categories 10016, 10017, 10018, or 10019 in shaders/block.properties.
+option.RANDOM_WEATHER_VARIATION.comment = Introduces natural variation into local weather conditions.
+option.BIOME_WEATHER_VARIATION.comment = Makes weather patterns respond to the climate of the current biome.
+option.WIND_INTENSITY_OVERRIDE           = Intensity
+option.WIND_INTENSITY_OVERRIDE.comment   = Sets the baseline wind intensity when Random Variation is disabled. Weather conditions and Windiness Bias can still affect the final wind strength.
+option.SHADOW.comment = Enables shadow mapping for the scene.
+option.SHADOW_PCF.comment = Uses percentage-closer filtering to soften shadow-map edges.
+option.SHADOW_SSRT.comment = Extends shadowing beyond the shadow-map distance using screen-space ray tracing.
+option.SHADOW_SOFTNESS                  = Shadow Softness
+option.SHADOW_SOFTNESS.comment          = Adjusts the overall softness of filtered shadows.
+option.BLOCK_ENTITY_SHADOWS.comment = Allows block entities, such as chests and signs, to cast shadows.
+option.SSS_SHEEN_INTENSITY = SSS Sheen Intensity
+option.SSS_SHEEN_INTENSITY.comment = Adjusts the strength of the specular sheen effect on plants and leaves.
+option.NETHER_USE_BIOME_COLOR.comment = Uses the biome color when calculating Nether lighting.
+option.LIGHTNING_FLASH_INTENSITY         = Lightning Flash Intensity
+option.LIGHTNING_FLASH_INTENSITY.comment = Adjusts the brightness of cloud illumination during lightning flashes.
+option.LIGHTNING_FLASH.comment = Adds flashes of light to the clouds during thunderstorms.
+option.RAINBOWS.comment = Displays rainbows when weather and sunlight conditions allow them to appear.
+option.CLOUDS_NOCTILUCENT.comment = Enables high-altitude noctilucent clouds.
+option.POM.comment = Enables parallax occlusion mapping for supported resource-pack textures.
+option.WATER_WAVES.comment = Enables animated wave patterns on the water surface.
+option.BLOOM_UPSAMPLING_FILTER.comment = Selects the filter used when upscaling the bloom effect.
+option.ADVANCED_EXPOSURE.comment = Selects the method used to calculate automatic exposure.
+option.DH_OVERDRAW_DISTANCE.comment = Sets how far Distant Horizons terrain is rendered beyond the normal world render distance.
+option.DH_OVERDRAW_FADE_LENGTH.comment = Controls the distance over which Distant Horizons terrain fades out at the edge of its overdraw range.
+option.NOISE_ON_DH_TERRAIN.comment = Applies shader noise to Distant Horizons terrain.
+
+option.END_FOG_INTENSITY                    = End Sisi Yoğunluğu
+option.END_FOG_INTENSITY.comment            = End boyutundaki hacimsel sisin yoğunluğunu ayarlar. Hacimsel sis gerektirir.
+screen.fog_mist_coefficients = Mist
+screen.fog_mist_coefficients.comment = Controls Mist's base density, RGB extinction/scattering tint, and single-scattering albedo.
+screen.fog_mist = Mist
+screen.fog_mist.comment = Advanced Mist layer height, vertical falloff, scattering anisotropy, and direct-light attenuation quality.
+option.AIR_FOG_MIST_DENSITY = Density
+option.AIR_FOG_MIST_DENSITY.comment = Normalized Mist Density from 0.0 to 1.0. The control maps to a base extinction coefficient of 0.0-0.02 per block before weather and biome modulation; 1.0 produces very dense mist.
+option.AIR_FOG_MIST_R = §c▍ §fMist Red
+option.AIR_FOG_MIST_R.comment = Controls the red-channel extinction and scattering tint of atmospheric mist.
+option.AIR_FOG_MIST_G = §a▍ §fMist Green
+option.AIR_FOG_MIST_G.comment = Controls the green-channel extinction and scattering tint of atmospheric mist.
+option.AIR_FOG_MIST_B = §9▍ §fMist Blue
+option.AIR_FOG_MIST_B.comment = Controls the blue-channel extinction and scattering tint of atmospheric mist.
+option.AIR_FOG_MIST_ALBEDO = Single Scattering Albedo
+option.AIR_FOG_MIST_ALBEDO.comment = Sets the fraction of mist extinction that is redirected as scattering. Higher values make the mist brighter without increasing its total extinction.
+option.AIR_FOG_MIST_ADVANCED_SHADING = Advanced Mist Shading
+option.AIR_FOG_MIST_ADVANCED_SHADING.comment = Adds secondary sun-ray integration through the mist for more realistic directional light attenuation in volumetric fog. This has an additional performance cost; Mist Lighting Steps controls its quality.
+option.AIR_FOG_MIST_ALTITUDE = Mist Altitude
+option.AIR_FOG_MIST_ALTITUDE.comment = Sets the maximum height of the mist layer above sea level. A smooth fade prevents a hard horizontal boundary.
+option.AIR_FOG_MIST_FALLOFF = Mist Falloff
+option.AIR_FOG_MIST_FALLOFF.comment = Controls how quickly mist density thins with height above sea level.
+option.AIR_FOG_MIST_ANISOTROPY = Mist Mie Anisotropy
+option.AIR_FOG_MIST_ANISOTROPY.comment = Controls the forward-scattering bias of the mist aerosol phase function.
+option.AIR_FOG_MIST_LIGHTING_STEPS = Mist Lighting Steps
+option.AIR_FOG_MIST_LIGHTING_STEPS.comment = Number of samples along the sun direction used by Advanced Mist Shading. More steps improve light attenuation accuracy at additional performance cost.
+screen.water_surface = Water Surface
+option.WATER_TEXTURE_INTENSITY = Intensity
+option.WATER_TEXTURE_INTENSITY.comment = Controls the strength of the water texture highlights.
+option.REFRACTIONS.comment = Enables or disables screen-space refractions.
+screen.tonemap_comparison = Ton Eşleme Karşılaştırması
+option.TONEMAP_SPLIT = Bölme Konumu
+
+# Color Grading
+screen.CGRADE=Color Grading
+screen.GRADING_BASIC=Basic
+screen.GRADING_LGG=Lift, Gamma & Gain
+screen.GRADING_CURVE=Perceptual Curve
+screen.GRADING_SPLIT=Split Toning
+screen.GRADING_SELECTIVE=Selective Color
+screen.ACES=Academy Color (ACES)
+option.DO_COLOR_GRADING=Color Grading
+option.DO_COLOR_GRADING.comment=Enables the adjustable color-grading pipeline and its grading controls.
+option.GRADE_BRIGHTNESS=Brightness
+option.GRADE_CONTRAST=Contrast
+option.GRADE_SATURATION=Saturation
+option.GRADE_WHITE_BALANCE=White Balance (K)
+option.GRADE_ORANGE_SAT_BOOST=§c▍ §fOrange Saturation
+option.GRADE_TEAL_SAT_BOOST=§b▍ §fTeal Saturation
+option.GRADE_GREEN_SAT_BOOST=§a▍ §fGreen Saturation
+option.GRADE_GREEN_HUE_SHIFT=§a▍ §fGreen Hue Shift
+option.GRADE_PIVOT=Contrast Pivot
+option.GRADE_VIBRANCE=Vibrance
+option.GRADE_LIFT_R=§c▍ §fLift — Red
+option.GRADE_LIFT_G=§a▍ §fLift — Green
+option.GRADE_LIFT_B=§9▍ §fLift — Blue
+option.GRADE_GAMMA_R=§c▍ §fGamma — Red
+option.GRADE_GAMMA_G=§a▍ §fGamma — Green
+option.GRADE_GAMMA_B=§9▍ §fGamma — Blue
+option.GRADE_GAIN_R=§c▍ §fGain — Red
+option.GRADE_GAIN_G=§a▍ §fGain — Green
+option.GRADE_GAIN_B=§9▍ §fGain — Blue
+option.GRADE_OKLAB_PIVOT=Perceptual Pivot
+option.GRADE_OKLAB_CONTRAST=Perceptual Contrast
+option.GRADE_BLACK_POINT=Black Point
+option.GRADE_WHITE_POINT=White Point
+option.GRADE_SHADOW_LOW=Shadow Range Start
+option.GRADE_SHADOW_HIGH=Shadow Range End
+option.GRADE_HIGHLIGHT_LOW=Highlight Range Start
+option.GRADE_HIGHLIGHT_HIGH=Highlight Range End
+option.GRADE_SHADOW_STRENGTH=Shadow Hue Strength
+option.GRADE_SHADOW_HUE=Shadow Hue Rotation
+option.GRADE_MID_STRENGTH=Midtone Hue Strength
+option.GRADE_MID_HUE=Midtone Hue Rotation
+option.GRADE_HIGHLIGHT_STRENGTH=Highlight Hue Strength
+option.GRADE_HIGHLIGHT_HUE=Highlight Hue Rotation
+option.GRADE_SHADOW_TINT_SAT=Shadow Tint Saturation
+option.GRADE_SHADOW_TINT_HUE=Shadow Tint Hue
+option.GRADE_HIGHLIGHT_TINT_SAT=Highlight Tint Saturation
+option.GRADE_HIGHLIGHT_TINT_HUE=Highlight Tint Hue
+option.GRADE_SELECTIVE_BLEND=Selective Blend
+option.ACES_RRT_EXPOSURE_BIAS=Input Exposure Bias
+option.ACES_RRT_GAMMA_LIFT=Gamma Lift
+option.ACES_RRT_GLOW_GAIN_OFFSET=Glow Gain Offset
+option.ACES_RRT_SAT_OFFSET=Input Saturation Offset
+option.ACES_ODT_SAT_OFFSET=Output Saturation Offset
+option.TONEMAP_OPERATOR=Tonemap Operator
+option.TONEMAP_OPERATOR.comment=Selects the tone-mapping operator used to convert HDR colors for display.
+value.TONEMAP_OPERATOR.tonemap_aces_fit=Academy Fit
+value.TONEMAP_OPERATOR.tonemap_aces_full=Academy RRT
+value.TONEMAP_OPERATOR.tonemap_lottes=Lottes
+value.TONEMAP_OPERATOR.tonemap_hejl_2015=Hejl 2015
+value.TONEMAP_OPERATOR.tonemap_hejl_burgess=Hejl-Burgess
+value.TONEMAP_OPERATOR.tonemap_tech=Tech
+value.TONEMAP_OPERATOR.tonemap_uncharted_2=Uncharted 2
+value.TONEMAP_OPERATOR.tonemap_ozius=Ozius
+value.TONEMAP_OPERATOR.tonemap_reinhard=Reinhard
+value.TONEMAP_OPERATOR.tonemap_reinhard_jodie=Reinhard-Jodie
+
+# Lens flare
+screen.lens_flare= Lens Flare
+option.LENS_FLARE_TOGGLE=Flare
+option.LENS_FLARE_TOGGLE.comment=Enables the lens flare effect.
+option.LENS_FLARE_HALO_TOGGLE=Halo
+option.LENS_FLARE_HALO_TOGGLE.comment=Enables the halo component of the lens flare.
+option.LENS_FLARE_INTENSITY=Flare Intensity
+option.LENS_FLARE_THRESHOLD=Threshold
+option.LENS_FLARE_GHOST_COUNT=Flare Count
+option.LENS_FLARE_GHOST_SPACE=Flare Spacing
+option.LENS_FLARE_HALO_RAD=Halo Radius
+option.LENS_FLARE_HALO_DEPTH=Halo Depth
+
+# Anti-Aliasing
+option.RESOLUTION_SCALE=TAAU Ratio
+option.RESOLUTION_SCALE.comment=Rendering scale for temporal upscaling. 1.00 is native resolution; lower values render fewer pixels and upscale with TAA.
+option.TAAU_FXAA_POST_PASS=FXAA Pass
+option.TAAU_FXAA_POST_PASS.comment=Applies an extra pass of FXAA after the TAA(U) to smooth out remaining aliasing.
+option.CAS_STRENGTH=Image Sharpen Strength
+option.CAS_STRENGTH.comment=Controls the strength of Contrast-Adaptive Sharpening applied to the final image.
+option.TAA_BLEND_WEIGHT=Minimum Sample Weight
+option.TAA_BLEND_WEIGHT.comment=Minimum weight of the current frame in temporal accumulation. Higher values reduce anti-aliasing and upscaling sharpness.
+option.TAA_ANTI_FLICKER=Anti-Flicker
+option.TAA_ANTI_FLICKER.comment=Reduces flickering from aggressive clipping at the cost of increased ghosting.
+option.TAA_LUMA_REJECTION=Luminance Rejection
+option.TAA_LUMA_REJECTION.comment=Controls how strongly luminance differences reject history samples during temporal clipping.
+option.RESAMPLING_PARAM=Lanczos Sharpness
+option.RESAMPLING_PARAM.comment=Controls the sharpness of the Lanczos resampling filter. Lower values are sharper, higher values are softer.
+screen.crepuscular_rays = Crepuscular Rays
+option.CREPUSCULAR_RAYS = Enabled
+option.CREPUSCULAR_RAYS.comment = Light shafts through the clouds
+option.CREPUSCULAR_RAYS_INTENSITY = Intensity
+option.CREPUSCULAR_RAYS_STEPS_HORIZON = Horizon Steps
+option.CREPUSCULAR_RAYS_STEPS_ZENITH = Zenith Steps
+option.minimum_ambient_illum              = Min Ambient Light
+option.minimum_ambient_illum.comment = Minimum ambient light contribution.

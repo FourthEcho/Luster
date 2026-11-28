@@ -1,23 +1,21 @@
-/*
-====================================================================================================
-
-    Copyright (C) 2026 FourthEcho
-
-    All Rights Reserved unless otherwise explicitly stated.
-
-
-    By downloading this you have agreed to the license and terms of use.
-    These can be found inside the included license-file.
-
-    Violating these terms may be penalized with actions according to the Digital Millennium
-    Copyright Act (DMCA), the Information Society Directive and/or similar laws
-    depending on your country.
-
-====================================================================================================
-*/
-
 #version 400 compatibility
 #define WORLD_END
 #define PROGRAM_DEFERRED1
 #define vsh
-#include "/program/deferred/clouds.vsh"
+/*
+--------------------------------------------------------------------------------
+
+  Luster Shader by FourthEcho
+
+  program/deferred/clouds:
+  No clouds in this dimension.
+
+--------------------------------------------------------------------------------
+*/
+
+out vec2 uv;
+
+void main() {
+    uv = gl_MultiTexCoord0.xy;
+    gl_Position = vec4(gl_Vertex.xy * 2.0 - 1.0, 0.0, 1.0);
+}
