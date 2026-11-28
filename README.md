@@ -1,4 +1,4 @@
-A realistic shader with Apple Silicon in mind - Work in Progress
+ realistic shaderpack yet with a stylized edge.
 ## Community
 
 * Join my [Discord server](https://discord.gg/HfJ4YtAhu) for questions, suggestions, development updates, and Luster discussion
@@ -16,34 +16,29 @@ A realistic shader with Apple Silicon in mind - Work in Progress
 
 ## Features
 
-* Fully revamped sky, weather, water, and lighting
-* Detailed clouds with multiple different types and layers
-* Immersive weather providing different skies each day
-* Screen-space path tracing
-* Soft shadows with variable-size penumbras
-* Detailed ambient occlusion (GTAO)
-* Full labPBR material support
+* Dyanmic soft shadows with variable-size penumbras
+* Temporal Anti-Aliasing and Upscaling (TAAU)
+* Volumetric and planar clouds
+* Screen-space path-tracing (SSPT)
+* Ray-marched atmosphere (following Hillaire's multiple scattering approach)
+* Froxel based volumetric fog
+* Random per-day and daytime driven weather parameters controlling clouds and fog
+* LabPBR and oldPBR resource pack support
 * screen-space reflections
-* Volumetric fog
-* Improved image quality TAA, FXAA, and CAS
-* Advanced temporal upscaling with TAAU
-* ACES tonemapping
-* Camera effects: bloom, depth of field, motion blur, lens flare, vignette
+* Various different tonemapping options
+* Various optional camera effects
 * Advanced Global and Local exposure
-* Low, Medium, High, Ultra profiles
 
-## Compatibility
+## GPU vendors
+
+* Intel 
+* Nvidia 
+* AMD 
+* Apple (Please use the experimental iris-vulkun build to use this shaderpack from the iris discord, https://discord.com/channels/774352792659820594/883067831485366304)
 
 ### Shader loaders
 
 * [Iris](https://modrinth.com/mod/iris)
-
-### GPU vendors
-
-* Nvidia
-* AMD
-* Intel
-* Apple Silicon
 
 ### Mods
 
