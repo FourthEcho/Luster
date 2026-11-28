@@ -1,89 +1,22 @@
-# Luster Shaders License Agreement
+Luster Shaders License Agreement 
 
 Copyright © 2026 Shashank Gowda ("FourthEcho")
 
 All rights reserved unless otherwise explicitly stated.
 
 Any person obtaining a copy of this software package ("Luster Shaders") may:
+- Use Luster Shaders for personal use.
+- Use Luster Shaders for screenshots, videos, streams, and other non-commercial media.
+- Modify Luster Shaders for personal use.
+- Examine and learn from Luster Shaders's source code.
+- Redistribute modified or unmodified portions of Luster Shaders with the following exceptions:
+    - You may not redistribute Luster Shaders or derivative works on platforms that provide direct or indirect monetary compensation to creators (e.g. Modrinth, CurseForge) without my explicit written permission.
+    - You may not demand money in exchange for copies of Luster Shaders or derivative works without my explicit written permission.
+- Redistribute Luster Shaders as part of a (non-commercial) Modpack.
 
-* Use Luster Shaders for personal use.
-* Use Luster Shaders for screenshots, videos, streams, and other non-commercial media.
-* Modify Luster Shaders for personal use.
-* Examine and learn from Luster Shaders's source code.
-* Create private modifications or derivative works of Luster Shaders for personal use.
+This license document is to be included in all substantial copies of Luster Shaders.
 
-The following restrictions apply to Luster-original material:
+Luster Shaders is built upon Photon Shaders by Benjamin Stott ("SixthSurge"). Photon material remains subject to the Photon Shaders License Agreement: https://github.com/sixthsurge/photon?tab=License-1-ov-file
 
-* You may not redistribute Luster Shaders, or any derivative work containing Luster-original material, without explicit written permission from the copyright holder.
-* You may not publish, upload, mirror, or otherwise distribute Luster-original material, or derivative works containing such material, on platforms including but not limited to Modrinth, CurseForge, GitHub Releases, GitLab, direct-download sites, or other public distribution services without explicit written permission from the copyright holder.
-* You may not sell, sublicense, rent, lease, or otherwise commercially distribute Luster-original material, or derivative works containing such material, without explicit written permission from the copyright holder.
-* You may not demand or solicit payment in exchange for copies of Luster-original material or derivative works containing such material without explicit written permission from the copyright holder.
-* You may not claim Luster-original material as your own work.
-* You may not remove, conceal, or alter copyright notices, license notices, attribution notices, or other notices required by this license or applicable third-party licenses.
-* You may not use the Luster name, logo, branding, or other identifying marks to imply that a modified or derivative work is an official release of Luster Shaders without explicit written permission from the copyright holder.
-* You may not redistribute a modified version under the name "Luster Shaders" or any substantially confusingly similar name without explicit written permission from the copyright holder.
-* You may not use Luster-original source code, assets, documentation, presets, configurations, or other original material as the basis of another publicly distributed project without explicit written permission from the copyright holder.
+LUSTER SHADERS IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH LUSTER SHADERS OR THE USE OR OTHER DEALINGS IN LUSTER SHADERS.
 
-Private modifications that are not distributed to other persons do not require permission.
-
-For the purposes of this license, "Luster-original material" means material created by FourthEcho and added to, substantially modified in, or otherwise authored for Luster Shaders, including original shader code, rendering systems, algorithms, configuration, settings, scripts, documentation, artwork, presets, language work, and other original contributions for which FourthEcho holds the applicable copyright rights.
-
-This license does not apply to material that FourthEcho does not own or control.
-
-Luster Shaders is based substantially upon Photon Shaders by Benjamin Stott ("SixthSurge"). Photon-derived material, unchanged Photon material, and other material originating from Photon remain subject to the Photon Shaders License Agreement reproduced below. Nothing in this license is intended to revoke, replace, restrict, or override permissions granted by the Photon Shaders License Agreement with respect to Photon material.
-
-Where a file or other work contains both Luster-original material and third-party material, this license applies only to the Luster-original portions. The third-party portions remain subject to their respective licenses and terms.
-
-Luster Shaders also contains or references other third-party material. Separate licenses and notices are retained in their respective locations and remain independent of this license, including:
-
-* `shaders/lib/academy/license.md` — Academy Color Encoding System (ACES) license.
-* `shaders/program/grade/grade.fsh` — Lottes and Hejl 2015 tone-mapping operators via the GLSL port from Damien Seguin's `shaders-tone-map` (MIT license, embedded inline).
-* `shaders/lib/util/bicubic.glsl` — efficient bicubic filtering by MJP (MIT license, embedded inline).
-
-Additional third-party contributions, techniques, references, translations, textures, images, and other material identified in the Luster documentation, source comments, acknowledgements, or other notices remain subject to their respective rights and licenses. This includes third-party contributions credited in the Luster README.
-
-Nothing in this license grants permission to redistribute or relicense third-party material beyond the permissions already granted by its applicable license.
-
-Any permission granted under this license applies only to the specific permission granted and does not constitute a transfer of copyright ownership or a general license to Luster-original material.
-
-This license document is to be included in all substantial copies of Luster Shaders that are permitted to be distributed under this license.
-
-LUSTER SHADERS IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT, OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH LUSTER SHADERS OR THE USE OR OTHER DEALINGS IN LUSTER SHADERS.
-
----
-
-# Other Licenses
-
-## Photon Shaders License Agreement
-
-Copyright © 2021-2025 Benjamin Stott ("SixthSurge")
-
-All rights reserved unless otherwise explicitly stated.
-
-Any person obtaining a copy of this software package ("Photon Shaders") may:
-
-* Use Photon Shaders, including for commercially published screenshots and videos.
-* Modify Photon Shaders for personal use.
-* Examine and learn from Photon Shaders's source code.
-* Redistribute modified or unmodified portions of Photon Shaders with the following exceptions:
-
-  * You may not redistribute Photon Shaders or derivative works on platforms that provide direct or indirect monetary compensation to creators (e.g. Modrinth, CurseForge) without my explicit written permission.
-  * You may not demand money in exchange for copies of Photon Shaders or derivative works without my explicit written permission.
-* Redistribute Photon Shaders as part of a (commercial) Modpack.
-
-This license document is to be included in all substantial copies of Photon Shaders.
-
-PHOTON SHADERS IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH PHOTON SHADERS OR THE USE OR OTHER DEALINGS IN PHOTON SHADERS.
-
----
-
-# Separate Third-Party License Files
-
-The following licenses are intentionally maintained separately in their respective directories and are not replaced or superseded by the Luster Shaders License Agreement:
-
-* `shaders/lib/academy/license.md` — Academy Color Encoding System (ACES) license.
-
-Other third-party material carries its license text embedded inline alongside the code it originates from in the corresponding shader file, which is not replaced or superseded by the Luster Shaders License Agreement either:
-
-* `shaders/program/grade/grade.fsh` — Lottes and Hejl 2015 tone-mapping operators via the GLSL port from Damien Seguin's `shaders-tone-map` (MIT license).
-* `shaders/lib/util/bicubic.glsl` — efficient bicubic filtering by MJP (MIT license).
