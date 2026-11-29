@@ -74,7 +74,7 @@ const vec3 gate_bb = gate_a * (exp(gate_b / BLOCKLIGHT_TEMPERATURE) - 1.0);
 const vec3 gate_blocklight_color
     = (min(gate_bb.r, min(gate_bb.g, gate_bb.b)) / gate_bb) * BLOCKLIGHT_I;
 
-const float max_frames = 128.0;
+const float max_frames = float(sspt_max_frames);
 const float adapt_strength = 1.4;
 
 float luminance(vec3 color) {
@@ -289,14 +289,11 @@ void main() {
 
             vec4 history_g = texelFetch(colortex24, history_texel, 0);
 
-            float history_distance = sqr(history_g.w) * far;
-            float depth_delta = max(
-                0.0,
-                history_distance - length(scene_pos)
-                    - abs(camera_movement.z)
-            );
+            float history_distance = sqr(history_g.w);
+            float depth_delta = abs(history_distance - current_distance)
+                - abs(camera_movement.z) / far;
             bool depth_match
-                = depth_delta / max(length(scene_pos), 1e-6) < 0.1;
+                = depth_delta / max(current_distance, 1e-6) < 0.1;
 
             if (depth_match) {
                 vec4 history_color = max0(texelFetch(colortex25, history_texel, 0));
@@ -314,8 +311,8 @@ void main() {
             // Accumulation alpha schedule
             float frames = min(matched_frames + 1.0, max_frames);
                 history_frames = frames;
-            float alpha_color = max(0.01, 1.0 / frames);
-            float alpha_variance = max(0.02, 1.0 / frames);
+            float alpha_color = max(0.005, 1.0 / frames);
+            float alpha_variance = max(0.01, 1.0 / frames);
 
             // Adaptive rejection from the lightmap delta
             float adapt_delta = sqr(
@@ -335,10 +332,10 @@ void main() {
                     ) * 0.9 * (1.0 - lightmap)
                 );
 
+            vec3 current_light = spatial_color(texel);
+
             alpha_color = max(rejection, alpha_color);
             alpha_variance = max(rejection, alpha_variance);
-
-            vec3 current_light = spatial_color(texel);
 
             float current_luma = luminance(current_light);
             vec2 current_variance = vec2(current_luma, sqr(current_luma));

@@ -31,7 +31,9 @@ in vec2 uv;
 uniform sampler2D noisetex;
 
 uniform sampler2D colortex1;  // gbuffer 0
+uniform sampler2D colortex4;  // sky map
 uniform sampler2D colortex6;  // ambient occlusion (ao, sss, bent normal)
+uniform sampler2D colortex17; // directional visibility
 uniform sampler2D colortex14; // ao history data (reversed depth, age)
 uniform sampler2D colortex19; // emissive radiance
 uniform sampler2D colortex27; // pre-albedo direct lighting
@@ -39,6 +41,15 @@ uniform sampler2D colortex27; // pre-albedo direct lighting
 uniform sampler2D depthtex1;
 
 uniform int isEyeInWater;
+
+uniform float sunAngle;
+uniform vec3 sun_dir;
+uniform vec3 moon_dir;
+uniform float time_sunrise;
+uniform float time_sunset;
+uniform float eyeAltitude;
+uniform float rainStrength;
+uniform float biome_may_snow;
 
 uniform int frameCounter;
 
@@ -63,6 +74,10 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
+#include "/lib/atmos/projection.glsl"
+
+#define SKYVIEW_BLUR 2
+#include "/lib/light/colors.glsl"
 
 #include "/lib/brdf/hammon.glsl"
 
@@ -310,9 +325,15 @@ void decode_gbuffer_0(
     normal_scene = decode_unit_vector(data[2]);
 }
 
-// Emission is read directly from the finished emitter buffer at the hit
-vec3 hit_emission(ivec2 hit_texel) {
-    return texelFetch(colortex19, hit_texel, 0).rgb;
+// Emission is read from distance-matched mips so distant emitters stay smooth
+vec3 hit_emission(ivec2 hit_texel, float hit_distance) {
+    float mip = log2(clamp(hit_distance, 2.0, 16.0));
+
+    return textureLod(
+        colortex19,
+        (vec2(hit_texel) + 0.5) / vec2(textureSize(colortex19, 0)),
+        mip
+    ).rgb;
 }
 
 vec3 traced_water_attenuation(vec3 view_pos, vec3 hit_view_pos) {
@@ -349,12 +370,16 @@ vec3 trace_indirect(
     vec3 scene_normal,
     vec2 dither,
     bool hand,
-    float contact_ao
+    float contact_ao,
+    vec3 bent_normal_scene,
+    vec3 directional_visibility,
+    float skylight_level
 ) {
     vec3 view_normal = mat3(gbufferModelView) * scene_normal;
 
     vec3 emission = vec3(0.0);
     vec3 bounce = vec3(0.0);
+    vec3 sky_light = vec3(0.0);
 
     // R2 sequence constants (plastic constant)
     const float a1 = 1.0 / 1.3247179572447460;
@@ -433,7 +458,7 @@ vec3 trace_indirect(
                 );
                     emission_falloff = cube(emission_falloff);
 
-                emission += hit_emission(hit_texel) * emission_falloff;
+                emission += hit_emission(hit_texel, hit_distance) * emission_falloff;
 
                 // Direct-light bounce from the pre-albedo lighting buffer;
                 // BRDF weighted and finished with the AO scalar
@@ -452,7 +477,44 @@ vec3 trace_indirect(
                     break;
                 }
             } else {
-                // Skylight is handled by the SH skylight pass
+                // Sky misses sample the Hillaire skyview LUTs with fake bounce
+                vec3 world_dir = normalize(
+                    mat3(gbufferModelViewInverse) * ray_direction
+                );
+                float ground_occlusion
+                    = exp(-max0(-world_dir.y) * pi * pi * 0.5);
+                float sky_level = clamp(skylight_level, 0.0, 1.0);
+
+                vec3 sky_radiance = min(
+                    max0(atmosphere_scattering(
+                        world_dir,
+                        get_sun_light_color(),
+                        sun_dir,
+                        get_moon_light_color(),
+                        moon_dir,
+                        atmosphere_view_height(eyeAltitude)
+                    ) * get_skylight_boost()),
+                    vec3(8.0)
+                );
+
+                vec3 sun_sky = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
+                vec3 ambient_sky = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
+                vec3 fake_bounce = (sun_sky + ambient_sky) * 0.04
+                    * pow4(sky_level);
+                sky_radiance = mix(fake_bounce, sky_radiance, ground_occlusion);
+
+                float up = clamp01(bent_normal_scene.y);
+                float side = length(bent_normal_scene.xz);
+                float down = clamp01(-bent_normal_scene.y);
+                float sky_visibility = dot(
+                    directional_visibility,
+                    vec3(up, side, down)
+                ) / max(up + side + down, eps);
+
+                float sky_falloff = pow(sqr(sky_level), sspt_lightmap_blend);
+
+                sky_light += sky_radiance * clamp01(sky_visibility)
+                    * sky_falloff * contribution * hit_attenuation;
                 break;
             }
         }
@@ -460,10 +522,11 @@ vec3 trace_indirect(
 
     emission *= rcp(float(sspt_spp));
     bounce *= rcp(float(sspt_spp));
+    sky_light *= rcp(float(sspt_spp));
 
     emission *= float(!hand);
 
-    return emission + bounce;
+    return emission + bounce + sky_light;
 }
 
 // ------------
@@ -534,12 +597,29 @@ void main() {
     float lightmap_gate = pow(clamp(blocklight_level, 0.0, 1.0), 5.0)
         * sqr(contact_ao) * sspt_lightmap_blend;
 
+    vec4 ambient_data = texture(colortex6, uv);
+    vec2 bent_xy = ambient_data.zw * 2.0 - 1.0;
+    vec3 bent_normal_scene = vec3(
+        bent_xy,
+        sqrt(clamp01(1.0 - dot(bent_xy, bent_xy)))
+    );
+    bent_normal_scene = mat3(gbufferModelViewInverse) * bent_normal_scene;
+    if (dot(bent_normal_scene, flat_normal_scene) <= eps) {
+        bent_normal_scene = flat_normal_scene;
+    }
+
+    vec3 directional_visibility = clamp01(texture(colortex17, uv).xyz);
+    vec2 light_levels = unpack_unorm_2x8(gbuffer_data_0.w);
+
     vec3 indirect_light = trace_indirect(
         view_pos,
         flat_normal_scene,
         dither,
         is_hand,
-        contact_ao
+        contact_ao,
+        bent_normal_scene,
+        directional_visibility,
+        light_levels.y
     );
 
     sspt_result = vec4(indirect_light, lightmap_gate);

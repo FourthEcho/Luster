@@ -222,7 +222,6 @@ vec3 light_color, ambient_color;
 #include "/lib/light/emitter.glsl"
 #include "/lib/brdf/material.glsl"
 #include "/lib/brdf/hammon.glsl"
-#include "/lib/util/sphericalHarmonics.glsl"
 #if !defined INCLUDE_LIGHTING_HANDHELD
 #define INCLUDE_LIGHTING_HANDHELD
 
@@ -448,7 +447,7 @@ vec3 get_sky_lighting(
     vec3 skylight_up = skylight;
 
     // Hammon-style multiple-scattering fill keeps rough surfaces from going
-    // flat under the directional SH skylight.
+    // flat under the ambient skylight.
     skylight += 0.1159 * material.roughness * ambient_color;
 
     // Skylight SSS
@@ -849,11 +848,7 @@ void main() {
     // Get light colors
 
     light_color = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
-#if defined WORLD_OVERWORLD && defined DIRECTIONAL_SKYLIGHT
-    ambient_color = texelFetch(colortex4, ivec2(191, 11), 0).rgb;
-#else
     ambient_color = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
-#endif
 
     // Space conversions
 

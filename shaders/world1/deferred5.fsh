@@ -141,12 +141,6 @@ flat in CloudsParameters clouds_params;
 flat in vec3 sun_color;
 flat in vec3 moon_color;
 flat in OverworldFogParameters fog_params;
-#if defined DIRECTIONAL_SKYLIGHT
-flat in mat3 sky_sh_0;
-flat in mat3 sky_sh_1;
-flat in mat3 sky_sh_2;
-flat in vec3 skylight_up;
-#endif
 flat in float rainbow_amount;
 #endif
 
@@ -167,7 +161,6 @@ const bool colortex11MipmapEnabled = true;
 #include "/lib/light/emitter.glsl"
 #include "/lib/brdf/material.glsl"
 #include "/lib/brdf/hammon.glsl"
-#include "/lib/util/sphericalHarmonics.glsl"
 #if !defined INCLUDE_LIGHTING_HANDHELD
 #define INCLUDE_LIGHTING_HANDHELD
 
@@ -392,45 +385,10 @@ vec3 get_sky_lighting(
 ) {
     vec3 lighting = vec3(0.0f);
 
-#if defined WORLD_OVERWORLD && defined PROGRAM_DEFERRED4 && defined DIRECTIONAL_SKYLIGHT
-    sh3 sky_sh_compat = sh3(sky_sh_0, sky_sh_1, sky_sh_2);
-
-    vec3 visibility = clamp(
-        mix(vec3(ao), directional_visibility, 0.75),
-        0.0,
-        1.0
-    );
-
-    vec3 up_dir = vec3(0.0, 1.0, 0.0);
-    vec3 down_dir = vec3(0.0, -1.0, 0.0);
-    vec3 side_dir = normalize_safe(vec3(bent_normal.x, 0.0, bent_normal.z));
-    if (dot(side_dir, side_dir) <= eps) {
-        side_dir = vec3(1.0, 0.0, 0.0);
-    }
-
-    vec3 weights = vec3(
-        clamp01(bent_normal.y),
-        length(bent_normal.xz),
-        clamp01(-bent_normal.y)
-    );
-    weights /= max(dot(weights, vec3(1.0)), eps);
-
-    vec3 skylight =
-          sh_evaluate_irradiance(sky_sh_compat, up_dir, visibility.x)
-            * weights.x
-        + sh_evaluate_irradiance(sky_sh_compat, side_dir, visibility.y)
-            * weights.y
-        + sh_evaluate_irradiance(sky_sh_compat, down_dir, visibility.z)
-            * weights.z;
-
-    skylight = mix(skylight_up, skylight, sqr(light_levels.y));
-#else
     vec3 skylight = ambient_color * ao;
     vec3 skylight_up = skylight;
-#endif
 
-    // Hammon-style multiple-scattering fill keeps rough surfaces from going
-    // flat under the directional SH skylight.
+    // Fill keeps rough surfaces from going flat under the ambient skylight.
     skylight += 0.1159 * material.roughness * ambient_color;
 
     // Skylight SSS
@@ -568,6 +526,7 @@ vec3 get_diffuse_lighting(
 
     // Skylight
 
+#if !defined SSPT_ACTIVE
     lighting += get_sky_lighting(
         material,
         bent_normal,
@@ -577,6 +536,7 @@ vec3 get_diffuse_lighting(
         directional_lighting,
         directional_visibility
     );
+#endif
 
     // Blocklight
 

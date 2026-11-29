@@ -137,6 +137,9 @@ vec4 atrous(ivec2 texel, const int size) {
     vec3 center_albedo = normalize(
         texelFetch(colortex20, material_texel(texel), 0).rgb + vec3(0.01)
     );
+    float center_emission = luminance(
+        max0(texelFetch(colortex19, material_texel(texel), 0).rgb)
+    );
 
     // Pixel age drives how aggressively the filter converges
     float frames = texelFetch(colortex25, clamp(texel, ivec2(0), buffer_size() - 1), 0).a;
@@ -157,6 +160,12 @@ vec4 atrous(ivec2 texel, const int size) {
 
     float normal_exp = mix(2.0, 8.0, clamp01(frames / 8.0)) * sspt_filter_normal_exp;
 
+    // Fixed taps with emitter guides keep fine highlights from smearing
+    ivec2 tap_offset = ivec2(0);
+
+    vec3 color_min = center_color.rgb;
+    vec3 color_max = center_color.rgb;
+
     vec3 total = center_color.rgb;
     vec3 total_weight = vec3(1.0);
     float total_variance = center_color.a;
@@ -165,7 +174,7 @@ vec4 atrous(ivec2 texel, const int size) {
     const int r = int(sspt_filter_radius);
     for (int y = -r; y <= r; ++y) {
         for (int x = -r; x <= r; ++x) {
-            ivec2 p = texel + ivec2(x, y) * size;
+            ivec2 p = texel + ivec2(x, y) * size + tap_offset;
 
             if (x == 0 && y == 0) continue;
 
@@ -179,6 +188,12 @@ vec4 atrous(ivec2 texel, const int size) {
             vec3 current_albedo = normalize(
                 texelFetch(colortex20, material_texel(p), 0).rgb + vec3(0.01)
             );
+            float current_emission = luminance(
+                max0(texelFetch(colortex19, material_texel(p), 0).rgb)
+            );
+
+            color_min = min(color_min, current_color.rgb);
+            color_max = max(color_max, current_color.rgb);
 
             vec3 color_delta = abs(center_color.rgb - current_color.rgb)
                 / clamp(sqrt(variance[1]), vec3(1e-2), vec3(2e2));
@@ -195,7 +210,8 @@ vec4 atrous(ivec2 texel, const int size) {
             );
 
             vec3 w = spatial_weight
-                * exp(-min(color_delta * sigma_l, vec3(max_delta)));
+                * exp(-min(color_delta * sigma_l, vec3(max_delta)))
+                * exp(-abs(center_emission - current_emission) * 0.5);
 
             total += current_color.rgb * w;
             float avg_w = dot(w, vec3(1.0 / 3.0));
@@ -205,8 +221,14 @@ vec4 atrous(ivec2 texel, const int size) {
         }
     }
 
-    return vec4(
+    vec3 filtered = clamp(
         total / max(total_weight, vec3(1e-8)),
+        color_min,
+        color_max
+    );
+
+    return vec4(
+        filtered,
         total_variance / max(total_weight_sq, 1e-8)
     );
 }

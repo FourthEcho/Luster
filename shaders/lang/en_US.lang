@@ -120,8 +120,6 @@ option.CLOUD_SHADOWS                   = Cloud Shadows
 option.CLOUD_SHADOWS.comment           = Shadows cast by clouds on the ground
 option.CLOUD_SHADOWS_INTENSITY         = Cloud Shadows Intensity
 option.CLOUD_SHADOWS_INTENSITY.comment = Adjusts the intensity of cloud shadows
-option.DIRECTIONAL_SKYLIGHT                     = SH Skylight
-option.DIRECTIONAL_SKYLIGHT.comment             = Uses spherical harmonics to evaluate the skylight ambient across the Overworld. SSPT handles indirect bounce, emission and indirect shadowing when enabled.
 
 option.SSS_SHEEN                       = SSS Sheen
 option.SSS_SHEEN.comment               = Specular "sheen" effect on plants and leaves, helps tall grass and stuff to blend better with the grass specular
@@ -166,8 +164,7 @@ value.sspt_res_scale.3                 = 33%
 value.sspt_res_scale.4                 = 25%
 
 option.sspt_enabled                    = SSPT
-option.sspt_enabled.comment            = Use Screen-space Path Tracing to calculate global illumination and blocklight emission.\nUses SH Skylight to calculate skylight occlusion.
-
+option.sspt_enabled.comment            = Use Screen-space Path Tracing to calculate global illumination, skylight occlusion, and block emission.\nBig performance impact
 option.sspt_full_range_rt              = Long Range SSPT
 option.sspt_full_range_rt.comment      = Traces rays across the whole depth range so distant geometry can contribute bounce light, at a small performance cost. Disable for a shorter trace range and better frame times.
 
@@ -192,7 +189,7 @@ value.sspt_bounces.6                   = 6
 
 option.sspt_emission_distance          = Emission Distance
 option.sspt_lightmap_blend             = Lightmap Blending
-option.sspt_lightmap_blend.comment     = Controls how strongly the vanilla skylight map gates the SH Skylight ambient. 0.00 removes the gating and fills shadows, 1.00 is the default falloff, 2.00 gates twice as hard for darker enclosed spaces.
+option.sspt_lightmap_blend.comment     = Controls how strongly the vanilla skylight map gates the skylight ambient. 0.00 removes the gating and fills shadows, 1.00 is the default falloff, 2.00 gates twice as hard for darker enclosed spaces.
 
 option.sspt_emission_distance.comment  = Distance in blocks up to which emissive surfaces add bounce light to nearby geometry.
 
@@ -201,6 +198,8 @@ option.pbr_emission_curve.comment      = Shapes the LabPBR and OldPBR emissive c
 
 option.sspt_filter                     = Filtering
 option.sspt_filter.comment             = Variance guided edge aware filter that removes SSPT noise. Recommended to keep on unless tracing many rays per pixel.
+option.sspt_max_frames                 = Max Temporal Frames
+option.sspt_max_frames.comment         = Maximum number of frames kept in the filter history.
 
 option.sspt_filter_radius              = Filter Radius
 option.sspt_filter_radius.comment      = Kernel radius of each atrous pass. Larger values smooth more but can eat fine indirect shadows.
@@ -212,7 +211,7 @@ option.sspt_filter_normal_exp          = Normal Strictness
 option.sspt_filter_normal_exp.comment  = Exponent of the normal based edge stopping weight. Higher values sharpen filtering across geometry edges.
 
 option.SHADER_AO                     = Shader AO
-option.SHADER_AO.comment             = Calculates the bent normal used by the SH Skylight and the ambient occlusion applied to lighting. With SSPT enabled it fills in wherever SSPT misses or softens; used as the full fallback when SSPT is disabled.
+option.SHADER_AO.comment             = Calculates the bent normal used by skylight and the ambient occlusion applied to lighting. With SSPT enabled it fills in wherever SSPT misses or softens; used as the full fallback when SSPT is disabled.
 value.SHADER_AO.SHADER_AO_NONE       = Off
 value.SHADER_AO.SHADER_AO_SSAO       = SSAO
 value.SHADER_AO.SHADER_AO_GTAO       = GTAO
@@ -534,6 +533,8 @@ option.RAIN_RIPPLE_SPEED                = Ripple Speed
 option.RAIN_RIPPLE_SPEED.comment        = Adjusts how fast the rain ripples animating the puddle surfaces are.
 option.DIRECTIONAL_LIGHTMAPS           = Directional Lightmaps
 option.DIRECTIONAL_LIGHTMAPS.comment   = Caused blocklight and skylight to be affected by normal maps. Can cause some visual issues due to limitations of the method
+option.DIRECTIONAL_LIGHTMAPS_INTENSITY = Strength
+option.DIRECTIONAL_LIGHTMAPS_INTENSITY.comment = Adjusts the intensity of Directional Lightmaps
 option.POM_DEPTH                       = Parallax Depth
 option.POM_DEPTH.comment               = How far POM can recess into a block
 option.POM_SAMPLES                     = Parallax Samples

@@ -82,7 +82,7 @@ layout(rgba16f) writeonly uniform image3D atmosphere_aerial_perspective_lut;
 
 uniform sampler2D atmosphere_transmittance_lut_sampler;
 uniform sampler2D atmosphere_multiple_scattering_lut_sampler;
-uniform sampler2D colortex4; // sky map: sky colour / SH skylight
+uniform sampler2D colortex4; // sky map: sky colour / ambient colour
 
 uniform float eyeAltitude;
 uniform int moonPhase;
@@ -437,14 +437,9 @@ void main() {
     if (t_ground >= 0.0) fog_distance = min(fog_distance, t_ground);
     if (t_top >= 0.0) fog_distance = min(fog_distance, t_top);
 
-    // Use the sky-map colour for ambient fog: SH skylight when available,
-    // otherwise the plain ambient sky sample. Normalize by luminance so only
+    // Use the sky-map colour for ambient fog. Normalize by luminance so only
     // the hue is taken; brightness stays driven by eye_skylight.
-#ifdef DIRECTIONAL_SKYLIGHT
-    ivec2 sky_texel = ivec2(191, 11);
-#else
     ivec2 sky_texel = ivec2(191, 1);
-#endif
     vec3 ambient_tint = max0(texelFetch(colortex4, sky_texel, 0).rgb);
     ambient_tint /= max(dot(ambient_tint, luminance_weights_rec2020), eps);
 

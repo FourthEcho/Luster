@@ -153,7 +153,6 @@ uniform vec4 entityColor;
 #include "/lib/light/emitter.glsl"
 #include "/lib/brdf/material.glsl"
 #include "/lib/brdf/hammon.glsl"
-#include "/lib/util/sphericalHarmonics.glsl"
 #if !defined INCLUDE_LIGHTING_HANDHELD
 #define INCLUDE_LIGHTING_HANDHELD
 
@@ -379,7 +378,7 @@ vec3 get_sky_lighting(
     vec3 skylight_up = skylight;
 
     // Hammon-style multiple-scattering fill keeps rough surfaces from going
-    // flat under the directional SH skylight.
+    // flat under the ambient skylight.
     skylight += 0.1159 * material.roughness * ambient_color;
 
     // Skylight SSS
