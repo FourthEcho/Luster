@@ -46,10 +46,8 @@ in vec2 uv;
 uniform sampler2D noisetex;
 
 uniform sampler2D colortex1;  // gbuffer 0
-uniform sampler2D colortex4;  // sky map and sky SH
 uniform sampler2D colortex6;  // ambient occlusion (ao, sss, bent normal)
 uniform sampler2D colortex14; // ao history data (reversed depth, age)
-uniform sampler2D colortex17; // directional visibility
 uniform sampler2D colortex19; // emissive radiance
 uniform sampler2D colortex27; // pre-albedo direct lighting
 
@@ -80,53 +78,8 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
-#include "/lib/util/sphericalHarmonics.glsl"
-#include "/lib/atmos/projection.glsl"
 
 #include "/lib/brdf/hammon.glsl"
-
-vec3 sky_miss_radiance(vec3 world_direction, vec2 screen_uv) {
-#if defined WORLD_OVERWORLD && defined DIRECTIONAL_SKYLIGHT
-    sh3 sky_sh = sh3(
-        mat3(
-            texelFetch(colortex4, ivec2(191, 2), 0).rgb,
-            texelFetch(colortex4, ivec2(191, 3), 0).rgb,
-            texelFetch(colortex4, ivec2(191, 4), 0).rgb
-        ),
-        mat3(
-            texelFetch(colortex4, ivec2(191, 5), 0).rgb,
-            texelFetch(colortex4, ivec2(191, 6), 0).rgb,
-            texelFetch(colortex4, ivec2(191, 7), 0).rgb
-        ),
-        mat3(
-            texelFetch(colortex4, ivec2(191, 8), 0).rgb,
-            texelFetch(colortex4, ivec2(191, 9), 0).rgb,
-            texelFetch(colortex4, ivec2(191, 10), 0).rgb
-        )
-    );
-    vec3 radiance = max0(sh_evaluate(sky_sh, world_direction));
-#else
-    vec3 radiance = max0(texture(colortex4, project_sky(world_direction)).rgb);
-#endif
-
-    float vertical = clamp(world_direction.y, -1.0, 1.0);
-    vec3 weights = vec3(
-        max(vertical, 0.0),
-        1.0 - abs(vertical),
-        max(-vertical, 0.0)
-    );
-    float weight_sum = max(dot(weights, vec3(1.0)), eps);
-    float directional_visibility = dot(
-        weights, clamp01(texture(colortex17, screen_uv).xyz)
-    ) / weight_sum;
-    float miss_ao = clamp01(mix(
-        texture(colortex6, screen_uv).x,
-        directional_visibility,
-        0.75
-    ));
-
-    return radiance * miss_ao;
-}
 
 const float bounce_scale = 0.25;
 
@@ -423,7 +376,6 @@ vec3 trace_indirect(
 
     vec3 emission = vec3(0.0);
     vec3 bounce = vec3(0.0);
-    vec3 sky_light = vec3(0.0);
 
     geometry_hit = false;
 
@@ -525,11 +477,7 @@ vec3 trace_indirect(
                     break;
                 }
             } else {
-                vec3 world_direction = normalize_safe(
-                    mat3(gbufferModelViewInverse) * ray_direction
-                );
-                sky_light += sky_miss_radiance(world_direction, uv)
-                    * contribution * bounce_scale * hit_attenuation;
+                // Skylight is handled by the SH skylight pass
                 break;
             }
         }
@@ -537,7 +485,6 @@ vec3 trace_indirect(
 
     emission *= rcp(float(sspt_spp));
     bounce *= rcp(float(sspt_spp));
-    sky_light *= rcp(float(sspt_spp));
 
     // Saturate emission chroma
     float emission_luma = dot(max0(emission), vec3(0.2125, 0.7154, 0.0721));
@@ -545,7 +492,7 @@ vec3 trace_indirect(
 
     emission *= float(!hand);
 
-    return emission + bounce + sky_light;
+    return emission + bounce;
 }
 
 // ------------

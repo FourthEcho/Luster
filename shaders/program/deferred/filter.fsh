@@ -226,10 +226,14 @@ void main() {
 
     float ao = texture(colortex6, uv).x;
 
-    vec3 indirect = sspt.rgb * mix(1.0, ao, softness);
+    // Indirect bounce only; emissive surfaces are composited separately
+    vec3 indirect = sspt.rgb * mix(1.0, ao, softness)
+        * SSPT_INDIRECT_INTENSITY;
 
-    // applied exactly once, here
-    vec3 final_color = material.rgb * (direct + indirect) + emission;
+    // The direct buffer is pre-albedo and un-normalised; deferred5 applies
+    // rcp_pi when it builds the same lighting. Match that here so direct
+    // light and SSS keep their normal brightness when SSPT is enabled.
+    vec3 final_color = material.rgb * (max0(direct) * rcp_pi + indirect) + emission;
 
     vec2 light_levels = unpack_unorm_2x8(texelFetch(
         colortex1,
