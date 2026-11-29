@@ -81,7 +81,7 @@ uniform mat4 gbufferProjectionInverse;
 
 #include "/lib/brdf/hammon.glsl"
 
-const float bounce_scale = 0.25;
+const float bounce_scale = 0.125;
 
 
 // ------------

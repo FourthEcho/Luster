@@ -165,8 +165,6 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define sspt_spp 2 // [1 2 3 4]
   #define sspt_bounces 1 // [1 2 3 4]
   #define sspt_lightmap_blend 1.00 // [0.00 0.25 0.50 0.75 1.00 1.25 1.50 1.75 2.00]
-  // Hardcoded SSPT indirect bounce intensity; no GUI control
-  #define SSPT_INDIRECT_INTENSITY 0.50
   #define sspt_emission_distance 8.0 // [2.0 4.0 6.0 8.0 10.0 12.0 16.0 20.0 24.0 32.0]
 #ifdef sspt_enabled
   #define sspt_filter

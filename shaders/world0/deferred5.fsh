@@ -1242,12 +1242,14 @@ void main() {
         emissive_radiance = material.emission * emission_scale;
         fragment_color += emissive_radiance;
 
-        // Apply purkinje shift
-
+        // Apply purkinje shift; the SSPT composite applies it after adding
+        // indirect light so it is not applied twice
+#if !defined SSPT_ACTIVE
         fragment_color = purkinje_shift(fragment_color, light_levels, sun_dir, eye_skylight);
+#endif
 
-        // Material color + lit flag; the SSPT composite multiplies the
-        // lighting assembly by the albedo itself
+        // Material color + lit flag; the SSPT composite uses the albedo to
+        // modulate the traced indirect term
         material_color = vec4(material.albedo, 1.0);
     }
 }

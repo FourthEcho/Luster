@@ -44,11 +44,10 @@ uniform sampler2D colortex23; // sspt radiance + variance (flip ping-pong)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
 
 #if defined PROGRAM_SSPT_COMPOSITE
+uniform sampler2D colortex0;  // deferred5 finished color
 uniform sampler2D colortex1;  // gbuffer 0 (light levels for purkinje)
 uniform sampler2D colortex6;  // ambient occlusion
-uniform sampler2D colortex19; // emissive radiance
 uniform sampler2D colortex20; // material albedo + lit flag
-uniform sampler2D colortex27; // pre-albedo direct lighting
 
 uniform vec3 sun_dir;
 uniform float eye_skylight;
@@ -207,8 +206,9 @@ void main() {
         return;
     }
 
-    vec3 direct = texelFetch(colortex27, ivec2(gl_FragCoord.xy), 0).rgb;
-    vec3 emission = texelFetch(colortex19, ivec2(gl_FragCoord.xy), 0).rgb;
+    // deferred5 already produced direct + SSS + specular + fog + clouds and
+    // emission; only the traced indirect term still needs to be added
+    vec3 base_color = texture(colortex0, uv).rgb;
 
 #ifdef sspt_filter
     vec4 sspt = atrous(center_texel, sspt_filter_size);
@@ -226,14 +226,11 @@ void main() {
 
     float ao = texture(colortex6, uv).x;
 
-    // Indirect bounce only; emissive surfaces are composited separately
-    vec3 indirect = sspt.rgb * mix(1.0, ao, softness)
-        * SSPT_INDIRECT_INTENSITY;
+    // Indirect is albedo-modulated; emissive radiance is already in the
+    // base color and must not be scaled again
+    vec3 indirect = sspt.rgb * mix(1.0, ao, softness);
 
-    // The direct buffer is pre-albedo and un-normalised; deferred5 applies
-    // rcp_pi when it builds the same lighting. Match that here so direct
-    // light and SSS keep their normal brightness when SSPT is enabled.
-    vec3 final_color = material.rgb * (max0(direct) * rcp_pi + indirect) + emission;
+    vec3 final_color = base_color + material.rgb * indirect;
 
     vec2 light_levels = unpack_unorm_2x8(texelFetch(
         colortex1,
