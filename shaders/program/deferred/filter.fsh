@@ -102,33 +102,38 @@ vec4 fetch_gbuffer(ivec2 texel) {
     return vec4(value.rgb * 2.0 - 1.0, sqr(value.a) * far);
 }
 
-// 3x3 gaussian-weighted sigma estimate over the variance channel
-float compute_sigma_l(ivec2 texel, float center) {
+// 3x3 gaussian-weighted per-channel moments, like a compact SVGF variance
+mat2x3 compute_variance_rgb(ivec2 texel, vec3 center) {
     const float gauss_kernel[4] = float[4](
         1.0 / 4.0, 1.0 / 8.0,
         1.0 / 8.0, 1.0 / 16.0
     );
 
-    float sum = center * 0.25;
+    vec3 mean = center * 0.25;
+    vec3 second = (center * center) * 0.25;
 
     for (int y = -1; y <= 1; ++y) {
         for (int x = -1; x <= 1; ++x) {
             if (x != 0 || y != 0) {
                 ivec2 tap = clamp_texel(texel + ivec2(x, y));
-                float variance = texelFetch(SSPT_COLOR_SAMPLER, tap, 0).a;
-                sum += variance * gauss_kernel[abs(y) * 2 + abs(x)];
+                vec3 value = texelFetch(SSPT_COLOR_SAMPLER, tap, 0).rgb;
+                float weight = gauss_kernel[abs(y) * 2 + abs(x)];
+                mean += value * weight;
+                second += (value * value) * weight;
             }
         }
     }
 
-    return sqrt(max(sum, 1e-8));
+    mat2x3 result;
+    result[0] = mean;
+    result[1] = max(second - mean * mean, vec3(1e-8));
+    return result;
 }
 
 vec4 atrous(ivec2 texel, const int size) {
     vec4 center_data = fetch_gbuffer(texel);
 
     vec4 center_color = texelFetch(SSPT_COLOR_SAMPLER, texel, 0);
-    float center_luma = luminance(center_color.rgb);
     vec3 center_albedo = normalize(
         texelFetch(colortex20, material_texel(texel), 0).rgb + vec3(0.01)
     );
@@ -143,16 +148,17 @@ vec4 atrous(ivec2 texel, const int size) {
 
     float sigma_dist_mul = 2.0 - (1.0 / (1.0 + center_data.a / 64.0));
 
-    float sigma_l = 1.0 / (
+    mat2x3 variance = compute_variance_rgb(texel, center_color.rgb);
+    vec3 sigma_l = 1.0 / (
         sigma_mul * sspt_filter_strictness * sigma_dist_mul
-            * compute_sigma_l(texel, center_color.a)
+            * max(sqrt(variance[1]), vec3(1e-3))
         + sigma_bias * sigma_dist_mul
     );
 
     float normal_exp = mix(2.0, 8.0, clamp01(frames / 8.0)) * sspt_filter_normal_exp;
 
-    vec4 total = center_color;
-    float total_weight = 1.0;
+    vec3 total = center_color.rgb;
+    vec3 total_weight = vec3(1.0);
     float total_variance = center_color.a;
     float total_weight_sq = 1.0;
 
@@ -170,35 +176,37 @@ vec4 atrous(ivec2 texel, const int size) {
             vec4 current_data = fetch_gbuffer(p);
 
             vec4 current_color = texelFetch(SSPT_COLOR_SAMPLER, p, 0);
-            float current_luma = luminance(current_color.rgb);
             vec3 current_albedo = normalize(
                 texelFetch(colortex20, material_texel(p), 0).rgb + vec3(0.01)
             );
 
-            float w = 1.0;
-
-            float dist_lum = abs(center_luma - current_luma);
-                dist_lum = sqr(dist_lum) / max(center_luma, offset);
-                dist_lum = clamp(dist_lum, 0.0, max_delta);
+            vec3 color_delta = abs(center_color.rgb - current_color.rgb)
+                / clamp(sqrt(variance[1]), vec3(1e-2), vec3(2e2));
 
             float dist_depth = abs(center_data.a - current_data.a) * 4.0;
 
-                w *= pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp);
-                w *= pow(
-                    max0(dot(center_albedo, current_albedo)),
-                    albedo_weight_exp
-                );
-                w *= exp(-dist_depth / sqrt(float(size)) - sqrt(dist_lum * sigma_l));
+            vec3 spatial_weight = vec3(
+                pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp)
+                    * pow(
+                        max0(dot(center_albedo, current_albedo)),
+                        albedo_weight_exp
+                    )
+                    * exp(-dist_depth / sqrt(float(size)))
+            );
 
-            total += current_color * w * vec4(1.0, 1.0, 1.0, 0.0);
-            total_variance += current_color.a * w * w;
+            vec3 w = spatial_weight
+                * exp(-min(color_delta * sigma_l, vec3(max_delta)));
+
+            total += current_color.rgb * w;
+            float avg_w = dot(w, vec3(1.0 / 3.0));
+            total_variance += current_color.a * avg_w * avg_w;
             total_weight += w;
-            total_weight_sq += w * w;
+            total_weight_sq += avg_w * avg_w;
         }
     }
 
     return vec4(
-        total.rgb / total_weight,
+        total / max(total_weight, vec3(1e-8)),
         total_variance / max(total_weight_sq, 1e-8)
     );
 }
@@ -246,11 +254,20 @@ void main() {
     float ao = texture(colortex6, uv).x;
 
     vec3 indirect = sspt.rgb * mix(1.0, ao, softness);
-    vec3 emission = texelFetch(
+    vec3 emitter_radiance = texelFetch(
         colortex19,
         ivec2(gl_FragCoord.xy),
         0
     ).rgb;
+
+    // The buffer carries full radiance for SSPT; self-illumination is
+    // normalized to a comparably small contribution with the per-block hue
+    // preserved, so emitters do not blow out their own albedo.
+    float emitter_luma = dot(max0(emitter_radiance), vec3(0.2126, 0.7152, 0.0722));
+    vec3 emitter_chroma = emitter_radiance
+        / max(emitter_luma, eps);
+    vec3 emission = emitter_chroma
+        * (min(emitter_luma, 200.0) * rcp(200.0)) * rcp(pi);
 
     vec3 final_color = base_color + material.rgb * (indirect + emission);
 

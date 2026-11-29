@@ -170,8 +170,8 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define sspt_filter
 #endif
   #define sspt_filter_radius 1 // [1 2 3]
-  #define sspt_filter_strictness 0.50 // [0.00 0.05 0.10 0.15 0.20 0.25 0.30 0.35 0.40 0.45 0.50 0.55 0.60 0.65 0.70 0.75 0.80 0.85 0.90 0.95 1.00]
-  #define sspt_filter_normal_exp 2.0 // [1.0 2.0 3.0 4.0 5.0 6.0 7.0 8.0]
+  #define sspt_filter_strictness 1.0 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
+  #define sspt_filter_normal_exp 1.0 // [0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0]
 
 #ifdef sspt_enabled
   // Skylight is handled by the SH skylight pass; SSPT traces bounce and emission
@@ -592,7 +592,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   //#define LENS_FLARE_TOGGLE
   //#define LENS_FLARE_HALO_TOGGLE
   #define LENS_FLARE_BOKEH_LOD 2
-  #define LENS_FLARE_THRESHOLD 2 //[0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1 2 3 4 5 6 8 10 12 14 16 18 20 25 30 35 40 45 50 60 70 80 90]
+  #define LENS_FLARE_THRESHOLD 35 //[0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1 2 3 4 5 6 8 10 12 14 16 18 20 25 30 35 40 45 50 60 70 80 90]
   #define LENS_FLARE_INTENSITY 1.0 //[0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.2 1.4 1.6 1.8 2.0 2.5 3.0 4.0 5.0 6.0]
   #define LENS_FLARE_GHOST_COUNT 6 //[2 3 4 5 6 7 8]
   #define LENS_FLARE_GHOST_SPACE 0.3 //[0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0]

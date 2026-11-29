@@ -17,27 +17,6 @@
 
 #include "/lib/global.glsl"
 
-const vec3 emitter_lambda  = vec3(660.0, 550.0, 440.0);
-const vec3 emitter_lambda2 = emitter_lambda * emitter_lambda;
-const vec3 emitter_lambda5 = emitter_lambda2 * emitter_lambda2 * emitter_lambda;
-const vec3 emitter_a = emitter_lambda5
-    / (2.0 * 6.63e-16 * 3.0e17 * 3.0e17);
-const vec3 emitter_b = (6.63e-16 * 3.0e17)
-    / (1.38e-5 * emitter_lambda);
-const vec3 emitter_bb = emitter_a
-    * (exp(emitter_b / BLOCKLIGHT_TEMPERATURE) - 1.0);
-const vec3 emitter_chroma
-    = (min(emitter_bb.r, min(emitter_bb.g, emitter_bb.b)) / emitter_bb)
-        * BLOCKLIGHT_I;
-
-const vec3 emitter_tint = emitter_chroma
-    / max(dot(emitter_chroma, vec3(0.2126, 0.7152, 0.0722)), eps);
-
-// Matches blocklight_scale (3*pi) / 15 for emitter table entries
-const float emitter_table_scale = 9.42477796 * 2.0 * rcp(15.0);
-
-const float euler = 2.718281828459045;
-
 layout(location = 0) out vec4 sspt_result;      // radiance, lightmap gate
 layout(location = 1) out vec4 filter_gbuffer;   // view normal, sqrt distance
 
@@ -55,7 +34,6 @@ uniform sampler2D colortex1;  // gbuffer 0
 uniform sampler2D colortex6;  // ambient occlusion (ao, sss, bent normal)
 uniform sampler2D colortex14; // ao history data (reversed depth, age)
 uniform sampler2D colortex19; // emissive radiance
-uniform sampler2D colortex30; // hardcoded per-block emitter colors
 uniform sampler2D colortex27; // pre-albedo direct lighting
 
 uniform sampler2D depthtex1;
@@ -89,7 +67,6 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/brdf/hammon.glsl"
 
 const float bounce_scale = 0.125;
-
 
 // ------------
 //   AO finishing
@@ -320,8 +297,7 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise) {
 void decode_gbuffer_0(
     vec4 gbuffer_data_0,
     out vec3 albedo,
-    out vec3 normal_scene,
-    out float material_id
+    out vec3 normal_scene
 ) {
     mat4x2 data = mat4x2(
         unpack_unorm_2x8(gbuffer_data_0.x),
@@ -332,101 +308,11 @@ void decode_gbuffer_0(
 
     albedo = vec3(data[0], data[1].x);
     normal_scene = decode_unit_vector(data[2]);
-    material_id = data[1].y * 255.0;
 }
 
-float emitter_scale_sspt(int index) {
-    // Category weighting: bright whites, golden torch/lantern, soul, fire,
-    // copper, then the extra block categories keep a moderate boost
-    if (index == 0) return 3.0;                  // strong white
-    if (index == 1) return 4.0;                  // medium white
-    if (index == 2) return 8.0;                  // weak white
-    if (index >= 3 && index <= 5) return 2.5;    // golden lanterns
-    if (index == 6) return 3.0;                  // redstone
-    if (index == 7) return 2.0;                  // lava / fire
-    if (index == 11 || index == 12) return 1.6;  // soul / beacon
-    if (index == 28) return 4.0;                 // copper
-    return 2.0;                                  // remaining block categories
-}
-
-vec3 emitter_palette_sspt(int index) {
-    if (index == 0) return vec3(12.0);                 // sea lantern, nether star
-    if (index == 1) return vec3(6.0);                  // end rod
-    if (index == 2) return vec3(1.0);                  // glow lichen
-    if (index == 3) return vec3(14.0, 7.7, 3.8);       // strong golden
-    if (index == 4) return vec3(8.0, 4.6, 2.4);        // lanterns
-    if (index == 5) return vec3(6.0, 3.4, 1.8);        // weak golden
-    if (index == 6) return vec3(5.0, 0.9, 0.5);        // redstone
-    if (index == 7) return vec3(7.0, 2.7, 0.7);        // lava
-    if (index == 11 || index == 12) return vec3(2.7, 4.4, 6.0); // soul, beacon
-    if (index == 19) return vec3(6.9, 8.0, 3.5);       // verdant froglight
-    if (index == 20) return vec3(6.0, 3.5, 8.0);       // pearlescent froglight
-    if (index == 28) return vec3(3.3, 5.2, 3.9);       // copper
-    return vec3(8.0, 4.6, 2.4);
-}
-
-// Patch-weighted emissive radiance: the mip level matches the travelled ray
-// distance so an emitter's neighborhood average feeds the ray instead of a
-// single point texel; keeps the contribution continuous in ray count
-vec3 hit_emission(
-    ivec2 hit_texel,
-    float hit_distance,
-    vec3 albedo,
-    float material_id,
-    out bool table_emitter
-) {
-    float mip = log2(clamp(hit_distance, 1.0, 16.0));
-
-    vec3 emitter = textureLod(
-        colortex19,
-        (vec2(hit_texel) + 0.5) / vec2(textureSize(colortex19, 0)),
-        mip
-    ).rgb;
-
-    float strength = max_of(emitter);
-
-    // Exact per-block emitter colors live in rows 0..47 for material IDs
-    // 32..79. Check the table FIRST: vanilla emitters often carry no texture
-    // emission in colortex19, but still have a hardcoded block color.
-    int table_index = int(round(material_id)) - 32;
-    if (0 <= table_index && table_index < 48) {
-        vec3 table_color = texelFetch(
-            colortex30,
-            ivec2(table_index, 0),
-            0
-        ).rgb;
-
-        if (max_of(table_color) <= eps) {
-            table_color = emitter_palette_sspt(table_index);
-        }
-
-        if (max_of(table_color) > eps) {
-            table_emitter = true;
-            return table_color * emitter_table_scale
-                * emitter_scale_sspt(table_index);
-        }
-    }
-
-    // No table entry: only textured emission can contribute
-    if (strength <= eps) {
-        table_emitter = false;
-        return vec3(0.0);
-    }
-
-    // Albedo-driven fallback for emissive materials without a table entry
-    vec3 albedo_dir = normalize_safe(albedo + vec3(eps));
-    float albedo_luma
-        = mix((albedo.r + albedo.g + albedo.b) / 3.0, max_of(albedo), 0.71)
-            * 1.41421356;
-    float chroma_mix = clamp(albedo_luma, 0.0, 1.0);
-
-    table_emitter = false;
-    vec3 albedo_emitter
-        = mix(albedo_dir * albedo_dir, albedo_dir, sqrt(chroma_mix))
-            * strength;
-
-    // Keep the authored radiance when it is already brighter/more saturated
-    return max(emitter, albedo_emitter);
+// Emission is read directly from the finished emitter buffer at the hit
+vec3 hit_emission(ivec2 hit_texel) {
+    return texelFetch(colortex19, hit_texel, 0).rgb;
 }
 
 vec3 traced_water_attenuation(vec3 view_pos, vec3 hit_view_pos) {
@@ -467,8 +353,7 @@ vec3 trace_indirect(
 ) {
     vec3 view_normal = mat3(gbufferModelView) * scene_normal;
 
-    vec3 table_emission = vec3(0.0);
-    vec3 procedural_emission = vec3(0.0);
+    vec3 emission = vec3(0.0);
     vec3 bounce = vec3(0.0);
 
     // R2 sequence constants (plastic constant)
@@ -507,7 +392,6 @@ vec3 trace_indirect(
             vec3 hit_position = screenspace_rt(ray_origin, ray_direction, dither.y);
 
             float brdf = brdf_weight(hit_normal, -old_direction, ray_direction);
-            vec3 pre_brdf_throughput = contribution;
                 contribution *= brdf;
 
             vec3 hit_attenuation = vec3(1.0);
@@ -518,12 +402,10 @@ vec3 trace_indirect(
                 vec4 hit_gbuffer = texelFetch(colortex1, hit_texel, 0);
 
                 vec3 hit_albedo, hit_normal_scene;
-                float hit_material_id;
                 decode_gbuffer_0(
                     hit_gbuffer,
                     hit_albedo,
-                    hit_normal_scene,
-                    hit_material_id
+                    hit_normal_scene
                 );
 
                 hit_normal = mat3(gbufferModelView) * hit_normal_scene;
@@ -551,28 +433,7 @@ vec3 trace_indirect(
                 );
                     emission_falloff = cube(emission_falloff);
 
-                // Table-driven emission is read directly from the color
-                // buffer. Unknown emitters fall back to procedural gbuffer
-                // color and keep the BRDF/throughput weighting.
-                bool table_emitter;
-                vec3 emitted = hit_emission(
-                    hit_texel,
-                    hit_distance,
-                    hit_albedo,
-                    hit_material_id,
-                    table_emitter
-                );
-
-                vec3 emitted_path = emitted * emission_falloff
-                    * hit_attenuation * pre_brdf_throughput;
-
-                if (table_emitter) {
-                    // Exact table color, no extra chroma shaping
-                    table_emission += emitted_path;
-                } else {
-                    procedural_emission += emitted_path
-                        * brdf * emitter_tint * euler * 4.0;
-                }
+                emission += hit_emission(hit_texel) * emission_falloff;
 
                 // Direct-light bounce from the pre-albedo lighting buffer;
                 // BRDF weighted and finished with the AO scalar
@@ -597,20 +458,9 @@ vec3 trace_indirect(
         }
     }
 
-    table_emission *= rcp(float(sspt_spp));
-    procedural_emission *= rcp(float(sspt_spp));
+    emission *= rcp(float(sspt_spp));
     bounce *= rcp(float(sspt_spp));
 
-    // Procedural colors may need chroma lifting; table colors stay exact
-    float procedural_luma
-        = dot(max0(procedural_emission), vec3(0.2125, 0.7154, 0.0721));
-    procedural_emission = mix(
-        vec3(procedural_luma),
-        procedural_emission,
-        1.8
-    );
-
-    vec3 emission = table_emission + procedural_emission;
     emission *= float(!hand);
 
     return emission + bounce;
@@ -654,13 +504,7 @@ void main() {
 
     vec3 flat_normal_scene;
     vec3 unused_albedo;
-    float unused_material_id;
-    decode_gbuffer_0(
-        gbuffer_data_0,
-        unused_albedo,
-        flat_normal_scene,
-        unused_material_id
-    );
+    decode_gbuffer_0(gbuffer_data_0, unused_albedo, flat_normal_scene);
 
     vec3 view_normal = mat3(gbufferModelView) * flat_normal_scene;
 

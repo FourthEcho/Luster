@@ -16,6 +16,8 @@
 */
 
 #include "/lib/global.glsl"
+#include "/lib/util/math.glsl"
+#include "/lib/light/emitter.glsl"
 
 #ifdef DIRECTIONAL_LIGHTMAPS
 #define INCLUDE_LIGHT_DIRECTIONAL_LIGHTMAPS
