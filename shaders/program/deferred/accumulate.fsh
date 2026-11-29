@@ -30,7 +30,8 @@ in vec2 uv;
 // ------------
 
 uniform sampler2D colortex1;  // gbuffer 0
-uniform sampler2D colortex21; // sspt raw radiance + geometry hit flag
+uniform sampler2D colortex19; // emissive radiance
+uniform sampler2D colortex21; // sspt raw radiance + lightmap gate
 uniform sampler2D colortex22; // sspt filter gbuffer (view normal, sqrt distance)
 uniform sampler2D colortex24; // sspt gdata history (moments, lightmap, distance)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
@@ -54,6 +55,7 @@ uniform vec2 view_res;
 uniform vec2 taa_offset;
 
 uniform int frameCounter;
+uniform float isLightningSmooth;
 
 #define TEMPORAL_REPROJECTION
 #include "/lib/util/lodMod.glsl"
@@ -61,7 +63,19 @@ uniform int frameCounter;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 
+// Blocklight tint for the lightmap-gated bounce; kept local so this pass
+// does not need the full lighting color uniforms
+const vec3 gate_lambda  = vec3(660.0, 550.0, 440.0);
+const vec3 gate_lambda2 = gate_lambda * gate_lambda;
+const vec3 gate_lambda5 = gate_lambda2 * gate_lambda2 * gate_lambda;
+const vec3 gate_a = gate_lambda5 / (2.0 * 6.63e-16 * 3.0e17 * 3.0e17);
+const vec3 gate_b = (6.63e-16 * 3.0e17) / (1.38e-5 * gate_lambda);
+const vec3 gate_bb = gate_a * (exp(gate_b / BLOCKLIGHT_TEMPERATURE) - 1.0);
+const vec3 gate_blocklight_color
+    = (min(gate_bb.r, min(gate_bb.g, gate_bb.b)) / gate_bb) * BLOCKLIGHT_I;
+
 const float max_frames = 128.0;
+const float adapt_strength = 1.4;
 
 float luminance(vec3 color) {
     return dot(color, vec3(0.2125, 0.7154, 0.0721));
@@ -184,7 +198,8 @@ void main() {
 
     sspt_gdata = vec4(1.0); // sqrt(1) distance never matches the current frame
     sspt_history = vec4(0.0);
-    sspt_accumulated = vec4(texelFetch(colortex21, texel, 0).rgb, 0.0);
+    vec4 raw_sspt = texelFetch(colortex21, texel, 0);
+    sspt_accumulated = vec4(raw_sspt.rgb, 0.0);
 
     float depth = texelFetch(
         combined_depth_tex,
@@ -310,7 +325,15 @@ void main() {
 
             float rejection = 1.0 / (1.0 + adapt_delta);
                 rejection = clamp01(1.0 - rejection);
-                rejection = clamp01(0.71 * rejection);
+                rejection = clamp01(0.71 * rejection * adapt_strength);
+                rejection = max(
+                    rejection,
+                    clamp01(
+                        isLightningSmooth
+                            * cube(linear_step(0.1, 0.95, lightmap))
+                            * 2.0
+                    ) * 0.9 * (1.0 - lightmap)
+                );
 
             alpha_color = max(rejection, alpha_color);
             alpha_variance = max(rejection, alpha_variance);
@@ -332,7 +355,22 @@ void main() {
         }
     }
 
-    sspt_accumulated = vec4(rt_light, variance);
+    // Lightmap-gated blocklight bounce, tinted by the local emitter color
+    vec3 emitter_rgb = texelFetch(
+        colortex19,
+        full_res_texel(uv, colortex19),
+        0
+    ).rgb;
+    vec3 gate_tint = max_of(emitter_rgb) > eps
+        ? emitter_rgb / max(dot(emitter_rgb, vec3(0.2126, 0.7152, 0.0722)), eps)
+        : vec3(1.0);
+
+    // Lightmap-gated blocklight GI, tinted by the local emitter
+    sspt_accumulated = vec4(
+        rt_light + raw_sspt.a * gate_blocklight_color * gate_tint
+            * (4.0 * rcp_pi),
+        variance
+    );
     sspt_history = vec4(rt_light, history_frames);
     sspt_gdata = vec4(
         variance_data,

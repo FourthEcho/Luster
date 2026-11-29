@@ -15,13 +15,10 @@
 ====================================================================================================
 */
 
-layout(local_size_x = 48) in;
-const ivec3 work_groups = ivec3(1, 1, 1);
+#include "/lib/global.glsl"
 
-writeonly uniform image2D light_data_img;
+layout(location = 0) out vec4 light_color_output;
 
-// Per-emitter light colors (block IDs 10032-10079, row 0) and modded tint
-// colors (row 1), ported from the colored lights table
 const vec3[48] light_color_table = vec3[48](
     vec3(1.00, 1.00, 1.00) * 12.0, // Strong white light
     vec3(1.00, 1.00, 1.00) * 6.0,  // Medium white light
@@ -74,12 +71,32 @@ const vec3[48] light_color_table = vec3[48](
     vec3(1.00, 0.55, 0.85) * 10.0  // 47 - Pink
 );
 
-void main() {
-    int index = int(gl_LocalInvocationID.x);
+const vec3[16] tint_color_table = vec3[16](
+    vec3(1.0, 0.1, 0.1), // Red
+    vec3(1.0, 0.5, 0.1), // Orange
+    vec3(1.0, 1.0, 0.1), // Yellow
+    vec3(0.7, 0.7, 0.0), // Brown
+    vec3(0.1, 1.0, 0.1), // Green
+    vec3(0.5, 1.0, 0.5), // Lime
+    vec3(0.1, 0.1, 1.0), // Blue
+    vec3(0.5, 0.5, 1.0), // Light blue
+    vec3(0.1, 1.0, 1.0), // Cyan
+    vec3(0.7, 0.1, 1.0), // Purple
+    vec3(1.0, 0.1, 1.0), // Magenta
+    vec3(1.0, 0.5, 1.0), // Pink
+    vec3(0.1, 0.1, 0.1), // Black
+    vec3(0.9, 0.9, 0.9), // White
+    vec3(0.3, 0.3, 0.3), // Gray
+    vec3(0.7, 0.7, 0.7)  // Light gray
+);
 
-    imageStore(
-        light_data_img,
-        ivec2(index, 0),
-        vec4(light_color_table[clamp(index, 0, 47)], 0.0)
-    );
+void main() {
+    ivec2 coord = ivec2(gl_FragCoord.xy);
+    int index = clamp(coord.x, 0, 47);
+
+    vec3 color = coord.y == 0
+        ? light_color_table[index]
+        : tint_color_table[clamp(index, 0, 15)];
+
+    light_color_output = vec4(color, 1.0);
 }

@@ -1097,6 +1097,7 @@ const int colortex24Format = RGBA16F;        // sspt res    | sspt history momen
 const int colortex25Format = RGBA16F;        // sspt res    | sspt history radiance + frame count (d7 rw, d8, d9, d10)
 const int colortex16Format = RGBA16;         // Voxy water gbuffer data
 const int colortex28Format = RGBA16F;        // full res    | lens flare ghosts
+const int colortex30Format = RGBA16F;        // 48x2        | hardcoded emitter/tint colors
 const int colortex29Format = RGBA16F;        // full res    | bokeh blur / scene color with lens flare
 
 const bool colortex0Clear  = true;
@@ -1119,6 +1120,7 @@ const bool colortex17Clear = false;
 const bool colortex19Clear = false;
 const bool colortex20Clear = false;
 const bool colortex27Clear = false;
+const bool colortex30Clear = false;
 const bool colortex21Clear = false;
 const bool colortex22Clear = false;
 const bool colortex23Clear = false;

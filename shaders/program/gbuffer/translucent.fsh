@@ -216,6 +216,7 @@ vec3 light_color, ambient_color;
 
 #include "/lib/atmos/simpleFog.glsl"
 #include "/lib/light/colors.glsl"
+#include "/lib/light/emitter.glsl"
 #include "/lib/brdf/material.glsl"
 #include "/lib/brdf/hammon.glsl"
 #include "/lib/util/sphericalHarmonics.glsl"
@@ -223,6 +224,7 @@ vec3 light_color, ambient_color;
 #define INCLUDE_LIGHTING_HANDHELD
 
 #include "/lib/light/colors.glsl"
+#include "/lib/light/emitter.glsl"
 #include "/lib/util/math.glsl"
 
 #ifdef HANDHELD_LIGHTING
@@ -238,33 +240,90 @@ uniform int heldItemId2;
 uniform int heldBlockLightValue;
 uniform int heldBlockLightValue2;
 
-uniform sampler2D light_data_sampler;
+uniform sampler2D colortex30; // hardcoded emitter colors
 
 float luminance(vec3 color) {
     return dot(color, vec3(0.2125, 0.7154, 0.0721));
 }
 
-vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
-    bool is_emitter = 10032 <= held_item_id && held_item_id < 10080;
+vec3 emitter_palette(int index) {
+    // Compact fallback colors matching the primary light-data rows
+    if (index == 0) return vec3(12.0);                 // sea lantern, nether star
+    if (index == 1) return vec3(6.0);                  // end rod
+    if (index == 2) return vec3(1.0);                  // glow lichen
+    if (index == 3) return vec3(14.0, 7.7, 3.8);       // strong golden
+    if (index == 4) return vec3(8.0, 4.6, 2.4);        // lanterns
+    if (index == 5) return vec3(6.0, 3.4, 1.8);        // weak golden
+    if (index == 6) return vec3(5.0, 0.9, 0.5);        // redstone
+    if (index == 7) return vec3(7.0, 2.7, 0.7);        // lava
+    if (index == 11 || index == 12) return vec3(2.7, 4.4, 6.0); // soul, beacon
+    if (index == 19) return vec3(6.9, 8.0, 3.5);       // verdant froglight
+    if (index == 20) return vec3(6.0, 3.5, 8.0);       // pearlescent froglight
+    if (index == 28) return vec3(3.3, 5.2, 3.9);       // copper
+    return vec3(8.0, 4.6, 2.4);
+}
 
+vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
+    // Primary convention: emittable IDs 10032..10079 map 1:1 to the table
+    int emitter_index = held_item_id - 10032;
+
+    // Older block-ID convention: map the common emitter categories onto
+    // matching entries of the same table
+    if (held_item_id < 10032) {
+        emitter_index = -1;
+        if (held_item_id == 1000 || held_item_id == 1) emitter_index = 0;
+        if (held_item_id == 1001 || held_item_id == 10002
+            || held_item_id == 2) emitter_index = 1;
+        if (held_item_id == 1002 || held_item_id == 3) emitter_index = 2;
+        if (held_item_id == 1003 || held_item_id == 4) emitter_index = 2;
+        if (held_item_id == 1020 || held_item_id == 10) emitter_index = 4;
+        if (held_item_id == 1021 || held_item_id == 11) emitter_index = 11;
+        if (held_item_id == 1022 || held_item_id == 12) emitter_index = 6;
+        if (held_item_id == 1023 || held_item_id == 13) emitter_index = 6;
+        if (held_item_id == 1024 || held_item_id == 14) emitter_index = 28;
+    }
+
+    bool is_emitter = emitter_index >= 0 && emitter_index < 48;
+
+    vec3 emitter_color = vec3(0.0);
     if (is_emitter) {
-        // Colored per-emitter light from the light data table; chroma
-        // normalized so brightness matches the pack's blocklight magnitude
-        vec3 emitter_chroma = texelFetch(
-            light_data_sampler,
-            ivec2(held_item_id - 10032, 0),
+        emitter_color = texelFetch(
+            colortex30,
+            ivec2(emitter_index, 0),
             0
         ).rgb;
 
-        emitter_chroma = normalize_safe(emitter_chroma);
-
-        return emitter_chroma
-            * (luminance(blocklight_color) * blocklight_scale * rcp(15.0))
-            * held_item_light_value;
+        // Guarantee a color even if the compute table is unavailable
+        if (max_of(emitter_color) <= eps) {
+            emitter_color = emitter_palette(emitter_index);
+        }
     }
 
-    return (blocklight_color * blocklight_scale * rcp(15.0))
-        * held_item_light_value;
+    float light_value = float(held_item_light_value);
+
+    // Some setups report no held light value for emitter items; use the
+    // table magnitude so the light still exists
+    if (light_value <= 0.0 && max_of(emitter_color) > eps) {
+        light_value = clamp(max_of(emitter_color), 0.0, 15.0);
+    }
+
+    if (light_value <= 0.0) {
+        return vec3(0.0);
+    }
+
+    vec3 vanilla_color = (blocklight_color * blocklight_scale * rcp(15.0))
+        * light_value;
+
+    // Empty/unavailable table entries fall back to the vanilla tint
+    if (max_of(emitter_color) <= eps) {
+        return vanilla_color;
+    }
+
+    // Table entries already carry their own magnitude and color; scale that
+    // directly so emitter hues stay vivid
+    // Table colors already carry their own brightness; applying a large
+    // extra gain tone-maps bright emitters toward white and destroys the hue
+    return emitter_color * (light_value * rcp(15.0));
 }
 
 float get_handheld_light_falloff(vec3 scene_pos, float ao) {
@@ -279,10 +338,9 @@ vec3 get_handheld_lighting(vec3 scene_pos, float ao) {
     scene_pos += relativeEyePosition;
 #endif
 
-    vec3 light_color = max(
-        get_handheld_light_color(heldItemId, heldBlockLightValue),
-        get_handheld_light_color(heldItemId2, heldBlockLightValue2)
-    );
+    vec3 light_color =
+        get_handheld_light_color(heldItemId, heldBlockLightValue)
+        + get_handheld_light_color(heldItemId2, heldBlockLightValue2);
 
     float falloff = get_handheld_light_falloff(scene_pos, ao);
 
@@ -588,7 +646,9 @@ vec3 get_diffuse_lighting(
         directional_lighting
     );
 
-    lighting += material.emission * emission_scale;
+    lighting += get_emitter_lum_color(material.albedo)
+        * get_emitter_brightness(int(material_mask))
+        * emission_scale * rcp_pi;
 
 #if defined WORLD_OVERWORLD
     // Cave lighting

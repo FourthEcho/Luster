@@ -39,6 +39,8 @@ uniform vec2 taa_offset;
 
 uniform sampler2D depthtex1;
 
+uniform sampler2D colortex19; // emitter color + brightness
+uniform sampler2D colortex20; // material albedo for edge stopping
 uniform sampler2D colortex22; // sspt filter gbuffer (view normal, sqrt distance)
 uniform sampler2D colortex23; // sspt radiance + variance (flip ping-pong)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
@@ -47,8 +49,6 @@ uniform sampler2D colortex25; // sspt history (radiance, frames)
 uniform sampler2D colortex0;  // deferred5 finished color
 uniform sampler2D colortex1;  // gbuffer 0 (light levels for purkinje)
 uniform sampler2D colortex6;  // ambient occlusion
-uniform sampler2D colortex20; // material albedo + lit flag
-
 uniform vec3 sun_dir;
 uniform float eye_skylight;
 #endif
@@ -75,6 +75,8 @@ uniform mat4 gbufferProjectionInverse;
 #define sspt_filter_size 32
 #endif
 
+const float albedo_weight_exp = 8.0;
+
 float luminance(vec3 color) {
     return dot(color, vec3(0.2125, 0.7154, 0.0721));
 }
@@ -85,6 +87,13 @@ ivec2 buffer_size() {
 
 ivec2 clamp_texel(ivec2 texel) {
     return clamp(texel, ivec2(0), buffer_size() - 1);
+}
+
+// SSPT buffer texel -> full resolution material buffer texel
+ivec2 material_texel(ivec2 texel) {
+    ivec2 target_size = textureSize(colortex20, 0);
+    vec2 sspt_uv = (vec2(texel) + 0.5) / vec2(buffer_size());
+    return min(ivec2(sspt_uv * vec2(target_size)), target_size - 1);
 }
 
 // Filter gbuffer: view-space normal and linear view distance
@@ -120,6 +129,9 @@ vec4 atrous(ivec2 texel, const int size) {
 
     vec4 center_color = texelFetch(SSPT_COLOR_SAMPLER, texel, 0);
     float center_luma = luminance(center_color.rgb);
+    vec3 center_albedo = normalize(
+        texelFetch(colortex20, material_texel(texel), 0).rgb + vec3(0.01)
+    );
 
     // Pixel age drives how aggressively the filter converges
     float frames = texelFetch(colortex25, clamp(texel, ivec2(0), buffer_size() - 1), 0).a;
@@ -159,6 +171,9 @@ vec4 atrous(ivec2 texel, const int size) {
 
             vec4 current_color = texelFetch(SSPT_COLOR_SAMPLER, p, 0);
             float current_luma = luminance(current_color.rgb);
+            vec3 current_albedo = normalize(
+                texelFetch(colortex20, material_texel(p), 0).rgb + vec3(0.01)
+            );
 
             float w = 1.0;
 
@@ -169,6 +184,10 @@ vec4 atrous(ivec2 texel, const int size) {
             float dist_depth = abs(center_data.a - current_data.a) * 4.0;
 
                 w *= pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp);
+                w *= pow(
+                    max0(dot(center_albedo, current_albedo)),
+                    albedo_weight_exp
+                );
                 w *= exp(-dist_depth / sqrt(float(size)) - sqrt(dist_lum * sigma_l));
 
             total += current_color * w * vec4(1.0, 1.0, 1.0, 0.0);
@@ -226,11 +245,14 @@ void main() {
 
     float ao = texture(colortex6, uv).x;
 
-    // Indirect is albedo-modulated; emissive radiance is already in the
-    // base color and must not be scaled again
     vec3 indirect = sspt.rgb * mix(1.0, ao, softness);
+    vec3 emission = texelFetch(
+        colortex19,
+        ivec2(gl_FragCoord.xy),
+        0
+    ).rgb;
 
-    vec3 final_color = base_color + material.rgb * indirect;
+    vec3 final_color = base_color + material.rgb * (indirect + emission);
 
     vec2 light_levels = unpack_unorm_2x8(texelFetch(
         colortex1,

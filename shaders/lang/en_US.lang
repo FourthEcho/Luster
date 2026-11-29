@@ -177,6 +177,8 @@ value.sspt_spp.1                       = 1
 value.sspt_spp.2                       = 2
 value.sspt_spp.3                       = 3
 value.sspt_spp.4                       = 4
+value.sspt_spp.5                       = 5
+value.sspt_spp.6                       = 6
 
 option.sspt_bounces                    = Bounces
 option.sspt_bounces.comment            = Number of light bounces traced per ray. More bounces brighten enclosed spaces and pick up more of the scene lighting, at a small performance cost.
@@ -184,6 +186,8 @@ value.sspt_bounces.1                   = 1
 value.sspt_bounces.2                   = 2
 value.sspt_bounces.3                   = 3
 value.sspt_bounces.4                   = 4
+value.sspt_bounces.5                   = 5
+value.sspt_bounces.6                   = 6
 
 
 option.sspt_emission_distance          = Emission Distance
