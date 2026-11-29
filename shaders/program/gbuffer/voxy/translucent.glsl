@@ -532,14 +532,7 @@ Material get_water_material(
         * (1.0 - 0.5 * sqr(light_levels.y));
     ;
 
-    vec3 edge_color = vec3(1.0);
-#ifdef BIOME_WATER_COLOR
-    // Tint the edge highlight with the biome water color
-    edge_color = srgb_eotf_inv(tint.rgb) * rec709_to_working_color;
-    edge_color *= rcp(max(dot(edge_color, luminance_weights_rec2020), eps));
-#endif
-
-    material.albedo += 0.1 * edge_highlight * edge_color
+    material.albedo += 0.1 * edge_highlight
         / mix(1.0,
               max(dot(ambient_color, luminance_weights_rec2020), 0.5),
               light_levels.y);
