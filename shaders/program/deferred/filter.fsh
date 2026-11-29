@@ -191,7 +191,6 @@ vec4 atrous(ivec2 texel, const int size) {
             float current_emission = luminance(
                 max0(texelFetch(colortex19, material_texel(p), 0).rgb)
             );
-
             color_min = min(color_min, current_color.rgb);
             color_max = max(color_max, current_color.rgb);
 

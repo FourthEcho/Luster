@@ -42,14 +42,6 @@ uniform sampler2D depthtex1;
 
 uniform int isEyeInWater;
 
-uniform float sunAngle;
-uniform vec3 sun_dir;
-uniform vec3 moon_dir;
-uniform float time_sunrise;
-uniform float time_sunset;
-uniform float eyeAltitude;
-uniform float rainStrength;
-uniform float biome_may_snow;
 
 uniform int frameCounter;
 
@@ -75,9 +67,6 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
 #include "/lib/atmos/projection.glsl"
-
-#define SKYVIEW_BLUR 2
-#include "/lib/light/colors.glsl"
 
 #include "/lib/brdf/hammon.glsl"
 
@@ -485,15 +474,9 @@ vec3 trace_indirect(
                     = exp(-max0(-world_dir.y) * pi * pi * 0.5);
                 float sky_level = clamp(skylight_level, 0.0, 1.0);
 
+                // Sky map already contains the Hillaire atmosphere result
                 vec3 sky_radiance = min(
-                    max0(atmosphere_scattering(
-                        world_dir,
-                        get_sun_light_color(),
-                        sun_dir,
-                        get_moon_light_color(),
-                        moon_dir,
-                        atmosphere_view_height(eyeAltitude)
-                    ) * get_skylight_boost()),
+                    max0(texture(colortex4, project_sky(world_dir)).rgb),
                     vec3(8.0)
                 );
 

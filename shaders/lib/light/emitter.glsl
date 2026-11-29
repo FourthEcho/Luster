@@ -36,7 +36,7 @@ vec3 get_emitter_lum_color(vec3 albedo) {
 
 // Exact per-block emitter colors (material IDs 32..79)
 const vec3[48] emitter_colors = vec3[48](
-    vec3(1.00, 1.00, 1.00) * 12.0, // Strong white light
+    vec3(0.80, 0.90, 1.30) * 12.0, // Sea lantern, blue-white
     vec3(1.00, 1.00, 1.00) * 6.0,  // Medium white light
     vec3(1.00, 1.00, 1.00) * 1.0,  // Weak white light
     vec3(1.00, 0.55, 0.27) * 14.0, // Strong golden light
