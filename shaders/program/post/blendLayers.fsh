@@ -469,14 +469,15 @@ void main() {
         vec2 refract_offset = normal_tangent.xy * rcp(max(view_distance, 1.0))
             * min(layer_dist, 8.0) * (0.1 * REFRACTION_INTENSITY);
 
+        // Fade refraction near screen borders to prevent edge clamping
+        float edge_dist = max_of(abs((uv + refract_offset) * 2.0 - 1.0));
+        refract_offset *= 1.0 - sqr(smoothstep(0.7, 1.0, edge_dist));
+
         if (REFRACTION_DISPERSION_INTENSITY > 0.0) {
             // Chromatic dispersion: sample R/G/B at slightly different offsets.
             // Keep this as a runtime constant branch: GLSL #if only accepts
             // integer constant expressions, not this floating-point setting.
             float disp = REFRACTION_DISPERSION_INTENSITY * 0.01;
-            float r_channel = texture(colortex0, clamp((uv + refract_offset * (1.0 + disp)) * taau_render_scale, vec2(0.0), vec2(1.0))).r;
-            float g_channel = texture(colortex0, clamp((uv + refract_offset) * taau_render_scale, vec2(0.0), vec2(1.0))).g;
-            float b_channel = texture(colortex0, clamp((uv + refract_offset * (1.0 - disp)) * taau_render_scale, vec2(0.0), vec2(1.0))).b;
             // Depth check for each channel
             float depth_r = texture(depthtex1, uv + refract_offset * (1.0 + disp)).x;
             float depth_g = texture(depthtex1, uv + refract_offset).x;

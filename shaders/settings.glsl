@@ -138,7 +138,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
 
   #define sspt_res_scale 2 // [1 2 3 4]
   #define sspt_enabled
-  //#define sspt_full_range_rt // Trace across the available depth range.
+  #define sspt_full_range_rt // Trace across the available depth range.
   #define sspt_spp 2 // [1 2 3 4 5 6 7 8]
   #define sspt_bounces 2 // [1 2 3 4 5 6]
   #define sspt_lightmap_blend 1.0 //[0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]

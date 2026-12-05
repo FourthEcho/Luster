@@ -19,4 +19,4 @@
 
 #define WORLD_END
 #define fsh
-#include "/program/post/motionBlur.fsh"
+#include "/program/post/lens/motionBlur.fsh"

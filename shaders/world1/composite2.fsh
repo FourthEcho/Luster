@@ -19,4 +19,4 @@
 
 #define WORLD_END
 #define fsh
-#include "/program/post/dof.fsh"
+#include "/program/post/lens/dof.fsh"

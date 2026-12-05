@@ -19,4 +19,4 @@
 
 #define WORLD_OVERWORLD
 #define fsh
-#include "/program/post/dof.fsh"
+#include "/program/post/lens/dof.fsh"

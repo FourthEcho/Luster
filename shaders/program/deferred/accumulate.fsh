@@ -416,7 +416,7 @@ void main() {
 
     // Lightmap-gated blocklight GI, tinted by the warm blocklight colour
     sspt_accumulated = vec4(
-        rt_light + raw_sspt.a * gate_blocklight_color * 1.5,
+        rt_light + raw_sspt.a * gate_blocklight_color * rcp(tau),
         variance
     );
     sspt_history = vec4(rt_light, history_frames);

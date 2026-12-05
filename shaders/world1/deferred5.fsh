@@ -26,11 +26,15 @@
 
 layout(location = 0) out vec3 fragment_color;
 layout(location = 1) out vec4 colortex3_clear;
+#ifdef SSPT_ACTIVE
 layout(location = 2) out vec4 emissive_radiance;   // emitter radiance + material roughness (colortex19)
 layout(location = 3) out vec4 material_color;      // albedo + diffuse weight for SSPT (colortex20)
 layout(location = 4) out vec4 direct_light_buffer; // pre-albedo direct lighting + F0 (colortex27)
 
 /* RENDERTARGETS: 0,3,19,20,27 */
+#else
+/* RENDERTARGETS: 0,3 */
+#endif
 
 in vec2 uv;
 
@@ -365,12 +369,14 @@ vec3 get_block_lighting(
 ) {
     vec3 lighting = vec3(0.0f);
 
+#if !defined SSPT_ACTIVE
     float blocklight_falloff
         = get_blocklight_falloff(light_levels.x, light_levels.y, ao);
 
     vec3 mc_blocklight = blocklight_falloff
         * (blocklight_scale * blocklight_color);
     lighting += mc_blocklight;
+#endif
 
 #ifdef HANDHELD_LIGHTING
     lighting += get_handheld_lighting(scene_pos, ao);
@@ -825,10 +831,13 @@ void main() {
         // Apply purkinje shift
         fragment_color = purkinje_shift(fragment_color, vec2(0.0, 1.0), sun_dir, eye_skylight);
 
+#ifdef SSPT_ACTIVE
         emissive_radiance = vec4(0.0);
         direct_light_buffer = vec4(0.0);
         material_color = vec4(fragment_color, 0.0); // passthrough flag
+#endif
     } else { // Terrain
+#ifdef DSSAO_ENABLED
         // Sample ambient occlusion a while before using it (latency hiding)
 
         ivec2 ao_size = textureSize(colortex6, 0);
@@ -866,6 +875,7 @@ void main() {
         float ambient_depth_10 = ambient_depths.z;
         float ambient_depth_01 = ambient_depths.x;
         float ambient_depth_11 = ambient_depths.y;
+#endif
 
         // Unpack gbuffer data
 
@@ -946,6 +956,7 @@ void main() {
         }
 #endif
 
+#ifdef DSSAO_ENABLED
         // Upscale ambient occlusion
 
         float lin_z = screen_to_view_space_depth(
@@ -1053,6 +1064,12 @@ void main() {
             bent_normal = normal;
             directional_visibility = vec3(1.0);
         }
+#else
+        float ao = 1.0;
+        float ambient_sss = 0.0;
+        vec3 bent_normal = normal;
+        vec3 directional_visibility = vec3(1.0);
+#endif
 
         // Calculate lighting dot products
 
@@ -1297,9 +1314,6 @@ void main() {
         );
 #else
         fragment_color = purkinje_shift(fragment_color, light_levels, sun_dir, eye_skylight);
-        direct_light_buffer = vec4(0.0);
-        emissive_radiance = vec4(0.0);
-        material_color = vec4(0.0);
 #endif
     }
 }
