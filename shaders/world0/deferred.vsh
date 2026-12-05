@@ -33,12 +33,6 @@ flat out vec3 moon_color;
 flat out vec3 sky_color;
 
 flat out float rainbow_amount;
-
-#include "/lib/atmos/clouds/core.glsl"
-flat out CloudsParameters clouds_params;
-
-#include "/lib/atmos/overworld/parameters.glsl"
-flat out OverworldFogParameters fog_params;
 #endif
 
 // ------------
@@ -93,6 +87,12 @@ uniform float desert_sandstorm;
 // ------------
 
 #if defined WORLD_OVERWORLD
+#include "/lib/atmos/clouds/core.glsl"
+flat out CloudsParameters clouds_params;
+
+#include "/lib/atmos/overworld/parameters.glsl"
+flat out OverworldFogParameters fog_params;
+
 #include "/lib/light/colors.glsl"
 #include "/lib/atmos/overworld/weather.glsl"
 #endif

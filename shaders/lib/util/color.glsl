@@ -235,12 +235,15 @@ vec3 purkinje_shift(
     const vec3 rod_response
         = vec3(7.15e-5, 4.81e-1, 3.28e-1) * rec709_to_rec2020;
 
-    vec3 xyz = rgb * rec2020_to_xyz;
+    vec3 xyz = max0(rgb * rec2020_to_xyz);
 
     vec3 scotopic_luminance
-        = xyz * (1.33 * (1.0 + (xyz.y + xyz.z) / xyz.x) - 1.68);
+        = xyz
+        * (1.33 * (1.0 + (xyz.y + xyz.z) / max(xyz.x, eps)) - 1.68);
 
-    float purkinje = dot(rod_response, scotopic_luminance * xyz_to_rec2020);
+    float purkinje = max0(
+        dot(rod_response, scotopic_luminance * xyz_to_rec2020)
+    );
 
     rgb = mix(
         rgb,

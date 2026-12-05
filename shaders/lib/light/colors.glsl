@@ -85,24 +85,19 @@ vec3 get_moon_light_color() { return get_moon_exposure() * get_moon_tint(); }
 
 
 vec3 get_light_color() {
-    vec3 light_color
-        = sunlight_color * atmosphere_transmittance(light_dir.y, planet_radius);
-    light_color = atmosphere_post_processing(light_color);
-    light_color *= mix(
-        get_sun_light_color(),
-        get_moon_light_color(),
-        step(0.5, sunAngle)
-    );
+    vec3 transmittance = atmosphere_transmittance(light_dir.y, planet_radius);
+
+    vec3 sun_light = atmosphere_post_processing(sunlight_color * transmittance)
+        * get_sun_light_color();
+
+    // Keep moonlight faithful to the configured moon tint instead of applying
+    // daytime sunlight warming and strong Rayleigh yellowing at moonrise.
+    float moon_transmittance
+        = dot(transmittance, luminance_weights_rec2020);
+    vec3 moon_light = moon_transmittance * get_moon_light_color();
 
     // Horizon falloff is handled by the transmittance LUT itself.
-
-    return light_color;
-}
-
-float get_skylight_boost() {
-    float early_night
-        = linear_step(0.05, 1.0, exp(-25.0 * sqr(sun_dir.y + 0.3)));
-    return 1.0 + 0.5 * early_night;
+    return mix(sun_light, moon_light, step(0.5, sunAngle));
 }
 
 #endif // INCLUDE_LIGHTING_COLORS_LIGHT_COLOR

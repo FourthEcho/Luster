@@ -403,7 +403,7 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
         * vec3(AIR_FOG_MIE_R, AIR_FOG_MIE_G, AIR_FOG_MIE_B);
 
 #ifdef DESERT_SANDSTORM
-    const float desert_sandstorm_density = 0.2 * DESERT_SANDSTORM_INTENSITY;
+    const float desert_sandstorm_density = 0.2;
     const float desert_sandstorm_scattering = desert_sandstorm_density * 0.5;
     const vec3 desert_sandstorm_extinction
         = desert_sandstorm_density * vec3(0.2, 0.27, 0.45);

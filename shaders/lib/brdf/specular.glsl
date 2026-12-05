@@ -87,11 +87,15 @@ bool raymarch_depth_buffer(
         0.02 / sqr(view_pos.z)
     ); // from DrDesten <3
 
+    vec2 texel_scale = view_res * taau_render_scale;
+    vec2 ray_texel_xy = ray_pos.xy * texel_scale;
+    vec2 step_texel_xy = ray_step.xy * texel_scale;
+
     bool hit = false;
 
     // Intersection loop
 
-    for (int i = 0; i < intersection_step_count; ++i, ray_pos += ray_step) {
+    for (int i = 0; i < intersection_step_count; ++i, ray_pos += ray_step, ray_texel_xy += step_texel_xy) {
 #ifdef LOD_MOD_ACTIVE
         if (ray_pos.z < 0.0) {
             continue;
@@ -103,7 +107,7 @@ bool raymarch_depth_buffer(
 
         float depth = texelFetch(
                           SSRT_DEPTH_SAMPLER,
-                          ivec2(ray_pos.xy * view_res * taau_render_scale),
+                          ivec2(ray_texel_xy),
                           0
         )
                           .x;
@@ -125,10 +129,11 @@ bool raymarch_depth_buffer(
 
     for (int i = 0; i < refinement_step_count; ++i) {
         ray_step *= 0.5;
+        step_texel_xy *= 0.5;
 
         float depth = texelFetch(
                           SSRT_DEPTH_SAMPLER,
-                          ivec2(ray_pos.xy * view_res * taau_render_scale),
+                          ivec2(ray_texel_xy),
                           0
         )
                           .x;
@@ -136,8 +141,10 @@ bool raymarch_depth_buffer(
         if (depth < ray_pos.z
             && abs(depth_tolerance - (ray_pos.z - depth)) < depth_tolerance) {
             ray_pos -= ray_step;
+            ray_texel_xy -= step_texel_xy;
         } else {
             ray_pos += ray_step;
+            ray_texel_xy += step_texel_xy;
         }
 
         final_depth = depth;
@@ -152,8 +159,6 @@ bool raymarch_depth_buffer(
 
 #include "/lib/atmos/projection.glsl"
 #include "/lib/brdf/material.glsl"
-#include "/lib/util/bicubic.glsl"
-#include "/lib/util/dither.glsl"
 #include "/lib/util/bicubic.glsl"
 #include "/lib/util/dither.glsl"
 #include "/lib/offset/random.glsl"

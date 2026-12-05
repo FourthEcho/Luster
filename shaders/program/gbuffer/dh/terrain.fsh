@@ -50,10 +50,10 @@ uniform vec3 cameraPosition;
 uniform float far;
 
 mat3 get_tbn_matrix(vec3 normal) {
-    vec3 tangent = normal.y == 1.0
-        ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), normal));
-    vec3 bitangent = normalize(cross(tangent, normal));
+    normal = normalize_safe(normal);
+    if (normal == vec3(0.0)) normal = vec3(0.0, 1.0, 0.0);
+    vec3 tangent = stable_tangent(normal);
+    vec3 bitangent = normalize_safe(cross(tangent, normal));
     return mat3(tangent, bitangent, normal);
 }
 

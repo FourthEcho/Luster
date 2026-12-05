@@ -241,9 +241,18 @@ mat2x3 atmosphere_aerial_perspective(vec2 screen_uv, float depth) {
 #if defined AERIAL_PERSPECTIVE
     float slice = clamp(depth / AERIAL_PERSPECTIVE_MAX_DISTANCE, 0.0, 1.0);
     float w = sqrt(slice);
+
+    // Smoothstep-remap XY texel coordinates so hardware filtering is C2-smooth
+    // across froxel rows and avoids Mach banding at the horizon.
+    vec2 res = vec2(float(AERIAL_PERSPECTIVE_RES));
+    vec2 coord = screen_uv * res + 0.5;
+    vec2 i, f = modf(coord, i);
+    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 smooth_uv = (i + f - 0.5) / res;
+
     vec4 ap = texture(
         atmosphere_aerial_perspective_lut_sampler,
-        vec3(screen_uv, w)
+        vec3(smooth_uv, w)
     );
 
     // Fade to zero near the camera to hide the coarse first slice.

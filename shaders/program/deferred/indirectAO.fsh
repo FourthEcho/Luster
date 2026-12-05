@@ -17,9 +17,9 @@
 
 #include "/lib/global.glsl"
 
-layout(location = 0) out vec4 ambient;              // ao, ambient sss, bent normal xy
+layout(location = 0) out vec4 ambient;              // AO, ambient SSS, octahedral bent normal
 layout(location = 1) out vec2 ambient_history_data; // reversed depth, pixel age
-layout(location = 2) out vec4 ao_data;              // upper, side, lower visibility
+layout(location = 2) out vec4 dssao_data;           // upper, side, lower visibility
 
 /* RENDERTARGETS: 6,14,17 */
 
@@ -57,13 +57,11 @@ uniform int frameCounter;
 #include "/lib/util/encode.glsl"
 #include "/lib/offset/random.glsl"
 #include "/lib/util/lodMod.glsl"
-#include "/lib/util/math.glsl"
 
-// Inlined from /lib/light/ssao.glsl
-#if SHADER_AO == SHADER_AO_SSAO
-#define SSAO_MAX_RADIUS_SCREEN 0.05
+#ifdef DSSAO_ENABLED
+#define DSSAO_MAX_RADIUS_SCREEN 0.05
 
-vec3 ao_direction_weights(vec3 world_direction) {
+vec3 dssao_direction_weights(vec3 world_direction) {
     float vertical = clamp(world_direction.y, -1.0, 1.0);
     return vec3(
         max(vertical, 0.0),
@@ -72,8 +70,8 @@ vec3 ao_direction_weights(vec3 world_direction) {
     );
 }
 
-vec2 get_ssao_sample_offset(int step_index, vec2 dither) {
-    float a = (float(step_index) + dither.x) * rcp(float(SSAO_STEPS));
+vec2 get_dssao_sample_offset(int step_index, vec2 dither) {
+    float a = (float(step_index) + dither.x) * rcp(float(DSSAO_STEPS));
 
     float r = sqr(r1(step_index, dither.y));
     float theta = a * tau;
@@ -81,17 +79,44 @@ vec2 get_ssao_sample_offset(int step_index, vec2 dither) {
     return r * vec2(cos(theta), sin(theta));
 }
 
-float compute_ssao(
+vec3 sample_bent_normal_history(vec2 coord) {
+    ivec2 history_size = textureSize(colortex6, 0);
+    vec2 sample_position = clamp(
+        coord * vec2(history_size) - 0.5,
+        vec2(0.0),
+        vec2(history_size - 1)
+    );
+    ivec2 texel_00 = ivec2(floor(sample_position));
+    vec2 fraction = fract(sample_position);
+    vec2 gather_uv = (vec2(texel_00) + 1.0) / vec2(history_size);
+
+    vec4 zw_x = textureGather(colortex6, gather_uv, 2);
+    vec4 zw_y = textureGather(colortex6, gather_uv, 3);
+
+    vec3 normal_00 = decode_unit_vector(vec2(zw_x.w, zw_y.w));
+    vec3 normal_10 = decode_unit_vector(vec2(zw_x.z, zw_y.z));
+    vec3 normal_01 = decode_unit_vector(vec2(zw_x.x, zw_y.x));
+    vec3 normal_11 = decode_unit_vector(vec2(zw_x.y, zw_y.y));
+
+    return normalize_safe(mix(
+        mix(normal_00, normal_10, fraction.x),
+        mix(normal_01, normal_11, fraction.x),
+        fraction.y
+    ));
+}
+
+vec2 compute_dssao(
     vec3 position_screen,
     vec3 position_view,
     vec3 normal_view,
     vec2 dither,
     out vec3 directional_visibility,
+    out vec3 bent_normal,
     mat3 view_to_world
 ) {
     mat3 tbn_matrix = get_tbn_matrix(normal_view);
 
-    mat2 sample_matrix = SSAO_RADIUS
+    mat2 sample_matrix = DSSAO_RADIUS
         * mat2(clamp_length(
                    view_to_screen_space(
                        combined_projection_matrix,
@@ -101,7 +126,7 @@ float compute_ssao(
                            .xy
                        - position_screen.xy,
                    0.0,
-                   SSAO_MAX_RADIUS_SCREEN
+                   DSSAO_MAX_RADIUS_SCREEN
                ),
                clamp_length(
                    view_to_screen_space(
@@ -112,21 +137,41 @@ float compute_ssao(
                            .xy
                        - position_screen.xy,
                    0.0,
-                   SSAO_MAX_RADIUS_SCREEN
+                   DSSAO_MAX_RADIUS_SCREEN
                ));
 
     float ao = 0.0;
+    float ambient_sss = 0.0;
     vec3 directional_occlusion = vec3(0.0);
     vec3 directional_sample_count = vec3(0.0);
+    vec3 bent_normal_sum = normal_view;
+    ivec2 active_view_size = max(
+        ivec2(ceil(view_res * taau_render_scale)),
+        ivec2(1)
+    );
 
-    for (int i = 0; i < SSAO_STEPS; ++i) {
+    for (int i = 0; i < DSSAO_STEPS; ++i) {
+        vec2 sample_offset = get_dssao_sample_offset(i, dither);
         vec2 sample_uv = clamp01(
-            position_screen.xy
-            + sample_matrix * get_ssao_sample_offset(i, dither)
+            position_screen.xy + sample_matrix * sample_offset
         );
+        vec3 sample_direction_view = normalize_safe(
+            tbn_matrix[0] * sample_offset.x
+            + tbn_matrix[1] * sample_offset.y
+            + normal_view * sqrt(max0(1.0 - dot(sample_offset, sample_offset)))
+        );
+        vec3 sample_direction_world = normalize_safe(
+            view_to_world * sample_direction_view
+        );
+        vec3 direction_weight = dssao_direction_weights(sample_direction_world);
+        directional_sample_count += direction_weight;
 
-        ivec2 texel = ivec2(sample_uv * view_res * taau_render_scale + 0.5);
-        float depth = texelFetch(combined_depth_tex, texel, 0).x;
+        ivec2 sample_texel = clamp(
+            ivec2(sample_uv * vec2(active_view_size)),
+            ivec2(0),
+            active_view_size - 1
+        );
+        float depth = texelFetch(combined_depth_tex, sample_texel, 0).x;
 
         if (depth == 1.0 || depth < hand_depth || depth == position_screen.z) {
             continue;
@@ -141,16 +186,25 @@ float compute_ssao(
             - position_view;
 
         float rlen = rcp_length(offset_view);
-        float cos_theta = clamp01(dot(offset_view, normal_view) * rlen);
-        float distance_falloff = rcp(1.0 + rcp(rlen) * rcp(float(SSAO_RADIUS)));
+        float raw_cos = dot(offset_view, normal_view) * rlen;
+        float cos_theta = clamp01(raw_cos);
+        float distance_falloff = rcp(1.0 + rcp(rlen) * rcp(float(DSSAO_RADIUS)));
+        float sample_occlusion = cos_theta * distance_falloff;
 
-        ao += cos_theta * distance_falloff;
+        // Samples behind the surface plane approximate ambient light that
+        // transmits through thin foliage, matching the ambient SSS channel.
+        ambient_sss += max0(-raw_cos) * distance_falloff;
+
+        ao += sample_occlusion;
+        bent_normal_sum -= offset_view * rlen * sample_occlusion;
 
         // Extra Luster directional visibility metadata.
-        vec3 world_direction = normalize_safe(view_to_world * (offset_view * rlen));
-        vec3 direction_weight = ao_direction_weights(world_direction);
-        directional_occlusion += direction_weight * cos_theta * distance_falloff;
-        directional_sample_count += direction_weight;
+        directional_occlusion += direction_weight * sample_occlusion;
+    }
+
+    bent_normal = normalize_safe(bent_normal_sum);
+    if (dot(bent_normal, normal_view) <= eps) {
+        bent_normal = normal_view;
     }
 
     directional_visibility = clamp01(vec3(
@@ -162,225 +216,43 @@ float compute_ssao(
             ? 1.0 - directional_occlusion.z / directional_sample_count.z : 1.0
     ));
 
-    return cube(clamp01(1.0 - ao * rcp(float(SSAO_STEPS))));
-}
-#elif SHADER_AO == SHADER_AO_GTAO
-// Inlined from /lib/light/gtao.glsl
-#define GTAO_FALLOFF_START 0.75
-
-float integrate_arc(vec2 h, float n, float cos_n) {
-    vec2 tmp = cos_n + 2.0 * h * sin(n) - cos(2.0 * h - n);
-    return 0.25 * (tmp.x + tmp.y);
-}
-
-float compute_maximum_horizon_angle(
-    vec3 view_slice_dir,
-    vec3 viewer_dir,
-    vec3 screen_pos,
-    vec3 view_pos,
-    float radius,
-    float dither,
-    bool is_lod
-) {
-    float step_size = (GTAO_RADIUS * rcp(float(GTAO_HORIZON_STEPS))) * radius;
-
-    float max_cos_theta = -1.0;
-
-    vec2 ray_step
-        = (view_to_screen_space(
-               view_pos + view_slice_dir * step_size,
-               true,
-               is_lod
-           )
-           - screen_pos)
-              .xy;
-    vec2 ray_pos = screen_pos.xy
-        + ray_step * (dither + max_of(view_pixel_size) * rcp_length(ray_step));
-
-    for (int i = 0; i < GTAO_HORIZON_STEPS; ++i, ray_pos += ray_step) {
-        ivec2 texel
-            = ivec2(clamp01(ray_pos) * view_res * taau_render_scale - 0.5);
-        float depth = texelFetch(combined_depth_tex, texel, 0).x;
-
-        if (depth == 1.0 || depth < hand_depth || depth == screen_pos.z) {
-            continue;
-        }
-
-        vec3 offset = screen_to_view_space(
-                          combined_projection_matrix_inverse,
-                          vec3(ray_pos, depth),
-                          true
-                      )
-            - view_pos;
-
-        float len_sq = length_squared(offset);
-        float norm = inversesqrt(len_sq);
-
-        float distance_falloff = linear_step(
-            GTAO_FALLOFF_START * GTAO_RADIUS,
-            GTAO_RADIUS,
-            len_sq * norm * rcp(radius)
-        );
-
-        float cos_theta = dot(viewer_dir, offset) * norm;
-        cos_theta = mix(cos_theta, -1.0, distance_falloff);
-
-        max_cos_theta = max(cos_theta, max_cos_theta);
-    }
-
-    return fast_acos(clamp(max_cos_theta, -1.0, 1.0));
-}
-
-vec3 gtao_direction_weights(vec3 world_direction) {
-    float vertical = clamp(world_direction.y, -1.0, 1.0);
-    return vec3(
-        max(vertical, 0.0),
-        1.0 - abs(vertical),
-        max(-vertical, 0.0)
+    return vec2(
+        cube(clamp01(1.0 - ao * rcp(float(DSSAO_STEPS)))),
+        clamp01(ambient_sss * rcp(float(DSSAO_STEPS)))
     );
-}
-
-vec2 compute_gtao(
-    vec3 screen_pos,
-    vec3 view_pos,
-    vec3 view_normal,
-    vec2 dither,
-    bool is_lod,
-    out vec3 bent_normal,
-    out vec3 directional_visibility,
-    mat3 view_to_world
-) {
-    float ao = 0.0;
-    float ambient_sss = 0.0;
-    bent_normal = vec3(0.0);
-    vec3 directional_occlusion = vec3(0.0);
-    vec3 directional_weight_sum = vec3(0.0);
-
-    // Construct local working space
-    vec3 viewer_dir = normalize(-view_pos);
-    vec3 viewer_right = normalize(cross(vec3(0.0, 1.0, 0.0), viewer_dir));
-    vec3 viewer_up = cross(viewer_dir, viewer_right);
-    mat3 local_to_view = mat3(viewer_right, viewer_up, viewer_dir);
-
-    // Reduce AO radius very close up, makes some screen-space artifacts less
-    // obvious
-    float ao_radius = max(
-        0.25 + 0.75 * smoothstep(0.0, 81.0, length_squared(view_pos)),
-        0.5
-    );
-
-    // Increase AO radius for LoD terrain (looks nice)
-#ifdef LOD_MOD_ACTIVE
-    if (is_lod) {
-        ao_radius *= 3.0;
-    }
-#endif
-
-    for (int i = 0; i < GTAO_SLICES; ++i) {
-        float slice_angle = (i + dither.x) * (pi / float(GTAO_SLICES));
-
-        vec3 slice_dir = vec3(cos(slice_angle), sin(slice_angle), 0.0);
-        vec3 view_slice_dir = local_to_view * slice_dir;
-
-        vec3 ortho_dir = slice_dir - dot(slice_dir, viewer_dir) * viewer_dir;
-        vec3 axis = cross(slice_dir, viewer_dir);
-        vec3 projected_normal = view_normal - axis * dot(view_normal, axis);
-
-        float len_sq = dot(projected_normal, projected_normal);
-        float norm = inversesqrt(len_sq);
-
-        float sgn_gamma = sign(dot(ortho_dir, projected_normal));
-        float cos_gamma = clamp01(dot(projected_normal, viewer_dir) * norm);
-        float gamma = sgn_gamma * fast_acos(cos_gamma);
-
-        vec2 max_horizon_angles;
-        max_horizon_angles.x = compute_maximum_horizon_angle(
-            -view_slice_dir,
-            viewer_dir,
-            screen_pos,
-            view_pos,
-            ao_radius,
-            dither.y,
-            is_lod
-        );
-        max_horizon_angles.y = compute_maximum_horizon_angle(
-            view_slice_dir,
-            viewer_dir,
-            screen_pos,
-            view_pos,
-            ao_radius,
-            dither.y,
-            is_lod
-        );
-
-        ambient_sss += max0(max_horizon_angles.y - half_pi) * rcp_pi;
-
-        // Extra Luster directional visibility metadata.
-        vec3 world_dir_negative = normalize_safe(view_to_world * -view_slice_dir);
-        vec3 world_dir_positive = normalize_safe(view_to_world * view_slice_dir);
-        vec3 negative_weights = gtao_direction_weights(world_dir_negative);
-        vec3 positive_weights = gtao_direction_weights(world_dir_positive);
-        float negative_visibility = clamp01(
-            (max_horizon_angles.x - half_pi) * rcp(half_pi)
-        );
-        float positive_visibility = clamp01(
-            (max_horizon_angles.y - half_pi) * rcp(half_pi)
-        );
-        directional_occlusion += negative_weights * (1.0 - negative_visibility)
-            + positive_weights * (1.0 - positive_visibility);
-        directional_weight_sum += negative_weights + positive_weights;
-
-        max_horizon_angles = gamma
-            + clamp(vec2(-1.0, 1.0) * max_horizon_angles - gamma,
-                    -half_pi,
-                    half_pi);
-        ao += integrate_arc(max_horizon_angles, gamma, cos_gamma) * len_sq
-            * norm;
-
-        float bent_angle = dot(max_horizon_angles, vec2(0.5));
-        bent_normal
-            += viewer_dir * cos(bent_angle) + ortho_dir * sin(bent_angle);
-    }
-
-    const float albedo = 0.2; // albedo of surroundings (for multibounce approx)
-
-    ao *= rcp(float(GTAO_SLICES));
-    ambient_sss *= rcp(float(GTAO_SLICES));
-    ao /= albedo * ao + (1.0 - albedo);
-
-    bent_normal = normalize(normalize(bent_normal) - 0.5 * viewer_dir);
-
-    directional_visibility = clamp01(vec3(
-        directional_weight_sum.x > eps
-            ? 1.0 - directional_occlusion.x / directional_weight_sum.x : 1.0,
-        directional_weight_sum.y > eps
-            ? 1.0 - directional_occlusion.y / directional_weight_sum.y : 1.0,
-        directional_weight_sum.z > eps
-            ? 1.0 - directional_occlusion.z / directional_weight_sum.z : 1.0
-    ));
-
-    return clamp01(vec2(ao, ambient_sss));
 }
 #endif
 
 void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
     const float ao_render_scale = 0.5;
+    ivec2 active_view_size = clamp(
+        ivec2(ceil(view_res * taau_render_scale)),
+        ivec2(1),
+        ivec2(view_res)
+    );
+
+    ambient = vec4(1.0, 0.0, 0.5, 0.5);
+    ambient_history_data = vec2(0.0);
+    dssao_data = vec4(1.0, 1.0, 1.0, 0.0);
 
     // Map the half-resolution AO pixel into the TAAU render-target texel grid.
     ivec2 view_texel = ivec2(
         gl_FragCoord.xy * (taau_render_scale / ao_render_scale)
     );
-    if (clamp(view_texel, ivec2(0), ivec2(view_res) - ivec2(1)) != view_texel) {
+    if (clamp(view_texel, ivec2(0), active_view_size - ivec2(1)) != view_texel) {
         return;
     }
 
     float depth = texelFetch(combined_depth_tex, view_texel, 0).x;
 
+#ifdef GL_KHR_shader_subgroup_vote
+    if (subgroupAll(depth >= 1.0)) {
+        return;
+    }
+#endif
+
     if (depth >= 1.0) {
-        ambient = vec4(1.0, 0.0, 0.0, 0.0);
-        ambient_history_data = vec2(0.0);
-        ao_data = vec4(1.0, 1.0, 1.0, 0.0);
         return;
     }
 
@@ -419,6 +291,10 @@ void main() {
         true
     );
 
+    vec3 bent_normal = view_normal;
+    vec3 directional_visibility = vec3(1.0);
+
+#ifdef DSSAO_ENABLED
     vec3 scene_pos = view_to_scene_space(position_view);
     vec3 previous_screen_pos = reproject_scene_space(scene_pos, false, is_lod);
 
@@ -428,56 +304,36 @@ void main() {
     );
     dither = r2(frameCounter, dither);
 
-    vec2 current_ao;
-    vec3 bent_normal = view_normal;
-    vec3 directional_visibility = vec3(1.0);
-
-#if SHADER_AO == SHADER_AO_NONE
-    current_ao = vec2(1.0, 0.0);
-#elif SHADER_AO == SHADER_AO_SSAO
-    current_ao.x = compute_ssao(
+    vec2 current_ao = vec2(1.0, 0.0);
+    current_ao = compute_dssao(
         position_screen,
         position_view,
         view_normal,
         dither,
         directional_visibility,
-        mat3(gbufferModelViewInverse)
-    );
-    current_ao.y = 0.0;
-#elif SHADER_AO == SHADER_AO_GTAO
-    current_ao = compute_gtao(
-        position_screen,
-        position_view,
-        view_normal,
-        dither,
-        is_lod,
         bent_normal,
-        directional_visibility,
         mat3(gbufferModelViewInverse)
     );
-#endif
 
     // Temporal accumulation.
     const float max_accumulated_frames = 10.0;
     const float depth_rejection_strength = 16.0;
     const float offcenter_rejection_strength = 0.25;
 
-    vec4 history = max0(
+    vec4 history = clamp01(
         catmull_rom_filter_fast(colortex6, previous_screen_pos.xy, 0.65)
     );
     vec2 history_data = max0(texture(colortex14, previous_screen_pos.xy).xy);
     vec4 directional_history = clamp01(
-        catmull_rom_filter_fast(colortex17, previous_screen_pos.xy, 0.65)
+        texture(colortex17, previous_screen_pos.xy)
     );
 
     if (clamp01(previous_screen_pos.xy) == previous_screen_pos.xy) {
         float history_depth = 1.0 - history_data.x;
         float pixel_age = min(history_data.y, max_accumulated_frames);
 
-        vec3 history_bent_normal;
-        history_bent_normal.xy = history.zw * 2.0 - 1.0;
-        history_bent_normal.z = sqrt(
-            clamp01(1.0 - dot(history_bent_normal.xy, history_bent_normal.xy))
+        vec3 history_bent_normal = sample_bent_normal_history(
+            previous_screen_pos.xy
         );
         history_bent_normal = history_bent_normal * mat3(gbufferPreviousModelView);
         history_bent_normal = mat3(gbufferModelView) * history_bent_normal;
@@ -515,18 +371,19 @@ void main() {
             history_weight
         );
 
-        ambient = vec4(current_ao, bent_normal.xy * 0.5 + 0.5);
+        ambient = vec4(current_ao, encode_unit_vector(bent_normal));
         ambient_history_data = vec2(1.0 - depth, pixel_age + 1.0);
     } else {
-        ambient = vec4(current_ao, bent_normal.xy * 0.5 + 0.5);
+        ambient = vec4(current_ao, encode_unit_vector(bent_normal));
         ambient_history_data = vec2(0.0);
     }
 
     if (is_hand) ambient_history_data.x = 1.0;
-
-#if SHADER_AO == SHADER_AO_NONE
-    ao_data = vec4(1.0, 1.0, 1.0, 0.0);
+    dssao_data = vec4(clamp01(directional_visibility), 1.0);
 #else
-    ao_data = vec4(clamp01(directional_visibility), 1.0);
+    ambient = vec4(1.0, 0.0, encode_unit_vector(view_normal));
+    ambient_history_data = vec2(1.0 - depth, 1.0);
+    if (is_hand) ambient_history_data.x = 1.0;
+    dssao_data = vec4(1.0, 1.0, 1.0, 0.0);
 #endif
 }

@@ -29,10 +29,6 @@ out vec2 uv;
 flat out vec3 sun_color;
 flat out vec3 moon_color;
 flat out vec3 sky_color;
-
-
-#include "/lib/atmos/clouds/core.glsl"
-flat out CloudsParameters clouds_params;
 #endif
 
 // ------------
@@ -83,6 +79,9 @@ uniform float desert_sandstorm;
 
 
 #if defined WORLD_OVERWORLD
+#include "/lib/atmos/clouds/core.glsl"
+flat out CloudsParameters clouds_params;
+
 #include "/lib/light/colors.glsl"
 #include "/lib/atmos/air/atmosphere.glsl"
 #include "/lib/atmos/overworld/weather.glsl"

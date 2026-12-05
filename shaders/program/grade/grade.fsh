@@ -23,7 +23,7 @@ layout(location = 1) out vec4 exposure_history;
 /* RENDERTARGETS: 0,26 */
 
 /*
-const int colortex26Format = RGBA16F;
+const int colortex26Format = RG16F;
 */
 
 in vec2 uv;
@@ -38,8 +38,12 @@ flat in mat3 white_balance_matrix;
 
 uniform sampler2D colortex0; // bloom tiles
 uniform sampler2D colortex3; // fog transmittance
-uniform sampler2D colortex29; // scene color with lens flare
-#define SCENE_SAMPLER colortex29
+uniform sampler2D colortex5;
+#define SCENE_SAMPLER colortex5
+
+#ifdef LENS_FLARE_TOGGLE
+uniform sampler2D colortex28;
+#endif
 
 #ifdef LOCAL_EXPOSURE
 uniform sampler2D colortex26; // R = local exposure luminance tiles, G = previous per-pixel exposure
@@ -125,6 +129,7 @@ vec3 tonemap_lottes(vec3 rgb) {
                     - pow(hdr_max, a) * pow(mid_in, a * d) * mid_out)
         / ((pow(hdr_max, a * d) - pow(mid_in, a * d)) * mid_out);
 
+    rgb = max(rgb, vec3(1e-6));
     return pow(rgb, a) / (pow(rgb, a * d) * b + c);
 }
 
@@ -164,12 +169,12 @@ vec3 tonemap_ozius(vec3 rgb) {
     const vec3 a = vec3(0.46, 0.46, 0.46);
     const vec3 b = vec3(0.60, 0.60, 0.60);
 
-    rgb *= 1.6;
+    rgb = max(rgb * 1.6, vec3(1e-6));
 
     vec3 cr = mix(vec3(dot(rgb, luminance_weights_ap1)), rgb, 0.5) + 1.0;
 
     rgb = pow(rgb / (1.0 + rgb), a);
-    return pow(rgb * rgb * (-2.0 * rgb + 3.0), cr / b);
+    return pow(max(rgb * rgb * (-2.0 * rgb + 3.0), vec3(1e-6)), cr / b);
 }
 
 vec3 tonemap_reinhard(vec3 rgb) { return rgb / (rgb + 1.0); }
@@ -363,6 +368,10 @@ void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
 
     scene_color = texelFetch(SCENE_SAMPLER, texel, 0).rgb;
+
+#ifdef LENS_FLARE_TOGGLE
+    scene_color += textureLod(colortex28, uv * 0.5, 0).rgb;
+#endif
 
     float exposure = texelFetch(SCENE_SAMPLER, ivec2(0), 0).a;
 

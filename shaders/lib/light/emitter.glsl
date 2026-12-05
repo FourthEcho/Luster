@@ -18,6 +18,8 @@
 #if !defined INCLUDE_LIGHT_EMITTER
 #define INCLUDE_LIGHT_EMITTER
 
+#include "/lib/util/color.glsl"
+
 // Albedo-derived emitter chroma, with saturation from the albedo itself
 vec3 get_emitter_lum_color(vec3 albedo) {
     albedo = max(albedo, vec3(1e-8));
@@ -91,17 +93,7 @@ vec3 get_emitter_color(int index) {
     return emitter_colors[clamp(index, 0, 47)];
 }
 
-// Exact per-block emitter color when one exists; albedo-derived fallback
-// for surfaces outside the emitter table
-vec3 get_block_emitter_color(int material_id, vec3 albedo) {
-    int index = material_id - 32;
-    if (index >= 0 && index < 48) {
-        return get_emitter_color(index);
-    }
-    return get_emitter_lum_color(albedo);
-}
-
-// Per-block emission scale; unlisted emitters use the default 80.
+// Legacy intensity values remain dedicated to the handheld-light palette.
 float get_emitter_brightness(int material_id) {
     int index = material_id - 32;
 
@@ -128,6 +120,266 @@ float get_emitter_brightness(int material_id) {
     }
 
     return 80.0; // extra emitters
+}
+
+
+// Material-derived screen-space emission adapted to Luster material masks.
+// The legacy emitter helpers above remain available for handheld lighting.
+float get_emitter_luminance_hq(vec3 albedo) {
+    albedo = max(albedo, vec3(1e-8));
+
+    float albedo_lum = mix(
+        (albedo.r + albedo.g + albedo.b) / 3.0,
+        max_of(albedo),
+        0.71
+    );
+    albedo_lum = clamp01(albedo_lum * 1.41421356);
+
+    return clamp01(
+        mix(sqr(albedo_lum), sqrt(max_of(albedo)), albedo_lum)
+            * 1.41421356
+    );
+}
+
+int get_emission_id(int material_id) {
+    switch (material_id) {
+        case 32: return 1;  // Sea lantern
+        case 33: return 2;  // End rod
+        case 34: return 4;  // Glow lichen
+        case 35: return 2;  // Glowstone and lamps
+        case 39: return 2;  // Lava
+        case 42: return 2;  // Jack-o'-lantern
+        case 43: return 11; // Soul lights
+        case 44: return 3;  // Beacon
+        case 56: return 4;  // Calibrated sculk sensors
+        case 57: return 3;  // Active sculk sensors
+        case 51: return 2;  // Ochre froglight
+        case 52: return 2;  // Verdant froglight
+        case 53: return 2;  // Pearlescent froglight
+        case 55: return 4;  // Amethyst cluster
+        case 60: return 14; // Copper torch and lanterns
+        case 61: return 2;  // Lit copper bulbs
+        case 62: return 3;  // Nether portal
+        case 98: return 10;  // Torch and lantern emitters
+        case 99: return 12;  // Fire and campfires
+        case 100: return 2;  // Shroomlight
+        case 101: return 3;  // Crying obsidian
+        case 110: return 3;  // Exposed and weathered copper bulbs
+        case 111: return 4;  // Sculk catalyst
+        case 112: return 4;  // Shrieking sculk shrieker
+        case 113: return 4;  // Oxidized copper bulbs
+        case 114: return 15; // Redstone torches, saturated red
+        case 115: return 15; // Redstone block, saturated red
+        case 116: return 3;  // Magma block
+        case 102: return 4;  // One-candle sea pickle
+        case 103: return 3;  // Two-candle sea pickle
+        case 104: return 2;  // Three-candle sea pickle
+        case 105: return 1;  // Four-candle sea pickle
+        case 106: return 4;  // One candle
+        case 107: return 4;  // Two candles
+        case 108: return 3;  // Three candles
+        case 109: return 3;  // Four candles
+    }
+
+    return 0;
+}
+
+float get_emission_scale_hq(int emission_id) {
+    switch (emission_id) {
+        case 1: return 200.0;
+        case 2: return 160.0;
+        case 3: return 80.0;
+        case 4: return 10.0;
+        case 10: return 120.0;
+        case 11: return 60.0;
+        case 12: return 80.0;
+        case 13: return 20.0;
+        case 14: return 120.0;
+    }
+    return 80.0;
+}
+
+vec3 get_block_emitter_color(int material_id, vec3 albedo) {
+    int emission_id = get_emission_id(material_id);
+    vec3 albedo_709 = max(
+        albedo * rec2020_to_rec709,
+        vec3(1e-8)
+    );
+    float emitter_lum = get_emitter_luminance_hq(albedo_709);
+
+    if (emission_id == 10) {
+        return (vec3(1.0, 0.55, 0.18) * emitter_lum) * rec709_to_rec2020;
+    }
+    if (emission_id == 11) {
+        return (vec3(0.26, 0.42, 1.0) * emitter_lum) * rec709_to_rec2020;
+    }
+    if (emission_id == 12 || emission_id == 13) {
+        return (vec3(1.0, 0.45, 0.12) * emitter_lum) * rec709_to_rec2020;
+    }
+    if (emission_id == 14) {
+        return (vec3(0.40, 1.00, 0.50) * emitter_lum) * rec709_to_rec2020;
+    }
+
+    if (emission_id > 0) {
+        vec3 normalized_albedo = normalize_safe(albedo_709);
+        vec3 emission_albedo = mix(
+            sqr(normalized_albedo),
+            normalized_albedo,
+            sqrt(emitter_lum)
+        ) * emitter_lum;
+        return emission_albedo * rec709_to_rec2020;
+    }
+
+    int index = material_id - 32;
+    if (index >= 0 && index < 48) {
+        vec3 palette_color = max0(get_emitter_color(index));
+        float palette_peak = max_of(palette_color);
+        if (palette_peak > 1e-8) {
+            return (palette_color / palette_peak * emitter_lum)
+                * rec709_to_rec2020;
+        }
+    }
+
+    return get_emitter_lum_color(albedo) * emitter_lum;
+}
+
+float get_block_emitter_brightness(int material_id) {
+    int emission_id = get_emission_id(material_id);
+    if (emission_id > 0) {
+        return get_emission_scale_hq(emission_id);
+    }
+
+    if (material_id >= 32 && material_id <= 79) {
+        return 80.0;
+    }
+
+    return 0.0;
+}
+
+vec3 get_emission_radiance_hq(
+    int emission_id,
+    vec3 albedo,
+    float texture_emission
+) {
+    albedo = max(albedo, vec3(1e-8));
+    vec3 emission_albedo = albedo;
+    float emitter_lum = 0.0;
+
+#if EMISSION_MODE == EMISSION_MODE_HARDCODED
+    emitter_lum = get_emitter_luminance_hq(albedo);
+    emission_albedo = mix(
+        sqr(normalize_safe(albedo)),
+        normalize_safe(albedo),
+        sqrt(emitter_lum)
+    ) * emitter_lum;
+#elif EMISSION_MODE == EMISSION_MODE_HARDCODED_LABPBR || EMISSION_MODE == EMISSION_MODE_HARDCODED_OLDPBR
+    emitter_lum = max(
+        get_emitter_luminance_hq(albedo),
+        texture_emission
+    );
+    emission_albedo = mix(
+        sqr(normalize_safe(albedo)),
+        normalize_safe(albedo),
+        sqrt(emitter_lum)
+    ) * emitter_lum;
+#elif EMISSION_MODE == EMISSION_MODE_LABPBR_ONLY || EMISSION_MODE == EMISSION_MODE_OLDPBR_ONLY
+    emitter_lum = texture_emission;
+    emission_albedo *= texture_emission;
+#else
+    return vec3(0.0);
+#endif
+
+    switch (emission_id) {
+        case 1: return emission_albedo * 200.0;
+        case 2: return emission_albedo * 160.0;
+        case 3: return emission_albedo * 80.0;
+        case 4: return emission_albedo * 10.0;
+        case 10:
+            return vec3(1.0, 0.55, 0.18) * 120.0 * emitter_lum;
+        case 11:
+            return vec3(0.26, 0.42, 1.0) * 60.0 * emitter_lum;
+        case 12:
+            return vec3(1.0, 0.45, 0.12) * 80.0 * emitter_lum;
+        case 13:
+            return vec3(1.0, 0.45, 0.12) * 20.0 * emitter_lum;
+        case 14:
+            return vec3(0.40, 1.00, 0.50) * 120.0 * emitter_lum;
+        case 15:
+            return vec3(1.0, 0.05, 0.03) * 80.0 * emitter_lum;
+    }
+
+#if EMISSION_MODE == EMISSION_MODE_HARDCODED
+    return vec3(0.0);
+#elif EMISSION_MODE == EMISSION_MODE_HARDCODED_LABPBR || EMISSION_MODE == EMISSION_MODE_HARDCODED_OLDPBR
+    return albedo * texture_emission * 80.0;
+#else
+    return emission_albedo * 80.0;
+#endif
+}
+
+vec3 get_sspt_emission_radiance(
+    int material_id,
+    vec3 material_albedo,
+    vec3 material_emission
+) {
+#if EMISSION_MODE == EMISSION_MODE_OFF
+    return vec3(0.0);
+#else
+    vec3 albedo_709 = max(
+        material_albedo * rec2020_to_rec709,
+        vec3(1e-8)
+    );
+    vec3 emission_709 = max(
+        material_emission * rec2020_to_rec709,
+        vec3(0.0)
+    );
+    // PBR emission is stored as an albedo-scaled vector in this material model.
+    float texture_emission = clamp01(max_of(
+        emission_709 / max(albedo_709, vec3(1e-8))
+    ));
+
+    int emission_id = get_emission_id(material_id);
+    if (emission_id > 0) {
+        return get_emission_radiance_hq(
+            emission_id,
+            albedo_709,
+            texture_emission
+        ) * rec709_to_rec2020;
+    }
+
+    float emitter_lum = get_emitter_luminance_hq(albedo_709);
+#if EMISSION_MODE == EMISSION_MODE_HARDCODED_LABPBR || EMISSION_MODE == EMISSION_MODE_HARDCODED_OLDPBR
+    emitter_lum = max(emitter_lum, texture_emission);
+#elif EMISSION_MODE == EMISSION_MODE_LABPBR_ONLY || EMISSION_MODE == EMISSION_MODE_OLDPBR_ONLY
+    emitter_lum = texture_emission;
+#endif
+
+    // Modded emitters retain their configured hues with the shared 80-unit scale.
+    if (material_id >= 64 && material_id <= 79) {
+        vec3 emitter_color = max0(get_emitter_color(material_id - 32));
+        emitter_color /= max(max_of(emitter_color), 1e-8);
+        return emitter_color * (80.0 * emitter_lum) * rec709_to_rec2020;
+    }
+
+    // Preserve Luster-specific material emission, including plants and
+    // decorative emitters that do not use one of the mapped emitter classes.
+    if (texture_emission > 1e-8) {
+        return emission_709 * 80.0 * rec709_to_rec2020;
+    }
+
+    // A few Luster-only block masks have a palette entry but no hardcoded
+    // material emission. Retain those emitters with the same generic scale.
+    if (material_id >= 32 && material_id < 64) {
+        vec3 emitter_color = max0(get_emitter_color(material_id - 32));
+        float color_peak = max_of(emitter_color);
+        if (color_peak > 1e-8) {
+            return emitter_color / color_peak
+                * (80.0 * emitter_lum) * rec709_to_rec2020;
+        }
+    }
+
+    return vec3(0.0);
+#endif
 }
 
 #endif // INCLUDE_LIGHT_EMITTER

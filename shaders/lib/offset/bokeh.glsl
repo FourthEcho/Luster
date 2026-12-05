@@ -234,7 +234,6 @@ const vec2 pentagonal_bokeh_dof_30[30] = vec2[30] (
     vec2(0.6700939143560876,0.6033552705455913),
     vec2(0.35822531766612176,0.804587236821626)
 );
-#include "/lib/util/spaceConversion.glsl"
 
 
 #endif // INCLUDE_OFFSET_BOKEH

@@ -33,7 +33,7 @@ flat out vec3 light_color;
 // ------------
 
 
-uniform sampler2D colortex4; // Sky map, lighting colors, sky SH
+uniform sampler2D colortex4; // Sky map, lighting colors
 
 uniform int worldTime;
 uniform int worldDay;

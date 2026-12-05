@@ -35,6 +35,7 @@ float fast_acos(float x) {
     const float C1 = -0.201877;
     const float C2 = 0.0464619;
 
+    x = clamp(x, -1.0, 1.0);
     float res = (C2 * abs(x) + C1) * abs(x) + C0; // p(x)
     res *= sqrt(1.0 - abs(x));
 

@@ -26,9 +26,9 @@
 
 layout(location = 0) out vec3 fragment_color;
 layout(location = 1) out vec4 colortex3_clear;
-layout(location = 2) out vec4 emissive_radiance;   // emitter color + brightness (colortex19)
-layout(location = 3) out vec4 material_color;      // albedo + lit flag for SSPT (colortex20)
-layout(location = 4) out vec3 direct_light_buffer; // pre-albedo direct lighting for SSPT (colortex27)
+layout(location = 2) out vec4 emissive_radiance;   // emitter radiance + material roughness (colortex19)
+layout(location = 3) out vec4 material_color;      // albedo + diffuse weight for SSPT (colortex20)
+layout(location = 4) out vec4 direct_light_buffer; // pre-albedo direct lighting + F0 (colortex27)
 
 /* RENDERTARGETS: 0,3,19,20,27 */
 
@@ -167,6 +167,10 @@ const bool colortex11MipmapEnabled = true;
 #include "/lib/light/colors.glsl"
 #include "/lib/light/emitter.glsl"
 #include "/lib/util/math.glsl"
+#ifdef CONTACT_SHADOWS
+#include "/lib/util/dither.glsl"
+float get_contact_shadow(vec3 view_pos, vec3 light_dir, float noise);
+#endif
 
 #ifdef HANDHELD_LIGHTING
 #ifndef INCLUDE_LIGHTING_HANDHELD_LIGHTING
@@ -330,7 +334,7 @@ float get_blocklight_falloff(float blocklight, float skylight, float ao) {
     float secondary_fill = cube(linear_step(0.1, 0.61, lightmap));
     float falloff = 0.5 * lightmap + secondary_fill;
 
-    falloff *= sqr(ao);
+    falloff *= ao;
     return falloff;
 }
 
@@ -339,7 +343,8 @@ float get_skylight_falloff(float skylight) {
     // Lightmap Blending shapes how strongly the vanilla skylight map gates
     // the ambient: 0.0 disables the gating, 1.0 is the default falloff,
     // 2.0 gates twice as hard
-    return pow(sqr(skylight), sspt_lightmap_blend);
+    if (sspt_lightmap_blend <= 0.0) return 1.0;
+    return pow(clamp01(skylight), 3.0 * sspt_lightmap_blend);
 #else
     return 1.0;
 #endif
@@ -385,14 +390,31 @@ vec3 get_sky_lighting(
 ) {
     vec3 lighting = vec3(0.0f);
 
-    vec3 skylight = ambient_color * ao;
+    vec3 sky_normal = normalize_safe(bent_normal);
+    float sky_vertical = clamp(sky_normal.y, -1.0, 1.0);
+    vec3 sky_direction_weights = vec3(
+        max(sky_vertical, 0.0),
+        1.0 - abs(sky_vertical),
+        max(-sky_vertical, 0.0)
+    );
+    float directional_sky_visibility = dot(
+        clamp01(directional_visibility),
+        sky_direction_weights
+    ) / max(dot(sky_direction_weights, vec3(1.0)), eps);
+    float average_directional_visibility
+        = dot(clamp01(directional_visibility), vec3(1.0 / 3.0));
+    float skylight_visibility = clamp01(
+        ao + directional_sky_visibility - average_directional_visibility
+    );
+
+    vec3 skylight = ambient_color * skylight_visibility;
     vec3 skylight_up = skylight;
 
     // Fill keeps rough surfaces from going flat under the ambient skylight.
     skylight += 0.1159 * material.roughness * ambient_color;
 
     // Skylight SSS
-    skylight = mix(skylight, 0.5 * skylight_up * ao, material.sss_amount);
+    skylight = mix(skylight, 0.5 * skylight_up, material.sss_amount);
     skylight += ambient_sss * skylight_up * material.sss_amount * 2.0;
 
 #if defined WORLD_NETHER
@@ -462,8 +484,22 @@ vec3 get_diffuse_lighting(
         ) * (1.0 - 0.5 * material.sss_amount)
     );
 
+#ifdef CONTACT_SHADOWS
+    // Screen-space occlusion of the direct diffuse lobe only. SSS and the
+    // shadow-map term stay untouched; jitter is resolved by the TAAU pass.
+    if (NoL > 0.0 && shadows.x > eps) {
+        vec3 cs_view_pos = mat3(gbufferModelView)
+            * (scene_pos - cameraPosition);
+        diffuse *= get_contact_shadow(
+            cs_view_pos,
+            view_light_dir,
+            interleaved_gradient_noise(gl_FragCoord.xy, frameCounter)
+        );
+    }
+#endif
+
     vec3 bounced = vec3(0.0);
-#if SHADER_AO != SHADER_AO_NONE && !defined SSPT_ACTIVE
+#if defined DSSAO_ENABLED && !defined SSPT_ACTIVE
     bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
         * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
 #endif
@@ -526,7 +562,7 @@ vec3 get_diffuse_lighting(
 
     // Skylight
 
-#if !defined SSPT_ACTIVE
+    // Skylight is handled analytically; SSPT contributes bounce and emission.
     lighting += get_sky_lighting(
         material,
         bent_normal,
@@ -536,7 +572,6 @@ vec3 get_diffuse_lighting(
         directional_lighting,
         directional_visibility
     );
-#endif
 
     // Blocklight
 
@@ -551,7 +586,7 @@ vec3 get_diffuse_lighting(
 #if defined WORLD_OVERWORLD
     // Cave lighting
 
-    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao
+    lighting += 0.15 * MIN_AMBIENT_I * directional_lighting * ao
         * (1.0 - light_levels.y * light_levels.y)
         * (1.0 - 0.7 * darknessFactor);
 
@@ -610,6 +645,7 @@ float get_ripple_height(vec2 coord) {
 
 float get_puddle_noise(vec3 world_pos, vec3 flat_normal, vec2 light_levels) {
     const float puddle_frequency = 0.025;
+    const float rain_puddles_intensity = 1.0;
 
 #if WETNESS_MODE == WETNESS_MODE_EVERYWHERE
     // Puddles form everywhere rain can reach
@@ -619,7 +655,7 @@ float get_puddle_noise(vec3 world_pos, vec3 flat_normal, vec2 light_levels) {
     puddle = linear_step(0.45, 0.55, puddle);
 #endif
     puddle = puddle * wetness * biome_may_rain
-        * step(0.99, flat_normal.y) * RAIN_PUDDLES_INTENSITY;
+        * step(0.99, flat_normal.y) * rain_puddles_intensity;
 
     // Prevent puddles from appearing indoors
     puddle *= (1.0 - cube(light_levels.x))
@@ -790,15 +826,14 @@ void main() {
         fragment_color = purkinje_shift(fragment_color, vec2(0.0, 1.0), sun_dir, eye_skylight);
 
         emissive_radiance = vec4(0.0);
-        direct_light_buffer = vec3(0.0);
+        direct_light_buffer = vec4(0.0);
         material_color = vec4(fragment_color, 0.0); // passthrough flag
     } else { // Terrain
         // Sample ambient occlusion a while before using it (latency hiding)
 
         ivec2 ao_size = textureSize(colortex6, 0);
-        ivec2 depth_size = textureSize(combined_depth_tex, 0);
         vec2 half_res_pos = clamp(
-            gl_FragCoord.xy * (vec2(ao_size) / vec2(depth_size)) - 0.5,
+            gl_FragCoord.xy * (vec2(ao_size) / (view_res * taau_render_scale)) - 0.5,
             vec2(0.0),
             vec2(ao_size - 1)
         );
@@ -822,10 +857,15 @@ void main() {
         vec4 ao_01 = texelFetch(colortex17, p01, 0);
         vec4 ao_11 = texelFetch(colortex17, p11, 0);
 
-        float ambient_depth_00 = texelFetch(colortex14, i, 0).x;
-        float ambient_depth_10 = texelFetch(colortex14, p10, 0).x;
-        float ambient_depth_01 = texelFetch(colortex14, p01, 0).x;
-        float ambient_depth_11 = texelFetch(colortex14, p11, 0).x;
+        vec4 ambient_depths = textureGather(
+            colortex14,
+            (vec2(i) + 1.0) / vec2(ao_size),
+            0
+        );
+        float ambient_depth_00 = ambient_depths.w;
+        float ambient_depth_10 = ambient_depths.z;
+        float ambient_depth_01 = ambient_depths.x;
+        float ambient_depth_11 = ambient_depths.y;
 
         // Unpack gbuffer data
 
@@ -933,14 +973,21 @@ void main() {
         // Four-tap depth-aware AO upsampling. The directional visibility
         // payload uses the same weights so it stays registered to the scalar
         // AO and bent normal.
-        vec4 ambient_upscaled;
+        vec2 ambient_upscaled;
         vec4 ao_upscaled;
+        vec3 bent_normal_view;
         float weight_sum = w00 + w10 + w01 + w11;
 
         if (weight_sum > eps) {
             float inv_weight_sum = rcp(weight_sum);
-            ambient_upscaled = (ambient_00 * w00 + ambient_10 * w10
-                + ambient_01 * w01 + ambient_11 * w11) * inv_weight_sum;
+            ambient_upscaled = (ambient_00.xy * w00 + ambient_10.xy * w10
+                + ambient_01.xy * w01 + ambient_11.xy * w11) * inv_weight_sum;
+            bent_normal_view = normalize_safe(
+                decode_unit_vector(ambient_00.zw) * w00
+                + decode_unit_vector(ambient_10.zw) * w10
+                + decode_unit_vector(ambient_01.zw) * w01
+                + decode_unit_vector(ambient_11.zw) * w11
+            );
             ao_upscaled = (ao_00 * w00 + ao_10 * w10
                 + ao_01 * w01 + ao_11 * w11) * inv_weight_sum;
         } else {
@@ -964,21 +1011,25 @@ void main() {
                 1.0 - ambient_depth_11
             ) - lin_z);
 
-            ambient_upscaled = ambient_00;
+            ambient_upscaled = ambient_00.xy;
+            bent_normal_view = decode_unit_vector(ambient_00.zw);
             ao_upscaled = ao_00;
             float best_dz = dz00;
             if (dz10 < best_dz) {
                 best_dz = dz10;
-                ambient_upscaled = ambient_10;
+                ambient_upscaled = ambient_10.xy;
+                bent_normal_view = decode_unit_vector(ambient_10.zw);
                 ao_upscaled = ao_10;
             }
             if (dz01 < best_dz) {
                 best_dz = dz01;
-                ambient_upscaled = ambient_01;
+                ambient_upscaled = ambient_01.xy;
+                bent_normal_view = decode_unit_vector(ambient_01.zw);
                 ao_upscaled = ao_01;
             }
             if (dz11 < best_dz) {
-                ambient_upscaled = ambient_11;
+                ambient_upscaled = ambient_11.xy;
+                bent_normal_view = decode_unit_vector(ambient_11.zw);
                 ao_upscaled = ao_11;
             }
         }
@@ -987,14 +1038,9 @@ void main() {
         float ao = ambient_upscaled.x;
         float ambient_sss = ambient_upscaled.y;
 
-        // Bent normals are stored as view-space XY with positive Z.
-        // Reconstruct Z before returning to world.
-        vec3 bent_normal;
-        bent_normal.xy = ambient_upscaled.zw * 2.0 - 1.0;
-        bent_normal.z = sqrt(
-            clamp01(1.0 - dot(bent_normal.xy, bent_normal.xy))
+        vec3 bent_normal = normalize_safe(
+            mat3(gbufferModelViewInverse) * bent_normal_view
         );
-        bent_normal = mat3(gbufferModelViewInverse) * bent_normal;
 
         // Sense check bent normal
         if (dot(bent_normal, normal) < eps) {
@@ -1212,26 +1258,48 @@ void main() {
 #endif
 #endif
 
-        // Direct light buffer for the SSPT combine (pre-albedo)
-        direct_light_buffer = pre_albedo_lighting;
-
-        // Albedo-derived emitter color with per-block brightness in alpha;
-        // the composite applies the albedo multiply
-        float emitter_brightness = get_emitter_brightness(int(material_mask));
-        emissive_radiance = vec4(
-            get_block_emitter_color(int(material_mask), material.albedo)
-                * emitter_brightness * rcp(tau) * EMISSION_STRENGTH,
-            emitter_brightness
+#ifdef SSPT_ACTIVE
+        // Keep non-physical ambient fills out of traced light bounces
+        vec3 sspt_direct_lighting = pre_albedo_lighting;
+#if defined WORLD_OVERWORLD
+        float directional_lighting = (0.9 + 0.1 * normal.x)
+            * (0.8 + 0.2 * abs(flat_normal.y))
+            + 2.0 * ambient_sss * material.sss_amount;
+        float cave_fill = 0.15 * MIN_AMBIENT_I * directional_lighting * ao
+            * (1.0 - light_levels.y * light_levels.y)
+            * (1.0 - 0.7 * darknessFactor);
+        float vision_fill
+            = nightVision * night_vision_scale * directional_lighting * ao;
+        sspt_direct_lighting = max0(
+            sspt_direct_lighting - vec3(cave_fill + vision_fill)
+        );
+#endif
+        direct_light_buffer = vec4(
+            sspt_direct_lighting
+                * mix(1.0, metal_diffuse_amount, float(material.is_metal)),
+            material.f0.x
         );
 
-        // Apply purkinje shift; the SSPT composite applies it after adding
-        // indirect light so it is not applied twice
-#if !defined SSPT_ACTIVE
-        fragment_color = purkinje_shift(fragment_color, light_levels, sun_dir, eye_skylight);
-#endif
+        // Material emission; roughness is stored in alpha
+        emissive_radiance = vec4(
+            get_sspt_emission_radiance(
+                int(material_mask),
+                material.albedo,
+                material.emission
+            ) * rcp(tau) * EMISSION_STRENGTH,
+            material.roughness
+        );
 
-        // Material color + lit flag; the SSPT composite uses the albedo to
-        // modulate the traced indirect term
-        material_color = vec4(material.albedo, 1.0);
+        // Material color + diffuse weight for the traced indirect term
+        material_color = vec4(
+            material.albedo,
+            mix(1.0, metal_diffuse_amount, float(material.is_metal))
+        );
+#else
+        fragment_color = purkinje_shift(fragment_color, light_levels, sun_dir, eye_skylight);
+        direct_light_buffer = vec4(0.0);
+        emissive_radiance = vec4(0.0);
+        material_color = vec4(0.0);
+#endif
     }
 }

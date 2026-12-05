@@ -464,9 +464,10 @@ mat2x3 raymarch_water_fog(
 #include "/lib/util/spaceConversion.glsl"
 
 void main() {
+    const float volumetric_light_render_scale = 0.5;
     ivec2 fog_texel = ivec2(gl_FragCoord.xy);
     ivec2 view_texel
-        = ivec2(gl_FragCoord.xy * taau_render_scale * rcp(VL_RENDER_SCALE));
+        = ivec2(gl_FragCoord.xy * taau_render_scale * rcp(volumetric_light_render_scale));
 
     float depth0 = texelFetch(depthtex0, view_texel, 0).x;
     vec4 gbuffer_data_0 = texelFetch(colortex1, view_texel, 0);

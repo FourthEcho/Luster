@@ -606,33 +606,11 @@ Material material_from(
                 if (material_mask < 36u) { // 32-36
                     if (material_mask < 34u) { // 32-34
                         if (material_mask == 32u) { // 32
-#ifdef HARDCODED_EMISSION
-                            // Strong white light
-                            material.emission = 1.00 * albedo_sqrt
-                                * (0.1 + 0.9 * cube(hsl.z));
-#endif
                         } else { // 33
-#ifdef HARDCODED_EMISSION
-                            // Medium white light
-                            material.emission = 0.66 * albedo_sqrt
-                                * linear_step(0.75, 0.9, hsl.z);
-#endif
                         }
                     } else { // 34-36
                         if (material_mask == 34u) { // 34
-#ifdef HARDCODED_EMISSION
-                            // Weak white light
-                            material.emission
-                                = 0.2 * albedo_sqrt * (0.1 + 0.9 * pow4(hsl.z));
-#endif
                         } else { // 35
-#ifdef HARDCODED_EMISSION
-                            // Strong golden light
-                            material.emission = 0.85 * albedo_sqrt * hsl.z
-                                * linear_step(0.4,
-                                              0.6,
-                                              0.2 * hsl.y + 0.55 * hsl.z);
-#endif
                         }
                     }
                 } else { // 36-40
@@ -665,12 +643,6 @@ Material material_from(
                                 * step(0.45, redness * l);
 #endif
                         } else { // 39
-#ifdef HARDCODED_EMISSION
-                            // Lava
-                            material.emission = 2.0 * albedo_sqrt
-                                * (0.2 + 0.8 * isolate_hue(hsl, 30.0, 15.0))
-                                * step(0.4, hsl.y) * hsl.z;
-#endif
                         }
                     }
                 }
@@ -692,28 +664,12 @@ Material material_from(
                         }
                     } else { // 42-44
                         if (material_mask == 42u) { // 42
-#ifdef HARDCODED_EMISSION
-                            // Jack o' Lantern
-                            material.emission
-                                = 0.80 * albedo_sqrt * step(0.73, 0.8 * hsl.z);
-#endif
                         } else { // 43
-#ifdef HARDCODED_EMISSION
-                            // Soul lights
-                            float blue = isolate_hue(hsl, 200.0, 30.0);
-                            material.emission = 0.66 * albedo_sqrt
-                                * linear_step(0.8, 1.0, blue + hsl.z);
-#endif
                         }
                     }
                 } else { // 44-48
                     if (material_mask < 46u) { // 44-46
                         if (material_mask == 44u) { // 44
-#ifdef HARDCODED_EMISSION
-                            // Beacon
-                            material.emission = step(0.2, hsl.z) * albedo_sqrt
-                                * step(max_of(abs(block_pos - 0.5)), 0.4);
-#endif
                         } else { // 45
 #ifdef HARDCODED_EMISSION
                             // End portal frame
@@ -750,8 +706,10 @@ Material material_from(
                 if (material_mask < 52u) { // 48-52
                     if (material_mask < 50u) { // 48-50
                         if (material_mask == 48u) { // 48
+#ifdef HARDCODED_EMISSION
                             material.emission = 0.5 * albedo_sqrt
                                 * linear_step(0.5, 0.6, hsl.z);
+#endif
                         } else { // 49
 #ifdef HARDCODED_EMISSION
                             // Nether mushrooms
@@ -767,37 +725,17 @@ Material material_from(
                                 = vec3(0.2) * pow4(clamp01(block_pos.y * 2.0));
 #endif
                         } else { // 51
-#ifdef HARDCODED_EMISSION
-                            // Ochre froglight
-                            material.emission = 0.40 * albedo_sqrt
-                                * (0.1 + 0.9 * cube(hsl.z));
-#endif
                         }
                     }
                 } else { // 52-56
                     if (material_mask < 54u) { // 52-54
                         if (material_mask == 52u) { // 52
-#ifdef HARDCODED_EMISSION
-                            // Verdant froglight
-                            material.emission = 0.40 * albedo_sqrt
-                                * (0.1 + 0.9 * cube(hsl.z));
-#endif
                         } else { // 53
-#ifdef HARDCODED_EMISSION
-                            // Pearlescent froglight
-                            material.emission = 0.40 * albedo_sqrt
-                                * (0.1 + 0.9 * cube(hsl.z));
-#endif
                         }
                     } else { // 54-56
                         if (material_mask == 54u) { // 54
 
                         } else { // 55
-#ifdef HARDCODED_EMISSION
-                            // Amethyst cluster
-                            material.emission
-                                = vec3(0.20) * (0.1 + 0.9 * hsl.z);
-#endif
                         }
                     }
                 }
@@ -805,29 +743,7 @@ Material material_from(
                 if (material_mask < 60u) { // 56-60
                     if (material_mask < 58u) { // 56-58
                         if (material_mask == 56u) { // 56
-#ifdef HARDCODED_EMISSION
-                            // Calibrated sculk sensor
-                            material.emission = 0.2 * material.albedo
-                                * isolate_hue(hsl, 200.0, 40.0)
-                                * smoothstep(0.5, 0.7, hsl.z)
-                                * (1.0
-                                   - linear_step(
-                                       0.0,
-                                       20.0,
-                                       distance(world_pos, cameraPosition)
-                                   ));
-                            material.emission += vec3(0.20)
-                                * (0.1 + 0.9 * hsl.z)
-                                * step(0.5,
-                                       isolate_hue(hsl, 270.0, 50.0)
-                                           + 0.55 * hsl.z);
-#endif
                         } else { // 57
-#ifdef HARDCODED_EMISSION
-                            // Active sculk sensor
-                            material.emission
-                                = vec3(0.20) * (0.1 + 0.9 * hsl.z);
-#endif
                         }
                     } else { // 58-60
                         if (material_mask == 58u) { // 58
@@ -853,35 +769,15 @@ Material material_from(
                 } else { // 60-64
                     if (material_mask < 62u) { // 60-62
                         if (material_mask == 60u) { // 60
-#ifdef HARDCODED_EMISSION
-                            // Copper torch and lanterns
-                            material.emission = 0.05 * albedo_sqrt;
-#endif
                         } else { // 61
-#ifdef HARDCODED_EMISSION
-                            // Medium golden light
-                            float orange_yellow = max(
-                                isolate_hue(hsl, 30.0, 15.0),
-                                max(isolate_hue(hsl, 45.0, 15.0),
-                                    isolate_hue(hsl, 60.0, 15.0))
-                            );
-
-                            if (orange_yellow > 0.5 && hsl.z > 0.65) {
-                                material.emission = 0.85 * albedo_sqrt
-                                    * linear_step(0.3, 0.7, hsl.z)
-                                    * orange_yellow;
-                            } else {
-                                material.emission = vec3(0.0);
-                            }
-#endif
                         }
                     } else { // 62-64
                         if (material_mask == 62u) { // 62
-                            // Nether portal
-                            material.emission = vec3(1.0);
                         } else { // 63
+#ifdef HARDCODED_EMISSION
                             // End portal
                             material.emission = vec3(1.0);
+#endif
                         }
                     }
                 }

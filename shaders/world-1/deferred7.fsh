@@ -20,6 +20,6 @@
 #define WORLD_NETHER
 #define PROGRAM_SSPT_ACCUMULATION
 #define fsh
-/* RENDERTARGETS: 23,24,25 */
+/* RENDERTARGETS: 23,24,25,30 */
 
 #include "/program/deferred/accumulate.fsh"

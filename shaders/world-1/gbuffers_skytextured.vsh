@@ -75,7 +75,11 @@ void main() {
 #ifdef TAA
     clip_pos.xy = clip_pos.xy * taau_render_scale
         + clip_pos.w * (taau_render_scale - 1.0);
-    clip_pos.xy += taa_offset * clip_pos.w * (taau_render_scale >= 1.0 ? 0.75 : 1.0);
+#ifdef TAAU
+    clip_pos.xy += taa_offset * clip_pos.w;
+#else
+    clip_pos.xy += taa_offset * clip_pos.w * 0.75;
+#endif
 #endif
 
     gl_Position = clip_pos;

@@ -26,10 +26,15 @@ const ivec2 sky_map_res = ivec2(191, 108);
 const vec2 sky_map_pixel_size = rcp(vec2(sky_map_res));
 
 vec2 project_sky(vec3 direction) {
-    vec2 projected_dir = normalize(direction.xz);
+    vec2 horizontal = direction.xz;
+    float horizontal_length_squared = dot(horizontal, horizontal);
+    // Azimuth is undefined at the zenith and nadir.
+    vec2 projected_dir = horizontal_length_squared > 1e-12
+        ? horizontal * inversesqrt(horizontal_length_squared)
+        : vec2(0.0, -1.0);
 
     float azimuth_angle = pi + atan(projected_dir.x, -projected_dir.y);
-    float altitude_angle = half_pi - fast_acos(direction.y);
+    float altitude_angle = half_pi - fast_acos(clamp(direction.y, -1.0, 1.0));
 
     vec2 coord;
     coord.x = azimuth_angle * (1.0 / tau);

@@ -47,8 +47,8 @@ uniform sampler2D colortex0; // scene color
 uniform sampler2D colortex3; // refraction data
 uniform sampler2D colortex4; // sky map
 uniform sampler2D colortex5; // scene history
-uniform sampler2D colortex6; // volumetric fog scattering
-uniform sampler2D colortex7; // volumetric fog transmittance
+uniform sampler2D colortex6; // fog transmittance
+uniform sampler2D colortex7; // fog scattering
 uniform sampler2D colortex11; // clouds history
 uniform sampler2D colortex12; // clouds data
 uniform sampler2D colortex13; // rendered translucent layer
@@ -147,6 +147,7 @@ const float lightning_flash_intensity = LIGHTNING_FLASH_INTENSITY;
 #endif // INCLUDE_MISC_LIGHTNING_FLASH
 
 #include "/lib/util/lodMod.glsl"
+#include "/lib/offset/random.glsl"
 #include "/lib/util/color.glsl"
 #include "/lib/util/encode.glsl"
 #include "/lib/util/math.glsl"
@@ -330,49 +331,7 @@ vec4 draw_distant_water(
 
 #endif
 
-// Screen-space fog light shafts. The froxel LUT supplies fog density/scattering,
-// but occlusion is sampled per screen pixel along the view ray like the VL fog
-// raymarch, which avoids the blocky look of shadow taps baked into the LUT.
-float fog_light_shaft(vec3 world_end_pos, float dither) {
-#if defined SHADOW
-    vec3 ray_start = gbufferModelViewInverse[3].xyz + cameraPosition;
-    vec3 ray = world_end_pos - ray_start;
-    float ray_length = length(ray);
-    vec3 ray_dir = ray * rcp(max(ray_length, eps));
 
-    const int step_count = 8;
-    float step_length = ray_length * rcp(float(step_count));
-
-    float visibility = 0.0;
-    for (int i = 0; i < step_count; ++i) {
-        vec3 sample_pos = ray_start
-            + ray_dir * step_length * (float(i) + dither);
-
-        vec3 shadow_pos = transform(
-            shadowModelView, sample_pos - cameraPosition
-        );
-        shadow_pos = project_ortho(shadowProjection, shadow_pos);
-        vec3 shadow_uv = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
-
-        if (clamp01(shadow_uv) != shadow_uv) {
-            visibility += 1.0;
-            continue;
-        }
-
-        ivec2 shadow_texel = ivec2(
-            shadow_uv.xy * float(shadowMapResolution) * MC_SHADOW_QUALITY
-        );
-        visibility += step(
-            shadow_uv.z,
-            texelFetch(shadowtex1, shadow_texel, 0).x
-        );
-    }
-
-    return visibility * rcp(float(step_count));
-#else
-    return 1.0;
-#endif
-}
 
 vec3 blend_layers_with_fog(
     vec3 background_color,
@@ -435,8 +394,8 @@ void main() {
     vec4 translucent_color = texelFetch(colortex13, texel, 0);
 
 #ifdef VL
-    vec3 fog_transmittance = smooth_filter(colortex6, uv).rgb;
-    vec3 fog_scattering = smooth_filter(colortex7, uv).rgb;
+    vec3 fog_transmittance = vec3(1.0);
+    vec3 fog_scattering = vec3(0.0);
 #endif
 
     // LoD mod support
@@ -697,25 +656,22 @@ void main() {
             ap_lookup_fog_distance(uv)
         );
 
-        // Shadow the in-scattered fog per screen pixel instead of baking hard
-        // shadow taps into the coarse froxel LUT.
-        float dither = texelFetch(
-            noisetex, ivec2(gl_FragCoord.xy) & 511, 0
-        ).b;
-        float shaft = mix(
-            1.0,
-            fog_light_shaft(front_position_world, dither),
-            0.8
-        );
+        // Read half-res light-shaft visibility baked in composite0.
+#ifdef VL
+        float shaft = smooth_filter(colortex6, uv).a;
         aerial_perspective[0] *= shaft;
+#endif
 
         fragment_color = fragment_color * aerial_perspective[1]
             + aerial_perspective[0];
-    } else {
+        fog_transmittance = aerial_perspective[1];
+    } else if (!is_sky || isEyeInWater == 1) {
 #endif
 
 #ifdef VL
-        // No AP (Nether/End/sky/water): volumetric fog owns transmittance.
+        // No AP (Nether/End/water): volumetric fog owns transmittance.
+        fog_transmittance = smooth_filter(colortex6, uv).rgb;
+        fog_scattering = smooth_filter(colortex7, uv).rgb;
         fragment_color = fragment_color * fog_transmittance + fog_scattering;
 #endif
 
@@ -725,17 +681,8 @@ void main() {
 
 #ifdef BLOOMY_FOG
 #ifdef VL
-#if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
-    bloomy_fog = clamp01(dot(
-        atmosphere_aerial_perspective(
-            uv, view_distance, ap_lookup_fog_distance(uv)
-        )[1],
-        vec3(luminance_weights_rec2020)
-    ));
-#else
     bloomy_fog
         = clamp01(dot(fog_transmittance, vec3(luminance_weights_rec2020)));
-#endif
     bloomy_fog = isEyeInWater == 1.0 ? sqrt(bloomy_fog) : bloomy_fog;
 #endif
 #endif

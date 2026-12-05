@@ -63,11 +63,14 @@ float hammon_path_weight(
     float NoH,
     float LoV
 ) {
+    if (NoL <= eps) {
+        return 0.0;
+    }
+
     return clamp(
-        diffuse_hammon(roughness, f0, NoL, NoV, NoH, LoV)
-            * rcp(max(NoL * rcp_pi, eps)),
+        diffuse_hammon(roughness, f0, NoL, NoV, NoH, LoV) * pi,
         0.0,
-        tau
+        half_pi
     );
 }
 

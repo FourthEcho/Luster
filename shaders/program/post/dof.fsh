@@ -39,8 +39,10 @@ uniform float centerDepthSmooth;
 uniform float screenBrightness;
 
 uniform vec2 view_pixel_size;
+uniform vec2 taa_offset;
 
 #include "/lib/util/lodMod.glsl"
+#include "/lib/util/spaceConversion.glsl"
 
 #include "/lib/offset/bokeh.glsl"
 

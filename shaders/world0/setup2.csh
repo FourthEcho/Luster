@@ -305,6 +305,28 @@ void main() {
         multi_scattering
     );
 
+#ifdef GL_KHR_shader_subgroup_arithmetic
+    vec3 subgroup_luminance = subgroupAdd(luminance);
+    vec3 subgroup_multi_scattering = subgroupAdd(multi_scattering);
+    if (subgroupElect()) {
+        luminance_shared[gl_SubgroupID] = subgroup_luminance;
+        multi_scattering_shared[gl_SubgroupID] = subgroup_multi_scattering;
+    }
+    barrier();
+
+    if (i == 0u) {
+        vec3 total_luminance = vec3(0.0);
+        vec3 total_multi_scattering = vec3(0.0);
+        for (uint s = 0u; s < gl_NumSubgroups; ++s) {
+            total_luminance += luminance_shared[s];
+            total_multi_scattering += multi_scattering_shared[s];
+        }
+        const float direction_count = float(MULTI_SCATTER_DIRECTION_COUNT);
+
+        vec3 average_luminance = total_luminance / direction_count;
+        vec3 average_multi_scattering
+            = total_multi_scattering / direction_count;
+#else
     luminance_shared[i] = luminance;
     multi_scattering_shared[i] = multi_scattering;
 
@@ -332,6 +354,7 @@ void main() {
         vec3 average_luminance = luminance_shared[0] / direction_count;
         vec3 average_multi_scattering
             = multi_scattering_shared[0] / direction_count;
+#endif
 
         // Sum all scattering orders as a geometric series.
         vec3 multiple_scattering = average_luminance

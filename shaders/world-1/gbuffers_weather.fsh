@@ -41,6 +41,8 @@ uniform float rainStrength;
 uniform int frameCounter;
 
 uniform vec3 sun_dir;
+uniform float time_sunrise;
+uniform float time_sunset;
 
 uniform vec2 taa_offset;
 uniform vec2 view_pixel_size;
@@ -68,8 +70,9 @@ void main() {
 
     bool is_rain = (abs(base_color.r - base_color.b) > eps);
 
+    const float snow_opacity = 0.75;
     frag_color = is_rain
         ? vec4(get_rain_color(), RAIN_OPACITY * base_color.a) * tint
-        : vec4(get_snow_color(), SNOW_OPACITY * base_color.a) * tint;
+        : vec4(get_snow_color(), snow_opacity * base_color.a) * tint;
     frag_color.rgb *= frag_color.a;
 }

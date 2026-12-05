@@ -37,8 +37,6 @@ uniform float frameTimeCounter;
 #include "/lib/util/bicubic.glsl"
 #include "/lib/util/dither.glsl"
 #include "/lib/util/color.glsl"
-#include "/lib/util/bicubic.glsl"
-#include "/lib/util/dither.glsl"
 /*
 --------------------------------------------------------------------------------
 
@@ -856,151 +854,6 @@ vec3 cas_filter(sampler2D sampler, ivec2 texel, const float sharpness) {
     return clamp01((b + d + f + h) * w + e) / weight_sum;
 }
 
-void draw_iris_required_error_message() {
-    fragment_color = vec3(
-        sqr(sin(uv.xy + vec2(0.4, 0.2) * frameTimeCounter)) * 0.5 + 0.3,
-        1.0
-    );
-    begin_text(ivec2(gl_FragCoord.xy) / 3, ivec2(0, viewHeight / 3));
-    text.fg_col = vec4(0.0, 0.0, 0.0, 1.0);
-    text.bg_col = vec4(0.0);
-    print((
-        _I,
-        _r,
-        _i,
-        _s,
-        _space,
-        _i,
-        _s,
-        _space,
-        _r,
-        _e,
-        _q,
-        _u,
-        _i,
-        _r,
-        _e,
-        _d,
-        _space,
-        _f,
-        _o,
-        _r,
-        _space,
-        _f,
-        _e,
-        _a,
-        _t,
-        _u,
-        _r,
-        _e,
-        _space,
-        _quote,
-        _C,
-        _o,
-        _l,
-        _o,
-        _r,
-        _e,
-        _d,
-        _space,
-        _L,
-        _i,
-        _g,
-        _h,
-        _t,
-        _s,
-        _quote
-    ));
-    print_line();
-    print_line();
-    print_line();
-    print((_H, _o, _w, _space, _t, _o, _space, _f, _i, _x, _colon));
-    print_line();
-    print((
-        _space,
-        _space,
-        _minus,
-        _space,
-        _D,
-        _i,
-        _s,
-        _a,
-        _b,
-        _l,
-        _e,
-        _space,
-        _C,
-        _o,
-        _l,
-        _o,
-        _r,
-        _e,
-        _d,
-        _space,
-        _L,
-        _i,
-        _g,
-        _h,
-        _t,
-        _s,
-        _space,
-        _i,
-        _n,
-        _space,
-        _t,
-        _h,
-        _e,
-        _space,
-        _L,
-        _i,
-        _g,
-        _h,
-        _t,
-        _i,
-        _n,
-        _g,
-        _space,
-        _m,
-        _e,
-        _n,
-        _u
-    ));
-    print_line();
-    print(
-        (_space,
-         _space,
-         _minus,
-         _space,
-         _I,
-         _n,
-         _s,
-         _t,
-         _a,
-         _l,
-         _l,
-         _space,
-         _I,
-         _r,
-         _i,
-         _s,
-         _space,
-         _1,
-         _dot,
-         _6,
-         _space,
-         _o,
-         _r,
-         _space,
-         _a,
-         _b,
-         _o,
-         _v,
-         _e)
-    );
-    print_line();
-    end_text(fragment_color);
-}
-
 void main() {
 
     ivec2 texel = ivec2(gl_FragCoord.xy);
@@ -1074,30 +927,31 @@ const int colortex0Format  = R11F_G11F_B10F; // full res    | vanilla sun and mo
 const int colortex1Format  = RGBA16;         // full res    | gbuffer data 0 (solid -> c1), TAAU min color for AABB clipping (c3 -> c4)
 const int colortex2Format  = RGBA16;         // full res    | gbuffer data 1 (solid -> c1), TAAU max color for AABB clipping (c3 -> c4)
 const int colortex3Format  = RGBA8;          // full res    | OF damage overlay/enchantment glint (solid -> d4), refraction data (translucent -> c1), bloomy fog amount (c1 -> c14)
-const int colortex4Format  = RGBA16F;        // 192x108     | sky map + light colors/sky SH (d0 -> c1)
+const int colortex4Format  = RGB16F;         // 192x108     | sky map + light colors (d0 -> c1)
 const int colortex5Format  = RGBA16F;        // full res    | scene history (always)
-const int colortex6Format  = RGBA16;         // quarter res | ambient occlusion history (always), fog transmittance (c0 -> c1 +flip) 
-const int colortex7Format  = RGB16F;         // quarter res | fog scattering (always)
-const int colortex8Format  = RGB8;           // 256x256     | cloud coverage map and shadow map (p0 -> c1)
+const int colortex6Format  = RGBA16;         // half res    | ambient occlusion history (always), fog transmittance (c0 -> c1 +flip) 
+const int colortex7Format  = R11F_G11F_B10F; // half res    | fog scattering (always)
+const int colortex8Format  = RG8;            // 512x512     | cloud coverage map and shadow map (p0 -> c1)
 const int colortex9Format  = RGBA16F;        // clouds res  | low-res clouds (d1 -> d2)
 const int colortex10Format = RG16F;          // clouds res  | low-res clouds apparent distance and indirect scattering (d1 -> d2)
-const int colortex11Format = RGBA16F;        // full res    | clouds history (always)
+const int colortex11Format = RGBA16F;        // full res    | clouds history: scattering RGB + transmittance A
 const int colortex12Format = RGB16F;         // full res    | clouds pixel age, apparent distance, indirect scattering (always)
 const int colortex13Format = RGBA16F;        // full res    | rendered translucent layer (translucent -> c1)
 const int colortex14Format = RG16F;          // half res    | AO history data (reversed depth, age)
 const int colortex15Format = R32F;           // full res    | LoD combined depth buffer (d1 -> c2)
-const int colortex17Format = RGBA16;         // half res    | directional visibility + confidence
-const int colortex19Format = RGBA16F;        // full res    | emissive radiance (d5 -> d6, d10)
-const int colortex20Format = RGBA16F;        // full res    | material albedo + lit flag (d5 -> d6, d10)
-const int colortex27Format = RGB16F;         // full res    | pre-albedo direct lighting (d5 -> d6, d10)
-const int colortex21Format = RGBA16F;        // sspt res    | sspt radiance + geometry hit flag (d6 -> d7)
+const int colortex17Format = RGB16;          // half res    | directional visibility
+const int colortex19Format = RGBA16F;        // full res    | emissive radiance + roughness (d5 -> d6, d10)
+const int colortex20Format = RGBA8;          // full res    | material albedo + diffuse weight (d5 -> d6, d10)
+const int colortex27Format = RGBA16F;        // full res    | pre-albedo direct lighting + F0 (d5 -> d6, d10)
+const int colortex21Format = RGBA16F;        // sspt res    | sspt indirect radiance (d6 -> d7)
 const int colortex22Format = RGBA16;         // sspt res    | sspt filter gbuffer: view normal, sqrt distance (d6 -> d7, d8, d9, d10)
 const int colortex23Format = RGBA16F;        // sspt res    | sspt accumulated / filtered radiance + variance (d7 -> d8 -> d9 -> d10)
 const int colortex24Format = RGBA16F;        // sspt res    | sspt history moments: variance, lightmap, distance (d7 rw)
 const int colortex25Format = RGBA16F;        // sspt res    | sspt history radiance + frame count (d7 rw, d8, d9, d10)
+const int colortex30Format = RGBA8_SNORM;    // sspt res    | previous-frame scene-space normal history (d7 rw)
 const int colortex16Format = RGBA16;         // Voxy water gbuffer data
-const int colortex28Format = RGBA16F;        // full res    | lens flare ghosts
-const int colortex29Format = RGBA16F;        // full res    | bokeh blur / scene color with lens flare
+const int colortex28Format = R11F_G11F_B10F; // half res    | lens flare ghosts
+const int colortex29Format = RGBA16F;        // half res    | bokeh blur
 
 const bool colortex0Clear  = true;
 const bool colortex1Clear  = false;
@@ -1124,6 +978,7 @@ const bool colortex22Clear = false;
 const bool colortex23Clear = false;
 const bool colortex24Clear = false;
 const bool colortex25Clear = false;
+const bool colortex30Clear = false;
 
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);

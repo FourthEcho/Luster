@@ -130,9 +130,7 @@ const ivec2[16] checkerboard_offsets_4x4 = ivec2[16](
 #elif CLOUDS_TEMPORAL_UPSCALING == 4
 #define clouds_checkerboard_offsets checkerboard_offsets_4x4
 #endif
-#include "/lib/util/bicubic.glsl"
 #include "/lib/util/encode.glsl"
-#include "/lib/util/math.glsl"
 #include "/lib/util/math.glsl"
 #include "/lib/offset/random.glsl"
 #include "/lib/util/spaceConversion.glsl"

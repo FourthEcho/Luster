@@ -834,7 +834,7 @@ CloudsResult vol_draw_volume_clouds(
             *= 1.0 - smoothstep(0.95, 1.0, distance_to_sample * rcp(max_ray_length));
 
         float step_optical_depth = density * vol_sigma * step_length;
-        float step_transmittance = exp(-step_optical_depth);
+        float step_transmittance = exp2(-step_optical_depth * 1.44269504);
 
 #if defined PROGRAM_DEFERRED0
         const vec2 hash = vec2(0.5);
@@ -1260,7 +1260,7 @@ CloudsResult draw_altocumulus_clouds(
         density *= 1.0 - distance_fade;
 
         float step_optical_depth = density * extinction_coeff * step_length;
-        float step_transmittance = exp(-step_optical_depth);
+        float step_transmittance = exp2(-step_optical_depth * 1.44269504);
 
 #if defined PROGRAM_DEFERRED0
         vec2 hash = vec2(0.0);
@@ -2018,7 +2018,7 @@ CloudsResult draw_cumulus_congestus_clouds(
 
         float step_optical_depth
             = density * clouds_cumulus_congestus_extinction_coeff * step_length;
-        float step_transmittance = exp(-step_optical_depth);
+        float step_transmittance = exp2(-step_optical_depth * 1.44269504);
 
 #if defined PROGRAM_DEFERRED0
         vec2 hash = vec2(0.0);

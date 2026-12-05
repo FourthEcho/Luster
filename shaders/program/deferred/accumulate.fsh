@@ -17,11 +17,22 @@
 
 #include "/lib/global.glsl"
 
+// Warm blocklight tint for the lightmap-gated SSPT bounce
+const vec3 gate_lambda  = vec3(660.0, 550.0, 440.0);
+const vec3 gate_lambda2 = gate_lambda * gate_lambda;
+const vec3 gate_lambda5 = gate_lambda2 * gate_lambda2 * gate_lambda;
+const vec3 gate_a = gate_lambda5 / (2.0 * 6.63e-16 * 3.0e17 * 3.0e17);
+const vec3 gate_b = (6.63e-16 * 3.0e17) / (1.38e-5 * gate_lambda);
+const vec3 gate_bb = gate_a * (exp(gate_b / BLOCKLIGHT_TEMPERATURE) - 1.0);
+const vec3 gate_blocklight_color
+    = (min(gate_bb.r, min(gate_bb.g, gate_bb.b)) / gate_bb) * BLOCKLIGHT_I;
+
 layout(location = 0) out vec4 sspt_accumulated; // radiance, relative variance
 layout(location = 1) out vec4 sspt_gdata;       // variance moments, lightmap, sqrt distance
 layout(location = 2) out vec4 sspt_history;     // radiance, frame count
+layout(location = 3) out vec4 sspt_normal_history; // scene-space normal, valid flag
 
-/* RENDERTARGETS: 23,24,25 */
+/* RENDERTARGETS: 23,24,25,30 */
 
 in vec2 uv;
 
@@ -30,11 +41,11 @@ in vec2 uv;
 // ------------
 
 uniform sampler2D colortex1;  // gbuffer 0
-uniform sampler2D colortex19; // emissive radiance
-uniform sampler2D colortex21; // sspt raw radiance + lightmap gate
+uniform sampler2D colortex21; // sspt raw radiance
 uniform sampler2D colortex22; // sspt filter gbuffer (view normal, sqrt distance)
 uniform sampler2D colortex24; // sspt gdata history (moments, lightmap, distance)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
+uniform sampler2D colortex30; // previous-frame scene-space normal
 
 uniform sampler2D depthtex1;
 
@@ -63,17 +74,6 @@ uniform float isLightningSmooth;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 
-// Blocklight tint for the lightmap-gated bounce; kept local so this pass
-// does not need the full lighting color uniforms
-const vec3 gate_lambda  = vec3(660.0, 550.0, 440.0);
-const vec3 gate_lambda2 = gate_lambda * gate_lambda;
-const vec3 gate_lambda5 = gate_lambda2 * gate_lambda2 * gate_lambda;
-const vec3 gate_a = gate_lambda5 / (2.0 * 6.63e-16 * 3.0e17 * 3.0e17);
-const vec3 gate_b = (6.63e-16 * 3.0e17) / (1.38e-5 * gate_lambda);
-const vec3 gate_bb = gate_a * (exp(gate_b / BLOCKLIGHT_TEMPERATURE) - 1.0);
-const vec3 gate_blocklight_color
-    = (min(gate_bb.r, min(gate_bb.g, gate_bb.b)) / gate_bb) * BLOCKLIGHT_I;
-
 const float max_frames = float(sspt_max_frames);
 const float adapt_strength = 1.4;
 
@@ -86,15 +86,18 @@ float avg_of(vec2 v) {
 }
 
 ivec2 full_res_texel(vec2 coord, sampler2D sampler) {
-    // Clamped so edge coordinates cannot fetch out of bounds
-    return min(
-        ivec2(coord * vec2(textureSize(sampler, 0)) * taau_render_scale),
-        ivec2(textureSize(sampler, 0)) - 1
+    ivec2 size = textureSize(sampler, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(vec2(size) * taau_render_scale)),
+        ivec2(1),
+        size
     );
+    return clamp(ivec2(coord * vec2(size) * taau_render_scale), ivec2(0), active_size - 1);
 }
 
 ivec2 buffer_size() {
-    return textureSize(colortex21, 0);
+    ivec2 size = textureSize(colortex21, 0);
+    return clamp(ivec2(ceil(vec2(size) * taau_render_scale)), ivec2(1), size);
 }
 
 ivec2 clamp_texel(ivec2 texel) {
@@ -108,13 +111,13 @@ vec4 fetch_gbuffer(ivec2 texel) {
 }
 
 // 5x5 normal + depth + luma weighted pre-filter of the current frame
-vec3 spatial_color(ivec2 texel) {
+vec3 spatial_color(ivec2 texel, out vec2 moments) {
     vec3 total_color = texelFetch(colortex21, texel, 0).rgb;
     float sum_weight = 1.0;
     float luma_center = luminance(total_color);
+    moments = vec2(luma_center, sqr(luma_center));
 
     vec4 gbuffer = fetch_gbuffer(texel);
-
     for (int y = -2; y <= 2; ++y) {
         for (int x = -2; x <= 2; ++x) {
             if (x == 0 && y == 0) continue;
@@ -124,7 +127,6 @@ vec3 spatial_color(ivec2 texel) {
             vec4 gb = fetch_gbuffer(tap);
 
             float depth_delta = abs(gb.w - gbuffer.w);
-
             if (depth_delta < 2.0) {
                 vec3 current_color = texelFetch(colortex21, tap, 0).rgb;
 
@@ -134,15 +136,19 @@ vec3 spatial_color(ivec2 texel) {
                     dist_lum = sqr(dist_lum) / max(luma_center, 0.027);
                     dist_lum = clamp(dist_lum, 0.0, pi);
 
-                float weight = pow(max0(dot(gbuffer.xyz, gb.xyz)), 8.0)
+                float spatial_weight = exp(-0.25 * float(x * x + y * y));
+                float weight = spatial_weight
+                    * pow(max0(dot(gbuffer.xyz, gb.xyz)), 8.0)
                     * exp(-depth_delta - sqrt(dist_lum) * rcp_pi);
 
                 total_color += current_color * weight;
+                moments += vec2(lum, sqr(lum)) * weight;
                 sum_weight += weight;
             }
         }
     }
 
+    moments /= sum_weight;
     return total_color / sum_weight;
 }
 
@@ -154,7 +160,6 @@ vec3 spatial_color_7x7(ivec2 texel, inout vec2 variance) {
     variance = vec2(center_luma, sqr(center_luma));
 
     vec4 gbuffer = fetch_gbuffer(texel);
-
     for (int y = -3; y <= 3; ++y) {
         for (int x = -3; x <= 3; ++x) {
             if (x == 0 && y == 0) continue;
@@ -164,11 +169,12 @@ vec3 spatial_color_7x7(ivec2 texel, inout vec2 variance) {
             vec4 gb = fetch_gbuffer(tap);
 
             float depth_delta = abs(gb.w - gbuffer.w);
-
             if (depth_delta < 2.0) {
                 vec3 current_color = texelFetch(colortex21, tap, 0).rgb;
 
-                float weight = pow(max0(dot(gbuffer.xyz, gb.xyz)), 2.0);
+                float spatial_weight = exp(-0.12 * float(x * x + y * y));
+                float weight = spatial_weight
+                    * pow(max0(dot(gbuffer.xyz, gb.xyz)), 2.0);
                 float current_luma = luminance(current_color);
 
                 total_color += current_color * weight;
@@ -196,8 +202,9 @@ void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
     ivec2 gbuffer_texel = full_res_texel(uv, colortex1);
 
-    sspt_gdata = vec4(1.0); // sqrt(1) distance never matches the current frame
+    sspt_gdata = vec4(1.0);
     sspt_history = vec4(0.0);
+    sspt_normal_history = vec4(0.0);
     vec4 raw_sspt = texelFetch(colortex21, texel, 0);
     sspt_accumulated = vec4(raw_sspt.rgb, 0.0);
 
@@ -222,7 +229,21 @@ void main() {
     );
     vec3 scene_pos = view_to_scene_space(view_pos);
 
-    float current_distance = clamp01(length(scene_pos) / far);
+    float current_view_depth = clamp01(-view_pos.z / far);
+    vec3 camera_offset = is_hand
+        ? vec3(0.0)
+        : cameraPosition - previousCameraPosition;
+    vec3 previous_view_pos = transform(
+        gbufferPreviousModelView,
+        scene_pos + camera_offset
+    );
+    float previous_view_depth = clamp01(-previous_view_pos.z / far);
+
+    vec3 current_normal_view = fetch_gbuffer(texel).xyz;
+    vec3 current_normal_scene = normalize_safe(
+        mat3(gbufferModelViewInverse) * current_normal_view
+    );
+    sspt_normal_history = vec4(current_normal_scene, 1.0);
 
 #ifdef LOD_MOD_ACTIVE
     float lod_mc_depth = texelFetch(depthtex1, gbuffer_texel, 0).x;
@@ -238,7 +259,16 @@ void main() {
 
     vec3 reprojection = reproject_scene_space(scene_pos, is_hand, is_lod);
 
-    bool offscreen = clamp01(reprojection.xy) != reprojection.xy
+    vec2 history_border = vec2(0.5) / vec2(buffer_size());
+    bool reprojection_in_bounds = all(greaterThan(reprojection.xy, history_border))
+        && all(lessThan(reprojection.xy, vec2(1.0) - history_border));
+    bool previous_depth_valid = reprojection.z > 0.0
+        && reprojection.z < 1.0
+        && previous_view_pos.z < -near
+        && previous_view_pos.z > -far;
+    bool offscreen = !reprojection_in_bounds
+        || !previous_depth_valid
+        || is_hand
         || frameCounter == 0;
 
     // History texel + subpixel weights, 4-tap bilinear
@@ -261,6 +291,9 @@ void main() {
     );
 
     float lightmap = lightmap_source.y;
+    // Blocklight is the signal that changes when an emitter is removed;
+    // skylight is used only for the lightning guard below.
+    float blocklight = lightmap_source.x;
 
     vec3 rt_light = vec3(0.0);
     float variance = 0.0;
@@ -278,10 +311,6 @@ void main() {
         float sum_weight = 0.0;
         float matched_frames = 0.0;
 
-        // Camera-motion depth rejection tolerance
-        vec3 camera_movement
-            = mat3(gbufferModelView) * (cameraPosition - previousCameraPosition);
-
         for (int i = 0; i < 4; ++i) {
             ivec2 history_texel = rep_texel + offsets[i];
 
@@ -289,13 +318,18 @@ void main() {
 
             vec4 history_g = texelFetch(colortex24, history_texel, 0);
 
-            float history_distance = sqr(history_g.w);
-            float depth_delta = abs(history_distance - current_distance)
-                - abs(camera_movement.z) / far;
-            bool depth_match
-                = depth_delta / max(current_distance, 1e-6) < 0.1;
+            float history_view_depth = sqr(history_g.w);
+            float depth_delta = abs(history_view_depth - previous_view_depth);
+            float depth_tolerance = max(1.0 / far, previous_view_depth * 0.015);
 
-            if (depth_match) {
+            vec4 history_normal_data = texelFetch(colortex30, history_texel, 0);
+            vec3 history_normal_scene = normalize_safe(history_normal_data.xyz);
+            bool depth_match = history_g.w < 1.0
+                && depth_delta <= depth_tolerance;
+            bool normal_match = history_normal_data.a > 0.5
+                && dot(current_normal_scene, history_normal_scene) > 0.86;
+
+            if (depth_match && normal_match) {
                 vec4 history_color = max0(texelFetch(colortex25, history_texel, 0));
                 previous_light += history_color * weights[i];
                 matched_frames += history_color.a * weights[i];
@@ -307,17 +341,18 @@ void main() {
         if (sum_weight > 1e-3) {
             previous_light /= sum_weight;
             previous_aux /= sum_weight;
+            matched_frames /= sum_weight;
 
             // Accumulation alpha schedule
             float frames = min(matched_frames + 1.0, max_frames);
                 history_frames = frames;
-            float alpha_color = max(0.005, 1.0 / frames);
-            float alpha_variance = max(0.01, 1.0 / frames);
+            float alpha_color = max(0.01, 1.0 / frames);
+            float alpha_variance = max(0.02, 1.0 / frames);
 
             // Adaptive rejection from the lightmap delta
             float adapt_delta = sqr(
-                max0(abs(lightmap - previous_aux.z) - (1.0 / 1024.0))
-                    / (avg_of(vec2(lightmap, previous_aux.z)) + 5e-3)
+                max0(abs(blocklight - previous_aux.z) - (1.0 / 1024.0))
+                    / (avg_of(vec2(blocklight, previous_aux.z)) + 5e-3)
             );
 
             float rejection = 1.0 / (1.0 + adapt_delta);
@@ -332,46 +367,62 @@ void main() {
                     ) * 0.9 * (1.0 - lightmap)
                 );
 
-            vec3 current_light = spatial_color(texel);
-
-            alpha_color = max(rejection, alpha_color);
-            alpha_variance = max(rejection, alpha_variance);
-
+            vec2 current_variance;
+            vec3 current_light = spatial_color(texel, current_variance);
+            // Reject stale radiance when shadows or emitters change
             float current_luma = luminance(current_light);
-            vec2 current_variance = vec2(current_luma, sqr(current_luma));
-                variance_data = mix(previous_aux.xy, current_variance, alpha_variance);
+            float previous_luma = luminance(previous_light.rgb);
+            float relative_luma_delta = abs(current_luma - previous_luma)
+                / max(max(current_luma, previous_luma), 0.025);
+            float relative_color_delta = length(current_light - previous_light.rgb)
+                / max(length(current_light) + length(previous_light.rgb), 0.05);
+            float current_sigma = sqrt(max0(
+                current_variance.y - sqr(current_variance.x)
+            ));
+            float history_sigma = sqrt(max0(
+                previous_aux.y - sqr(previous_aux.x)
+            ));
+            float relative_noise = (current_sigma + history_sigma)
+                / max(max(current_luma, previous_luma), 0.025);
+            float luma_rejection_start = max(0.55, relative_noise * 2.5);
+            float color_rejection_start = max(0.85, relative_noise * 3.0);
+            float radiance_rejection = max(
+                smoothstep(luma_rejection_start, luma_rejection_start + 0.5, relative_luma_delta),
+                0.4 * smoothstep(
+                    color_rejection_start,
+                    color_rejection_start + 0.6,
+                    relative_color_delta
+                )
+            );
+            rejection = max(rejection, radiance_rejection);
+
+            frames = mix(frames, 1.0, smoothstep(0.15, 0.65, rejection));
+            history_frames = frames;
+            alpha_color = max(rejection, max(0.01, 1.0 / frames));
+            alpha_variance = max(rejection, max(0.02, 1.0 / frames));
+
+            variance_data = mix(previous_aux.xy, current_variance, alpha_variance);
 
             rt_light = mix(previous_light.rgb, current_light, alpha_color);
             variance = relative_variance(variance_data);
                 variance *= max(1.0 + rejection * sqrt(2.0), 4.0 / frames);
 
-            lightmap = mix(previous_aux.z, lightmap, max(0.2, 1.0 / frames));
+            blocklight = mix(previous_aux.z, blocklight, max(rejection, max(0.2, 1.0 / frames)));
         } else {
             rt_light = spatial_color_7x7(texel, variance_data);
             variance = relative_variance(variance_data) * 4.0;
         }
     }
 
-    // Lightmap-gated blocklight bounce, tinted by the local emitter color
-    vec3 emitter_rgb = texelFetch(
-        colortex19,
-        full_res_texel(uv, colortex19),
-        0
-    ).rgb;
-    vec3 gate_tint = max_of(emitter_rgb) > eps
-        ? emitter_rgb / max(dot(emitter_rgb, vec3(0.2126, 0.7152, 0.0722)), eps)
-        : vec3(1.0);
-
-    // Lightmap-gated blocklight GI, tinted by the local emitter
+    // Lightmap-gated blocklight GI, tinted by the warm blocklight colour
     sspt_accumulated = vec4(
-        rt_light + raw_sspt.a * gate_blocklight_color * gate_tint
-            * (4.0 * rcp_pi),
+        rt_light + raw_sspt.a * gate_blocklight_color * 1.5,
         variance
     );
     sspt_history = vec4(rt_light, history_frames);
     sspt_gdata = vec4(
         variance_data,
-        lightmap,
-        sqrt(current_distance)
+        blocklight,
+        sqrt(current_view_depth)
     );
 }

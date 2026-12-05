@@ -35,9 +35,6 @@ flat in vec3 moon_dir_fixed;
 flat in vec3 light_dir_fixed;
 #endif
 
-#include "/lib/atmos/clouds/core.glsl"
-flat in CloudsParameters clouds_params;
-
 // ------------
 //   Uniforms
 // ------------
@@ -90,6 +87,9 @@ uniform float time_midnight;
 
 uniform float biome_cave;
 uniform float biome_may_snow;
+
+#include "/lib/atmos/clouds/core.glsl"
+flat in CloudsParameters clouds_params;
 
 const vec3 sun_color = vec3(0.0);
 const vec3 moon_color = vec3(0.0);

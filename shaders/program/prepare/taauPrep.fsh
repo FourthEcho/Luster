@@ -25,7 +25,6 @@ layout(location = 1) out vec3 max_color;
 in vec2 uv;
 
 uniform sampler2D colortex0;
-uniform vec2 view_res;
 
 #include "/lib/util/color.glsl"
 
@@ -37,37 +36,36 @@ vec3 max_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
     return max(a, max(b, max(c, max(d, f))));
 }
 
-// Invertible tonemapping operator (Reinhard) applied before blending the
-// current and previous frames Improves the appearance of emissive objects
 vec3 reinhard(vec3 rgb) { return rgb / (rgb + 1.0); }
 
 void main() {
-    ivec2 source_max = textureSize(colortex0, 0) - ivec2(1);
-    vec2 active_size = view_res * taau_render_scale;
-    ivec2 active_max = min(
-        max(ivec2(floor(active_size - 0.5)), ivec2(0)),
-        source_max
+    ivec2 texel = ivec2(gl_FragCoord.xy);
+    ivec2 source_size = textureSize(colortex0, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(vec2(source_size) * taau_render_scale - 0.5)),
+        ivec2(1),
+        source_size
     );
-    ivec2 texel = clamp(ivec2(gl_FragCoord.xy), ivec2(0), active_max);
+    ivec2 max_texel = active_size - ivec2(1);
 
-    // Fetch the 3x3 neighbourhood inside the rendered TAAU viewport only.
-    // The rest of the full-size texture is cleared, not part of this frame's
-    // low-resolution scene, and must not enter the clipping bounds.
-    ivec2 p_a = clamp(texel + ivec2(-1, 1), ivec2(0), active_max);
-    ivec2 p_b = clamp(texel + ivec2(0, 1), ivec2(0), active_max);
-    ivec2 p_c = clamp(texel + ivec2(1, 1), ivec2(0), active_max);
-    ivec2 p_d = clamp(texel + ivec2(-1, 0), ivec2(0), active_max);
-    ivec2 p_e = clamp(texel, ivec2(0), active_max);
-    ivec2 p_f = clamp(texel + ivec2(1, 0), ivec2(0), active_max);
-    ivec2 p_g = clamp(texel + ivec2(-1, -1), ivec2(0), active_max);
-    ivec2 p_h = clamp(texel + ivec2(0, -1), ivec2(0), active_max);
-    ivec2 p_i = clamp(texel + ivec2(1, -1), ivec2(0), active_max);
+    // Fetch 3x3 neighborhood
+    // a b c
+    // d e f
+    // g h i
+    ivec2 p_a = clamp(texel + ivec2(-1, 1), ivec2(0), max_texel);
+    ivec2 p_b = clamp(texel + ivec2(0, 1), ivec2(0), max_texel);
+    ivec2 p_c = clamp(texel + ivec2(1, 1), ivec2(0), max_texel);
+    ivec2 p_d = clamp(texel + ivec2(-1, 0), ivec2(0), max_texel);
+    ivec2 p_f = clamp(texel + ivec2(1, 0), ivec2(0), max_texel);
+    ivec2 p_g = clamp(texel + ivec2(-1, -1), ivec2(0), max_texel);
+    ivec2 p_h = clamp(texel + ivec2(0, -1), ivec2(0), max_texel);
+    ivec2 p_i = clamp(texel + ivec2(1, -1), ivec2(0), max_texel);
 
     vec3 a = texelFetch(colortex0, p_a, 0).rgb;
     vec3 b = texelFetch(colortex0, p_b, 0).rgb;
     vec3 c = texelFetch(colortex0, p_c, 0).rgb;
     vec3 d = texelFetch(colortex0, p_d, 0).rgb;
-    vec3 e = texelFetch(colortex0, p_e, 0).rgb;
+    vec3 e = texelFetch(colortex0, texel, 0).rgb;
     vec3 f = texelFetch(colortex0, p_f, 0).rgb;
     vec3 g = texelFetch(colortex0, p_g, 0).rgb;
     vec3 h = texelFetch(colortex0, p_h, 0).rgb;
@@ -84,7 +82,7 @@ void main() {
     h = rgb_to_ycocg(reinhard(h));
     i = rgb_to_ycocg(reinhard(i));
 
-    // Soft minimum and maximum ("Hybrid Reconstruction Antialiasing")
+    // Soft minimum and maximum
     //        b         a b c
     // (min d e f + min d e f) / 2
     //        h         g h i
@@ -99,5 +97,3 @@ void main() {
     min_color = min_color * 0.5 + 0.5;
     max_color = max_color * 0.5 + 0.5;
 }
-
-//----------------------------------------------------------------------------//

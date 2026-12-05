@@ -17,7 +17,7 @@
 
 #include "/lib/global.glsl"
 
-layout(location = 0) out vec4 sspt_result;      // radiance, lightmap gate
+layout(location = 0) out vec4 sspt_result;      // traced indirect radiance
 layout(location = 1) out vec4 filter_gbuffer;   // view normal, sqrt distance
 
 /* RENDERTARGETS: 21,22 */
@@ -31,12 +31,13 @@ in vec2 uv;
 uniform sampler2D noisetex;
 
 uniform sampler2D colortex1;  // gbuffer 0
-uniform sampler2D colortex4;  // sky map
-uniform sampler2D colortex6;  // ambient occlusion (ao, sss, bent normal)
-uniform sampler2D colortex17; // directional visibility
-uniform sampler2D colortex14; // ao history data (reversed depth, age)
-uniform sampler2D colortex19; // emissive radiance
-uniform sampler2D colortex27; // pre-albedo direct lighting
+uniform sampler2D colortex6;  // AO (ambient occlusion)
+uniform sampler2D colortex19; // emitter radiance + material roughness
+uniform sampler2D colortex20; // material albedo + diffuse weight
+uniform sampler2D colortex27; // pre-albedo direct lighting + F0
+#if defined WORLD_OVERWORLD
+uniform sampler2D colortex4;
+#endif
 
 uniform sampler2D depthtex1;
 
@@ -66,79 +67,11 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
+#if defined WORLD_OVERWORLD
 #include "/lib/atmos/projection.glsl"
+#endif
 
 #include "/lib/brdf/hammon.glsl"
-
-const float bounce_scale = 0.125;
-
-// ------------
-//   AO finishing
-// ------------
-
-// Depth-aware upscale of the temporally stabilized AO scalar
-float fetch_finishing_ao(vec2 screen_uv, float lin_z, bool is_hand) {
-    if (is_hand) {
-        return 1.0;
-    }
-
-    vec2 ao_size = vec2(textureSize(colortex6, 0));
-    vec2 ao_pos = screen_uv * ao_size - 0.5;
-    ivec2 base = ivec2(floor(ao_pos));
-    vec2 f = fract(ao_pos);
-    ivec2 max_texel = ivec2(ao_size) - 1;
-
-    vec4 ao_taps;
-    ao_taps.x = texelFetch(colortex6, clamp(base, ivec2(0), max_texel), 0).x;
-    ao_taps.y = texelFetch(colortex6, clamp(base + ivec2(1, 0), ivec2(0), max_texel), 0).x;
-    ao_taps.z = texelFetch(colortex6, clamp(base + ivec2(0, 1), ivec2(0), max_texel), 0).x;
-    ao_taps.w = texelFetch(colortex6, clamp(base + ivec2(1, 1), ivec2(0), max_texel), 0).x;
-
-    vec4 ao_depths;
-    ao_depths.x = texelFetch(colortex14, clamp(base, ivec2(0), max_texel), 0).x;
-    ao_depths.y = texelFetch(colortex14, clamp(base + ivec2(1, 0), ivec2(0), max_texel), 0).x;
-    ao_depths.z = texelFetch(colortex14, clamp(base + ivec2(0, 1), ivec2(0), max_texel), 0).x;
-    ao_depths.w = texelFetch(colortex14, clamp(base + ivec2(1, 1), ivec2(0), max_texel), 0).x;
-
-    vec4 tap_view_depth = vec4(
-        screen_to_view_space_depth(combined_projection_matrix_inverse, 1.0 - ao_depths.x),
-        screen_to_view_space_depth(combined_projection_matrix_inverse, 1.0 - ao_depths.y),
-        screen_to_view_space_depth(combined_projection_matrix_inverse, 1.0 - ao_depths.z),
-        screen_to_view_space_depth(combined_projection_matrix_inverse, 1.0 - ao_depths.w)
-    );
-
-    vec4 dist = abs(tap_view_depth - lin_z);
-
-    vec4 w = exp2(-10.0 * dist);
-    w.x *= (1.0 - f.x) * (1.0 - f.y);
-    w.y *= f.x * (1.0 - f.y);
-    w.z *= (1.0 - f.x) * f.y;
-    w.w *= f.x * f.y;
-
-    float w_sum = dot(w, vec4(1.0));
-
-    if (w_sum <= 1e-6) {
-        float best_dist = dist.x;
-        float best_ao = ao_taps.x;
-        if (dist.y < best_dist) { best_dist = dist.y; best_ao = ao_taps.y; }
-        if (dist.z < best_dist) { best_dist = dist.z; best_ao = ao_taps.z; }
-        if (dist.w < best_dist) { best_ao = ao_taps.w; }
-        return clamp01(best_ao);
-    }
-
-    return clamp01(dot(ao_taps, w) / w_sum);
-}
-
-// ------------
-//   Dither
-// ------------
-
-#define HASHSCALE3 vec3(0.1031, 0.1030, 0.0973)
-vec2 hash22(vec2 p) {
-    vec3 p3 = fract(vec3(p.xyx) * HASHSCALE3);
-    p3 += dot(p3, p3.yzx + 19.19);
-    return fract((p3.xx + p3.yz) * p3.zy);
-}
 
 // ------------
 //   Cosine sampling
@@ -170,29 +103,34 @@ vec3 cosine_vector(vec3 vector, vec2 xy) {
 // ------------
 
 ivec2 full_res_texel(vec2 coord, sampler2D sampler) {
-    // Clamped so edge coordinates cannot fetch out of bounds
-    return min(
-        ivec2(coord * vec2(textureSize(sampler, 0)) * taau_render_scale),
-        ivec2(textureSize(sampler, 0)) - 1
+    ivec2 size = textureSize(sampler, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(vec2(size) * taau_render_scale)),
+        ivec2(1),
+        size
     );
+    return clamp(ivec2(coord * vec2(size) * taau_render_scale), ivec2(0), active_size - 1);
 }
 
-ivec2 depth_texel(vec2 coord) {
-    return min(
-        ivec2(coord * view_res * taau_render_scale),
-        ivec2(view_res * taau_render_scale) - 1
-    );
-}
+vec3 ray_hit(vec3 screen_pos, float ray_depth_step, vec2 origin_screen_uv) {
+    if (screen_pos.z <= 0.0 || clamp01(screen_pos.xy) != screen_pos.xy) {
+        return vec3(1.1);
+    }
 
-// Relative-depth hit test; 1.1 marks a miss
-vec3 ray_hit(vec3 screen_pos) {
-    float depth_sample = texelFetch(
-        combined_depth_tex,
-        depth_texel(screen_pos.xy),
-        0
-    ).x;
+    ivec2 sample_texel = full_res_texel(screen_pos.xy, combined_depth_tex);
+    ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
+    if (all(equal(sample_texel, origin_texel))) {
+        return vec3(1.1);
+    }
 
-    if (depth_sample >= screen_pos.z) {
+    float depth_sample = texelFetch(combined_depth_tex, sample_texel, 0).x;
+
+    // Keep an in-bounds sky miss distinguishable from a generic trace miss.
+    if (depth_sample >= 1.0) {
+        return vec3(screen_pos.xy, 1.1);
+    }
+
+    if (screen_pos.z >= 1.0 || depth_sample >= screen_pos.z) {
         return vec3(1.1);
     }
 
@@ -205,49 +143,111 @@ vec3 ray_hit(vec3 screen_pos) {
         screen_pos.z
     );
 
-    float dist = abs(hit_view_depth - ray_view_depth)
-        / max(abs(ray_view_depth), 1e-6);
+    float depth_delta = ray_view_depth - hit_view_depth;
+    float hit_thickness = max(
+        0.025,
+        max(ray_depth_step * 1.25, ray_view_depth * 0.0015)
+    );
+    bool crossed_surface = depth_delta >= 0.0 && depth_delta <= hit_thickness;
 
-    return dist <= 0.1 ? vec3(screen_pos.xy, depth_sample) : vec3(1.1);
+    return crossed_surface ? vec3(screen_pos.xy, depth_sample) : vec3(1.1);
 }
 
 #ifdef sspt_full_range_rt
-// Traces the full screen span; every pixel can be hit
-vec3 screenspace_rt(vec3 position, vec3 direction, float noise) {
-    const int max_steps = 16;
+// Traces the full screen span with perspective-correct depth interpolation
+vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_screen_uv) {
+    const int max_steps = 128;
 
-    float ray_length = ((position.z + direction.z * far * sqrt(3.0)) > -sqrt(3.0) * near)
-        ? (-sqrt(3.0) * near - position.z) / direction.z
-        : far * sqrt(3.0);
-
-    vec3 screen_position = view_to_screen_space(combined_projection_matrix, position, true);
-    vec3 end_position = position + direction * ray_length;
-    vec3 end_screen_position = view_to_screen_space(combined_projection_matrix, end_position, true);
-
-    vec3 screen_direction = normalize(end_screen_position - screen_position);
-        screen_direction.xy = normalize(screen_direction.xy);
-
-    vec3 max_length = (step(0.0, screen_direction) - screen_position) / screen_direction;
-    float step_mult = min_of(max_length);
-    vec3 screen_vector = screen_direction * step_mult / float(max_steps);
-
-    vec3 screen_pos = screen_position
-        + screen_direction * max_of(view_pixel_size * pi);
-
-    if (clamp01(screen_pos.xy) == screen_pos.xy) {
-        vec3 hit = ray_hit(screen_pos);
-        if (hit.z < 1.0) return hit;
+    float ray_length = combined_far * sqrt(3.0);
+    if (direction.z > 1e-5) {
+        float near_distance = (-combined_near - position.z) / direction.z;
+        if (near_distance > 0.0) ray_length = min(ray_length, near_distance);
+    } else if (direction.z < -1e-5) {
+        float far_distance = (-combined_far - position.z) / direction.z;
+        if (far_distance > 0.0) ray_length = min(ray_length, far_distance);
+    }
+    if (ray_length <= 1e-4) {
+        return vec3(1.1);
     }
 
-        screen_pos += screen_vector * noise;
+    vec3 end_position = position + direction * ray_length;
+    vec3 screen_position = view_to_screen_space(
+        combined_projection_matrix,
+        position,
+        true
+    );
+    vec3 end_screen_position = view_to_screen_space(
+        combined_projection_matrix,
+        end_position,
+        true
+    );
+
+    if (clamp01(screen_position.xy) != screen_position.xy) {
+        return vec3(1.1);
+    }
+
+    vec2 screen_delta = end_screen_position.xy - screen_position.xy;
+    float t_exit = 1.0;
+    if (screen_delta.x > eps) {
+        t_exit = min(t_exit, (1.0 - screen_position.x) / screen_delta.x);
+    } else if (screen_delta.x < -eps) {
+        t_exit = min(t_exit, -screen_position.x / screen_delta.x);
+    }
+    if (screen_delta.y > eps) {
+        t_exit = min(t_exit, (1.0 - screen_position.y) / screen_delta.y);
+    } else if (screen_delta.y < -eps) {
+        t_exit = min(t_exit, -screen_position.y / screen_delta.y);
+    }
+    t_exit = clamp01(t_exit);
+
+    if (t_exit <= eps) {
+        return vec3(1.1);
+    }
+
+    vec4 start_clip = combined_projection_matrix * vec4(position, 1.0);
+    vec4 end_clip = combined_projection_matrix * vec4(end_position, 1.0);
+    if (start_clip.w <= eps || end_clip.w <= eps) {
+        return vec3(1.1);
+    }
+
+    vec3 start_over_w = position / start_clip.w;
+    vec3 end_over_w = end_position / end_clip.w;
+    float start_rcp_w = rcp(start_clip.w);
+    float end_rcp_w = rcp(end_clip.w);
+
+    float pixel_distance = length(screen_delta * view_res) * t_exit;
+    float distance_steps = ceil(ray_length / 0.25);
+    int step_count = int(clamp(
+        max(ceil(pixel_distance * 0.5), distance_steps),
+        8.0,
+        float(max_steps)
+    ));
+    float step_t = t_exit / float(step_count);
 
     for (int i = 0; i < max_steps; ++i) {
-        if (clamp01(screen_pos.xy) != screen_pos.xy) break;
+        if (i >= step_count) break;
 
-        vec3 hit = ray_hit(screen_pos);
-        if (hit.z < 1.0) return hit;
+        float t = (float(i) + noise) * step_t;
+        float next_t = min(t + step_t, t_exit);
+        float rcp_w = mix(start_rcp_w, end_rcp_w, t);
+        float next_rcp_w = mix(start_rcp_w, end_rcp_w, next_t);
 
-        screen_pos += screen_vector;
+        vec3 sample_view = mix(start_over_w, end_over_w, t) / rcp_w;
+        vec3 next_view = mix(start_over_w, end_over_w, next_t) / next_rcp_w;
+        vec3 sample_screen = view_to_screen_space(
+            combined_projection_matrix,
+            sample_view,
+            true
+        );
+
+        if (clamp01(sample_screen.xy) != sample_screen.xy) break;
+
+        vec3 hit = ray_hit(
+            sample_screen,
+            abs(next_view.z - sample_view.z),
+            origin_screen_uv
+        );
+        if (hit.z < 1.0 || clamp01(hit.xy) == hit.xy) return hit;
     }
 
     return vec3(1.1);
@@ -255,39 +255,40 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise) {
 #else
 // Short range variant; bounded view-space steps rescaled so the ray ends
 // on-screen
-vec3 screenspace_rt(vec3 position, vec3 direction, float noise) {
-    const int max_steps = 10;
-    const float step_size = tau / float(max_steps);
+vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_screen_uv) {
+    const int max_steps = 16;
 
-    vec3 step_vector = direction * step_size;
+    float ray_length = tau;
+    if (direction.z > 1e-5) {
+        float near_distance = (-combined_near - position.z) / direction.z;
+        if (near_distance > 0.0) ray_length = min(ray_length, near_distance);
+    } else if (direction.z < -1e-5) {
+        float far_distance = (-combined_far - position.z) / direction.z;
+        if (far_distance > 0.0) ray_length = min(ray_length, far_distance);
+    }
+    if (ray_length <= 1e-4) {
+        return vec3(1.1);
+    }
+
+    vec3 step_vector = direction * (ray_length / float(max_steps));
 
     vec3 end_position = position + step_vector * float(max_steps);
     vec3 end_screen_position = view_to_screen_space(combined_projection_matrix, end_position, true);
 
     vec2 max_pos_xy = max(abs(end_screen_position.xy * 2.0 - 1.0), vec2(1.0));
     float step_mult = min_of(rcp(max_pos_xy));
-        step_vector *= step_mult;
+    step_vector *= step_mult;
 
-    // Closest texel iteration
-    vec3 sample_pos = position;
-
-        sample_pos += step_vector / 6.0;
-    vec3 screen_pos = view_to_screen_space(combined_projection_matrix, sample_pos, true);
-
-    if (clamp01(screen_pos.xy) == screen_pos.xy) {
-        vec3 hit = ray_hit(screen_pos);
-        if (hit.z < 1.0) return hit;
-    }
-
-        sample_pos += step_vector * noise;
+    vec3 sample_pos = position + step_vector * (0.25 + 0.25 * noise);
 
     for (int i = 0; i < max_steps; ++i) {
         vec3 screen_pos = view_to_screen_space(combined_projection_matrix, sample_pos, true);
-            sample_pos += step_vector;
         if (clamp01(screen_pos.xy) != screen_pos.xy) break;
 
-        vec3 hit = ray_hit(screen_pos);
-        if (hit.z < 1.0) return hit;
+        vec3 hit = ray_hit(screen_pos, abs(step_vector.z), origin_screen_uv);
+        if (hit.z < 1.0 || clamp01(hit.xy) == hit.xy) return hit;
+
+        sample_pos += step_vector;
     }
 
     return vec3(1.1);
@@ -314,15 +315,10 @@ void decode_gbuffer_0(
     normal_scene = decode_unit_vector(data[2]);
 }
 
-// Emission is read from distance-matched mips so distant emitters stay smooth
-vec3 hit_emission(ivec2 hit_texel, float hit_distance) {
-    float mip = log2(clamp(hit_distance, 2.0, 16.0));
-
-    return textureLod(
-        colortex19,
-        (vec2(hit_texel) + 0.5) / vec2(textureSize(colortex19, 0)),
-        mip
-    ).rgb;
+// Read the exact emitter radiance at the surface texel hit by the ray.
+vec3 hit_emission(vec2 hit_uv) {
+    ivec2 emission_texel = full_res_texel(hit_uv, colortex19);
+    return max0(texelFetch(colortex19, emission_texel, 0).rgb);
 }
 
 vec3 traced_water_attenuation(vec3 view_pos, vec3 hit_view_pos) {
@@ -339,16 +335,66 @@ vec3 traced_water_attenuation(vec3 view_pos, vec3 hit_view_pos) {
     return exp(-absorption_coeff * distance(hit_view_pos, view_pos));
 }
 
-// Diffuse path weight around the cosine estimate
-float brdf_weight(vec3 normal, vec3 incoming, vec3 outgoing) {
+
+float brdf_weight(
+    float roughness,
+    float f0,
+    vec3 normal,
+    vec3 incoming,
+    vec3 outgoing
+) {
     float NoL = dot(outgoing, normal);
     float NoV = clamp01(dot(incoming, normal));
     float LoV = dot(outgoing, incoming);
-    float halfway_norm = inversesqrt(2.0 * LoV + 2.0);
+    float halfway_norm = inversesqrt(max(2.0 * LoV + 2.0, 1e-4));
     float NoH = (NoL + NoV) * halfway_norm;
 
-    return hammon_path_weight(1.0, 0.0, NoL, NoV, NoH, LoV);
+    return hammon_path_weight(roughness, f0, NoL, NoV, NoH, LoV);
 }
+
+#if defined WORLD_OVERWORLD
+const vec3 sspt_skylight_color
+    = from_srgb(vec3(SKYLIGHT_R, SKYLIGHT_G, SKYLIGHT_B)) * SKYLIGHT_I;
+
+float sspt_skylight_visibility(float lightmap, float exponent) {
+    if (sspt_lightmap_blend <= 0.0) {
+        return 1.0;
+    }
+
+    return pow(
+        clamp01(lightmap),
+        exponent * sspt_lightmap_blend
+    );
+}
+
+vec3 sample_sspt_skylight(vec3 ray_direction, float sky_lightmap) {
+    vec3 world_direction = normalize(
+        mat3(gbufferModelViewInverse) * ray_direction
+    );
+    float ground_visibility
+        = exp(-max0(-world_direction.y) * sqr(pi));
+
+    vec3 sky_map_color = texture(
+        colortex4,
+        project_sky(world_direction)
+    ).rgb;
+    vec3 ambient_color = texelFetch(
+        colortex4,
+        ivec2(sky_map_res.x, 1),
+        0
+    ).rgb;
+
+    vec3 sky_radiance = mix(
+        ambient_color * (0.04 * sspt_skylight_visibility(sky_lightmap, 4.0)),
+        sky_map_color * sspt_skylight_visibility(sky_lightmap, 3.0),
+        ground_visibility
+    );
+    sky_radiance += ambient_color * (0.15 * MIN_AMBIENT_I)
+        * (0.5 + 0.5 * ground_visibility);
+
+    return sky_radiance * sspt_skylight_color;
+}
+#endif
 
 // ------------
 //   Path tracing
@@ -358,71 +404,93 @@ vec3 trace_indirect(
     vec3 view_pos,
     vec3 scene_normal,
     vec2 dither,
+    float sky_lightmap,
     bool hand,
-    float contact_ao,
-    vec3 bent_normal_scene,
-    vec3 directional_visibility,
-    float skylight_level
+    float initial_roughness,
+    float initial_f0,
+    out vec3 raw_emitter
 ) {
     vec3 view_normal = mat3(gbufferModelView) * scene_normal;
 
     vec3 emission = vec3(0.0);
     vec3 bounce = vec3(0.0);
-    vec3 sky_light = vec3(0.0);
+    vec3 skylight = vec3(0.0);
 
     // R2 sequence constants (plastic constant)
-    const float a1 = 1.0 / 1.3247179572447460;
-    const float a2 = a1 * a1;
+    const vec2 r2_stride = vec2(
+        1.0 / 1.3247179572447460,
+        1.0 / (1.3247179572447460 * 1.3247179572447460)
+    );
 
     for (int i = 0; i < sspt_spp; ++i) {
-        int frame_counter_new = frameCounter + i * 31;
-
-        vec2 quasirandom_curr = 0.5 + fract(vec2(a1, a2) * float(frame_counter_new) + 0.5);
-        vec2 noise_curr = hash22(gl_FragCoord.xy + float(frame_counter_new));
+        float sample_index = float(frameCounter) * float(sspt_spp) + float(i);
+        vec2 sample_sequence = fract(
+            0.5 + r2_stride * sample_index + dither
+        );
 
         vec3 contribution = vec3(1.0);
         vec3 ray_direction = normalize(view_pos);
         vec3 hit_normal = view_normal;
         vec3 hit_normal_scene = scene_normal;
-        vec3 ray_origin = view_pos;
+        float hit_sky_lightmap = sky_lightmap;
+        float hit_roughness = initial_roughness;
+        float hit_f0 = initial_f0;
+        vec3 ray_origin = view_pos + view_normal * 0.04;
+        vec2 ray_origin_screen = uv;
 
         for (int n = 0; n < sspt_bounces; ++n) {
-            ++quasirandom_curr;
-            noise_curr += hash22(
-                vec2(gl_FragCoord.xy + vec2(cos(quasirandom_curr.x), sin(quasirandom_curr.y)))
+            vec2 bounce_sequence = fract(
+                sample_sequence + r2_stride * float(n + 1)
             );
-
-            vec2 vector_xy = fract(sqrt(2.0) * quasirandom_curr + noise_curr);
+            vec2 vector_xy = fract(bounce_sequence + dither.yx * 0.5);
+            float march_noise = fract(
+                dither.y + vector_xy.x * 0.7548776662
+                    + vector_xy.y * 0.5698402960 + float(n) * 0.3819660113
+            );
 
             vec3 old_direction = ray_direction;
 
-                ray_direction = cosine_vector(hit_normal_scene, vector_xy);
-                ray_direction = normalize(mat3(gbufferModelView) * ray_direction);
+            ray_direction = cosine_vector(hit_normal_scene, vector_xy);
+            ray_direction = normalize(mat3(gbufferModelView) * ray_direction);
 
             if (dot(hit_normal, ray_direction) < 0.0) {
                 ray_direction = -ray_direction;
             }
 
-            vec3 hit_position = screenspace_rt(ray_origin, ray_direction, dither.y);
+            vec3 hit_position = screenspace_rt(
+                ray_origin,
+                ray_direction,
+                march_noise,
+                ray_origin_screen
+            );
 
-            float brdf = brdf_weight(hit_normal, -old_direction, ray_direction);
+            float brdf = brdf_weight(
+                hit_roughness,
+                hit_f0,
+                hit_normal,
+                -old_direction,
+                ray_direction
+            );
                 contribution *= brdf;
 
             vec3 hit_attenuation = vec3(1.0);
 
             if (hit_position.z < 1.0) {
-                ivec2 hit_texel = depth_texel(hit_position.xy);
+                ivec2 hit_texel = full_res_texel(hit_position.xy, colortex1);
 
                 vec4 hit_gbuffer = texelFetch(colortex1, hit_texel, 0);
 
-                vec3 hit_albedo, hit_normal_scene;
+                vec3 hit_albedo;
                 decode_gbuffer_0(
                     hit_gbuffer,
                     hit_albedo,
                     hit_normal_scene
                 );
+                hit_sky_lightmap = unpack_unorm_2x8(hit_gbuffer.w).y;
 
-                hit_normal = mat3(gbufferModelView) * hit_normal_scene;
+                hit_normal = normalize_safe(
+                    mat3(gbufferModelView) * hit_normal_scene
+                );
 
                 vec3 hit_view_pos = screen_to_view_space(
                     combined_projection_matrix_inverse,
@@ -435,69 +503,65 @@ vec3 trace_indirect(
                     hit_view_pos
                 );
 
-                ray_origin = hit_view_pos;
+                float emitter_distance = distance(hit_view_pos, view_pos);
 
-                float hit_distance = distance(hit_view_pos, segment_origin);
-
-                // Cubic emission distance falloff
+                // Cubic emission distance falloff, measured from the surface
+                // that started the path rather than accumulated bounce length
                 float emission_falloff = 1.0 - linear_step(
                     sspt_emission_distance * rcp_pi,
                     sspt_emission_distance,
-                    hit_distance
+                    emitter_distance
                 );
-                    emission_falloff = cube(emission_falloff);
+                emission_falloff = cube(emission_falloff);
 
-                emission += hit_emission(hit_texel, hit_distance) * emission_falloff;
+                vec3 path_throughput = contribution * hit_attenuation;
 
-                // Direct-light bounce from the pre-albedo lighting buffer;
-                // BRDF weighted and finished with the AO scalar
-                vec3 hit_direct = texelFetch(
-                    colortex27,
-                    full_res_texel(hit_position.xy, colortex27),
+                vec4 hit_emission_data = texelFetch(colortex19, hit_texel, 0);
+
+                // Emission is independent of the hit surface's BRDF and
+                // albedo, but still carries throughput from earlier bounces.
+                emission += max0(hit_emission_data.rgb)
+                    * emission_falloff * path_throughput;
+
+                // Emission is two-sided, but opaque surfaces still stop the path.
+                // This lets a ray collect a back-facing emitter without tracing
+                // through the object behind it.
+                if (dot(hit_normal, -ray_direction) <= 1e-3) {
+                    break;
+                }
+
+                ray_origin = hit_view_pos + hit_normal * 0.04;
+                ray_origin_screen = hit_position.xy;
+
+                hit_roughness = clamp01(hit_emission_data.a);
+
+                float hit_diffuse_weight = texelFetch(
+                    colortex20,
+                    hit_texel,
                     0
-                ).rgb;
+                ).a;
 
-                bounce += hit_direct * hit_albedo
-                    * contribution * contact_ao * hit_attenuation * bounce_scale;
+                vec4 hit_direct_data = texelFetch(
+                    colortex27,
+                    hit_texel,
+                    0
+                );
+                vec3 hit_direct = hit_direct_data.rgb;
+                hit_f0 = clamp01(hit_direct_data.a);
 
-                contribution *= hit_albedo;
+                bounce += hit_direct * hit_albedo * path_throughput * rcp_pi;
+                contribution = path_throughput * hit_albedo * hit_diffuse_weight;
 
                 if (max_of(contribution) < eps) {
                     break;
                 }
             } else {
-                // Sky misses sample the Hillaire skyview LUTs with fake bounce
-                vec3 world_dir = normalize(
-                    mat3(gbufferModelViewInverse) * ray_direction
-                );
-                float ground_occlusion
-                    = exp(-max0(-world_dir.y) * pi * pi * 0.5);
-                float sky_level = clamp(skylight_level, 0.0, 1.0);
-
-                // Sky map already contains the Hillaire atmosphere result
-                vec3 sky_radiance = min(
-                    max0(texture(colortex4, project_sky(world_dir)).rgb),
-                    vec3(8.0)
-                );
-
-                vec3 sun_sky = texelFetch(colortex4, ivec2(191, 0), 0).rgb;
-                vec3 ambient_sky = texelFetch(colortex4, ivec2(191, 1), 0).rgb;
-                vec3 fake_bounce = (sun_sky + ambient_sky) * 0.04
-                    * pow4(sky_level);
-                sky_radiance = mix(fake_bounce, sky_radiance, ground_occlusion);
-
-                float up = clamp01(bent_normal_scene.y);
-                float side = length(bent_normal_scene.xz);
-                float down = clamp01(-bent_normal_scene.y);
-                float sky_visibility = dot(
-                    directional_visibility,
-                    vec3(up, side, down)
-                ) / max(up + side + down, eps);
-
-                float sky_falloff = pow(sqr(sky_level), sspt_lightmap_blend);
-
-                sky_light += sky_radiance * clamp01(sky_visibility)
-                    * sky_falloff * contribution * hit_attenuation;
+#if defined WORLD_OVERWORLD
+                skylight += sample_sspt_skylight(
+                    ray_direction,
+                    hit_sky_lightmap
+                ) * contribution;
+#endif
                 break;
             }
         }
@@ -505,11 +569,17 @@ vec3 trace_indirect(
 
     emission *= rcp(float(sspt_spp));
     bounce *= rcp(float(sspt_spp));
-    sky_light *= rcp(float(sspt_spp));
+    skylight *= rcp(float(sspt_spp));
 
     emission *= float(!hand);
 
-    return emission + bounce + sky_light;
+    // Raw traced emitter channel feeds the lightmap gate
+    raw_emitter = emission;
+
+    // Indirect exposure: rpi followed by euler and blocklight brightness
+    emission *= rcp(pi) * 2.718281828459045 * 5.0;
+
+    return emission + bounce + skylight;
 }
 
 // ------------
@@ -530,6 +600,11 @@ void main() {
         0
     ).x;
 
+#ifdef GL_KHR_shader_subgroup_vote
+    if (subgroupAll(depth >= 1.0)) {
+        return;
+    }
+#endif
     if (depth >= 1.0) {
         return;
     }
@@ -552,6 +627,8 @@ void main() {
     vec3 unused_albedo;
     decode_gbuffer_0(gbuffer_data_0, unused_albedo, flat_normal_scene);
 
+
+
     vec3 view_normal = mat3(gbufferModelView) * flat_normal_scene;
 
     // Filter side data: view-space normal and compressed view distance
@@ -566,44 +643,34 @@ void main() {
         texelFetch(noisetex, (ivec2(gl_FragCoord.xy) + 249) & 511, 0).b
     );
 
-    // AO is temporally stabilized by the AO pass; it finishes the traced
-    // bounce lighting, never the emission
-    float lin_z = screen_to_view_space_depth(
-        combined_projection_matrix_inverse,
-        depth
-    );
-    float contact_ao = fetch_finishing_ao(uv, lin_z, is_hand);
-
-    // Lightmap gate: blocklight level and AO decide how much indirect
-    // survives in enclosed spaces; sspt_lightmap_blend tunes the strength
-    float blocklight_level = unpack_unorm_2x8(gbuffer_data_0.w).x;
-    float lightmap_gate = pow(clamp(blocklight_level, 0.0, 1.0), 5.0)
-        * sqr(contact_ao) * sspt_lightmap_blend;
-
-    vec4 ambient_data = texture(colortex6, uv);
-    vec2 bent_xy = ambient_data.zw * 2.0 - 1.0;
-    vec3 bent_normal_scene = vec3(
-        bent_xy,
-        sqrt(clamp01(1.0 - dot(bent_xy, bent_xy)))
-    );
-    bent_normal_scene = mat3(gbufferModelViewInverse) * bent_normal_scene;
-    if (dot(bent_normal_scene, flat_normal_scene) <= eps) {
-        bent_normal_scene = flat_normal_scene;
-    }
-
-    vec3 directional_visibility = clamp01(texture(colortex17, uv).xyz);
     vec2 light_levels = unpack_unorm_2x8(gbuffer_data_0.w);
 
+    float roughness = clamp01(texelFetch(colortex19, gbuffer_texel, 0).a);
+    float f0 = clamp01(texelFetch(colortex27, gbuffer_texel, 0).a);
+
+    vec3 raw_emitter;
     vec3 indirect_light = trace_indirect(
         view_pos,
         flat_normal_scene,
         dither,
+        light_levels.y,
         is_hand,
-        contact_ao,
-        bent_normal_scene,
-        directional_visibility,
-        light_levels.y
+        roughness,
+        f0,
+        raw_emitter
     );
 
-    sspt_result = vec4(indirect_light, lightmap_gate);
+    // Blocklight gate for the SSPT GI injection, gated by the vanilla
+    // lightmap level and the temporally stabilised contact AO
+    float blocklight_level = unpack_unorm_2x8(gbuffer_data_0.w).x;
+    float contact_ao = clamp01(texture(colortex6, uv).x);
+    float emitter_max = max_of(raw_emitter);
+    float emitter_avg = dot(raw_emitter, vec3(1.0 / 3.0));
+    float lightmap_fade = clamp01(
+        1.0 - mix(emitter_max, emitter_avg, 0.41)
+    );
+    float lightmap_gate = pow(blocklight_level, 5.0)
+        * sqr(contact_ao) * sspt_lightmap_blend * lightmap_fade;
+
+    sspt_result = vec4(clamp16F(indirect_light), lightmap_gate);
 }

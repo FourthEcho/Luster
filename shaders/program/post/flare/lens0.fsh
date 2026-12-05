@@ -28,7 +28,6 @@ in vec2 uv;
 uniform sampler2D colortex5;
 
 uniform float aspectRatio;
-
 #include "/lib/offset/bokeh.glsl"
 
 vec3 clamp_flare_color(vec3 color) {

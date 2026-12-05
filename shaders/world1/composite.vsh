@@ -37,7 +37,7 @@ flat out OverworldFogParameters fog_params;
 //   Uniforms
 // ------------
 
-uniform sampler2D colortex4; // Sky map, lighting color palette, sky SH
+uniform sampler2D colortex4; // Sky map, lighting color palette
 
 uniform float rainStrength;
 uniform float sunAngle;

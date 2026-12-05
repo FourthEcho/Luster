@@ -39,8 +39,8 @@ uniform vec2 taa_offset;
 
 uniform sampler2D depthtex1;
 
-uniform sampler2D colortex19; // emitter color + brightness
-uniform sampler2D colortex20; // material albedo for edge stopping
+uniform sampler2D colortex19; // emitter radiance + material roughness
+uniform sampler2D colortex20; // material albedo + diffuse weight
 uniform sampler2D colortex22; // sspt filter gbuffer (view normal, sqrt distance)
 uniform sampler2D colortex23; // sspt radiance + variance (flip ping-pong)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
@@ -48,7 +48,6 @@ uniform sampler2D colortex25; // sspt history (radiance, frames)
 #if defined PROGRAM_SSPT_COMPOSITE
 uniform sampler2D colortex0;  // deferred5 finished color
 uniform sampler2D colortex1;  // gbuffer 0 (light levels for purkinje)
-uniform sampler2D colortex6;  // ambient occlusion
 uniform vec3 sun_dir;
 uniform float eye_skylight;
 #endif
@@ -71,8 +70,9 @@ uniform mat4 gbufferProjectionInverse;
 // relies on the buffer flip for the swap
 #define SSPT_COLOR_SAMPLER colortex23
 
+
 #ifndef sspt_filter_size
-#define sspt_filter_size 32
+#define sspt_filter_size 1
 #endif
 
 const float albedo_weight_exp = 8.0;
@@ -82,7 +82,8 @@ float luminance(vec3 color) {
 }
 
 ivec2 buffer_size() {
-    return textureSize(SSPT_COLOR_SAMPLER, 0);
+    ivec2 size = textureSize(SSPT_COLOR_SAMPLER, 0);
+    return clamp(ivec2(ceil(vec2(size) * taau_render_scale)), ivec2(1), size);
 }
 
 ivec2 clamp_texel(ivec2 texel) {
@@ -92,8 +93,13 @@ ivec2 clamp_texel(ivec2 texel) {
 // SSPT buffer texel -> full resolution material buffer texel
 ivec2 material_texel(ivec2 texel) {
     ivec2 target_size = textureSize(colortex20, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(vec2(target_size) * taau_render_scale)),
+        ivec2(1),
+        target_size
+    );
     vec2 sspt_uv = (vec2(texel) + 0.5) / vec2(buffer_size());
-    return min(ivec2(sspt_uv * vec2(target_size)), target_size - 1);
+    return clamp(ivec2(sspt_uv * vec2(active_size)), ivec2(0), active_size - 1);
 }
 
 // Filter gbuffer: view-space normal and linear view distance
@@ -146,7 +152,6 @@ vec4 atrous(ivec2 texel, const int size) {
 
     float sigma_bias = (4.0 / max(frames, 1.0)) + 0.25;
     float max_delta = mix(half_pi, tau, clamp01(frames / 32.0));
-    float offset = mix(0.04 / (0.5 * sspt_filter_radius), 0.03, clamp01(frames / 32.0));
     float sigma_mul = mix(2.718281828459045, 0.41, clamp01(frames / 16.0));
 
     float sigma_dist_mul = 2.0 - (1.0 / (1.0 + center_data.a / 64.0));
@@ -163,13 +168,24 @@ vec4 atrous(ivec2 texel, const int size) {
     // Fixed taps with emitter guides keep fine highlights from smearing
     ivec2 tap_offset = ivec2(0);
 
+    const float atrous_kernel[7] = float[7](
+        1.0 / 64.0,
+        6.0 / 64.0,
+        15.0 / 64.0,
+        20.0 / 64.0,
+        15.0 / 64.0,
+        6.0 / 64.0,
+        1.0 / 64.0
+    );
+    float center_weight = sqr(atrous_kernel[3]);
+
     vec3 color_min = center_color.rgb;
     vec3 color_max = center_color.rgb;
 
-    vec3 total = center_color.rgb;
-    vec3 total_weight = vec3(1.0);
-    float total_variance = center_color.a;
-    float total_weight_sq = 1.0;
+    vec3 total = center_color.rgb * center_weight;
+    vec3 total_weight = vec3(center_weight);
+    float total_variance = center_color.a * sqr(center_weight);
+    float total_weight_sq = sqr(center_weight);
 
     const int r = int(sspt_filter_radius);
     for (int y = -r; y <= r; ++y) {
@@ -184,6 +200,11 @@ vec4 atrous(ivec2 texel, const int size) {
 
             vec4 current_data = fetch_gbuffer(p);
 
+            // Reject taps that belong to a different surface. Without this,
+            // bright emitter samples behind a foreground object leak onto it.
+            float tap_depth_delta = abs(center_data.a - current_data.a);
+            if (tap_depth_delta > 0.5) continue;
+
             vec4 current_color = texelFetch(SSPT_COLOR_SAMPLER, p, 0);
             vec3 current_albedo = normalize(
                 texelFetch(colortex20, material_texel(p), 0).rgb + vec3(0.01)
@@ -197,10 +218,12 @@ vec4 atrous(ivec2 texel, const int size) {
             vec3 color_delta = abs(center_color.rgb - current_color.rgb)
                 / clamp(sqrt(variance[1]), vec3(1e-2), vec3(2e2));
 
-            float dist_depth = abs(center_data.a - current_data.a) * 4.0;
+            float dist_depth = tap_depth_delta * 8.0;
 
+            float kernel_weight = atrous_kernel[x + 3] * atrous_kernel[y + 3];
             vec3 spatial_weight = vec3(
-                pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp)
+                kernel_weight
+                    * pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp)
                     * pow(
                         max0(dot(center_albedo, current_albedo)),
                         albedo_weight_exp
@@ -239,7 +262,7 @@ vec4 atrous(ivec2 texel, const int size) {
 // ------------
 
 void main() {
-    // Material color + lit flag, written at the TAAU-scaled resolution
+    // Material color + diffuse weight, written at the TAAU-scaled resolution
     vec4 material = texelFetch(colortex20, ivec2(gl_FragCoord.xy), 0);
 
     vec2 sspt_uv = gl_FragCoord.xy / (view_res * taau_render_scale);
@@ -248,9 +271,9 @@ void main() {
         buffer_size() - 1
     );
 
-    // Sky pixels pass through untouched; they carry no material to light
+    // Sky pixels pass through untouched from colortex0 (full HDR, not RGBA8 colortex20)
     if (material.a < 0.5) {
-        fragment_color = material.rgb;
+        fragment_color = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb;
         return;
     }
 
@@ -265,32 +288,17 @@ void main() {
     vec4 sspt = texelFetch(colortex23, center_texel, 0);
 #endif
 
-    // The variance channel is relative luminance noise; where the result is
-    // softened too much the GTAO scalar partially takes over the shadowing.
-    // Relative noise reads meaningless in dark pixels, so the hand-off
-    // fades out there instead of permanently darkening shadow GI
-    float softness = min(clamp01((sspt.a - 0.5) * 0.25), 0.5);
-        softness *= smoothstep(0.0, 0.1, luminance(sspt.rgb));
+    vec3 indirect = sspt.rgb;
 
-    float ao = texture(colortex6, uv).x;
+    // Emissive surfaces: albedo-derived hue times emission luma / pi,
+    // matching the reference compositing step. The buffer is tau-normalised.
+    vec3 emitter_radiance = max0(texelFetch(
+        colortex19, ivec2(gl_FragCoord.xy), 0
+    ).rgb);
+    vec3 self_emission = emitter_radiance * (tau * rcp(pi));
 
-    vec3 indirect = sspt.rgb * mix(1.0, ao, softness);
-    vec3 emitter_radiance = texelFetch(
-        colortex19,
-        ivec2(gl_FragCoord.xy),
-        0
-    ).rgb;
-
-    // The buffer carries full radiance for SSPT; self-illumination is
-    // normalized to a comparably small contribution with the per-block hue
-    // preserved, so emitters do not blow out their own albedo.
-    float emitter_luma = dot(max0(emitter_radiance), vec3(0.2126, 0.7152, 0.0722));
-    vec3 emitter_chroma = emitter_radiance
-        / max(emitter_luma, eps);
-    vec3 emission = emitter_chroma
-        * (min(emitter_luma, 200.0) * rcp(200.0)) * rcp(pi);
-
-    vec3 final_color = base_color + material.rgb * (indirect + emission);
+    vec3 final_color = base_color
+        + material.rgb * (indirect + self_emission);
 
     vec2 light_levels = unpack_unorm_2x8(texelFetch(
         colortex1,
@@ -301,7 +309,9 @@ void main() {
         0
     ).w);
 
-    fragment_color = purkinje_shift(final_color, light_levels, sun_dir, eye_skylight);
+    fragment_color = purkinje_shift(
+        final_color, light_levels, sun_dir, eye_skylight
+    );
 }
 
 #else

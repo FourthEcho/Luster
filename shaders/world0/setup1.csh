@@ -27,6 +27,7 @@ layout(local_size_x = 8, local_size_y = 8) in;
 const ivec3 workGroups = ivec3(64, 16, 1);
 
 layout(rgba32f) writeonly uniform image2D atmosphere_transmittance_lut;
+uniform int frameCounter;
 
 const ivec2 TRANSMITTANCE_LUT_RES = ivec2(512, 128);
 const int TRANSMITTANCE_INTEGRATION_STEPS = TRANSMITTANCE_STEPS;
@@ -105,6 +106,7 @@ void integrate_transmittance_segment(
 }
 
 void main() {
+    if (frameCounter > 0) return;
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(pixel, TRANSMITTANCE_LUT_RES))) return;
 

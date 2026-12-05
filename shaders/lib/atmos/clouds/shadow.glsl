@@ -75,9 +75,10 @@ float get_cloud_shadows(sampler2D cloud_shadow_map, vec3 scene_pos) {
 
     float cloud_shadow = bicubic_filter(cloud_shadow_map, cloud_shadow_pos).x;
     cloud_shadow = cloud_shadow * cloud_shadow_fade + (1.0 - cloud_shadow_fade);
+    const float cloud_shadows_intensity = 0.8;
 
-    return cloud_shadow * CLOUD_SHADOWS_INTENSITY
-        + (1.0 - CLOUD_SHADOWS_INTENSITY);
+    return cloud_shadow * cloud_shadows_intensity
+        + (1.0 - cloud_shadows_intensity);
 #endif
 }
 
@@ -211,7 +212,7 @@ vec4 draw_crepuscular_rays(
 
     vec3 scattering_coeff = extinction_coeff;
     vec3 step_optical_depth = extinction_coeff * step_length;
-    vec3 step_transmittance = exp(-step_optical_depth);
+    vec3 step_transmittance = exp2(-step_optical_depth * 1.44269504);
 
     vec3 scattering = vec3(0.0);
     vec3 transmittance = vec3(1.0);

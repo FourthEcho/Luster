@@ -25,9 +25,6 @@
 
 out vec2 uv;
 
-#include "/lib/atmos/clouds/core.glsl"
-flat out CloudsParameters clouds_params;
-
 #ifndef IS_IRIS
 flat out vec3 sun_dir_fixed;
 flat out vec3 moon_dir_fixed;
@@ -75,6 +72,9 @@ uniform float biome_temperature;
 uniform float biome_humidity;
 
 uniform float desert_sandstorm;
+
+#include "/lib/atmos/clouds/core.glsl"
+flat out CloudsParameters clouds_params;
 
 #include "/lib/atmos/overworld/weather.glsl"
 

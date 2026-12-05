@@ -611,16 +611,9 @@ void main() {
     }
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined VANILLA_AO
-#if SHADER_AO != SHADER_AO_NONE
-    const float vanilla_ao_strength = 0.9 * VANILLA_AO_INTENSITY;
-    const float vanilla_ao_lift = 0.5 * (1-((1-VANILLA_AO_INTENSITY)*0.5));
-#else
-    const float vanilla_ao_strength = 1.0 * VANILLA_AO_INTENSITY;
-    const float vanilla_ao_lift = 0.0;
-#endif
-
-    base_color.rgb *= lift(vanilla_ao, vanilla_ao_lift) * vanilla_ao_strength
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined VANILLA_AO && !defined DSSAO_ENABLED
+    const float vanilla_ao_strength = 1.0;
+    base_color.rgb *= vanilla_ao * vanilla_ao_strength
         + (1.0 - vanilla_ao_strength);
 #endif
 

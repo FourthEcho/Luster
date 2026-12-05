@@ -58,7 +58,15 @@ uniform float near;
 uniform float far;
 
 uniform float frameTimeCounter;
+uniform float world_age;
 uniform float rainStrength;
+uniform float wetness;
+uniform float time_sunrise;
+uniform float time_noon;
+uniform float time_sunset;
+uniform float time_midnight;
+uniform float biome_temperature;
+uniform float biome_humidity;
 
 uniform vec2 taa_offset;
 uniform vec3 light_dir;

@@ -29,7 +29,7 @@ bool raymarch_shadow(
     float dither,
     out float sss_depth
 ) {
-    const uint step_count = uint(SHADOW_SSRT_STEPS);
+    const uint step_count = 24u;
     const float step_ratio = 2.0; // geometric sample distribution
     const float z_tolerance = 10.0; // assumed thickness in blocks
 
@@ -192,5 +192,129 @@ float get_screen_space_shadows(
 
     return float(!hit) * get_lightmap_light_leak_prevention(skylight);
 }
+
+#if defined CONTACT_SHADOWS && (defined WORLD_OVERWORLD || defined WORLD_END)
+
+// linearize_depth() returns positive view distance, while the projection
+// matrix expects negative view-space Z in the camera's forward direction.
+float cs_linear_to_screen_depth(float linear_depth) {
+    float linear_z = -linear_depth;
+    return (combined_projection_matrix[2].z * linear_z
+            + combined_projection_matrix[3].z)
+        * 0.5 / max(-linear_z, eps) + 0.5;
+}
+
+vec3 cs_view_to_screen(vec3 view_pos) {
+    // Match the jittered depth buffer used by contact-shadow ray marching.
+    return view_to_screen_space(combined_projection_matrix, view_pos, true);
+}
+
+float cs_ascribe_depth(float depth, float amount) {
+    depth = 1.0 - 2.0 * depth;
+    depth = (depth + combined_projection_matrix[2].z * amount)
+        / (1.0 + amount);
+    return 0.5 - 0.5 * depth;
+}
+
+float cs_linear_depth_bilinear(vec2 pixel_pos) {
+    ivec2 size = textureSize(combined_depth_tex, 0);
+    pixel_pos = clamp(pixel_pos, vec2(0.0), vec2(size - 1));
+    ivec2 i = clamp(ivec2(floor(pixel_pos)), ivec2(0), size - 2);
+    vec2 f = pixel_pos - vec2(i);
+
+    float d00 = linearize_depth(
+        combined_near,
+        combined_far,
+        texelFetch(combined_depth_tex, i, 0).x
+    );
+    float d10 = linearize_depth(
+        combined_near,
+        combined_far,
+        texelFetch(combined_depth_tex, i + ivec2(1, 0), 0).x
+    );
+    float d01 = linearize_depth(
+        combined_near,
+        combined_far,
+        texelFetch(combined_depth_tex, i + ivec2(0, 1), 0).x
+    );
+    float d11 = linearize_depth(
+        combined_near,
+        combined_far,
+        texelFetch(combined_depth_tex, i + ivec2(1, 1), 0).x
+    );
+
+    return mix(mix(d00, d10, f.x), mix(d01, d11, f.x), f.y);
+}
+
+float get_contact_shadow(vec3 view_pos, vec3 light_dir, float noise) {
+    const int steps = 16;
+    const float stride = 4.0;
+
+    vec3 start = cs_view_to_screen(view_pos);
+    vec3 ahead = cs_view_to_screen(view_pos + abs(view_pos.z) * light_dir);
+    vec3 delta = ahead - start;
+
+    ivec2 tex_size_i = textureSize(combined_depth_tex, 0);
+    vec2 tex_size = vec2(tex_size_i);
+
+    vec2 delta_px = delta.xy * tex_size;
+    float step_scale = max(abs(delta_px.x), abs(delta_px.y));
+    if (step_scale < 1e-4) return 1.0;
+
+    vec2 start_px = start.xy * tex_size;
+
+    vec2 edge = vec2(1.0);
+    if (delta_px.x > eps) {
+        edge.x = (tex_size.x - 1.0 - start_px.x) / delta_px.x;
+    } else if (delta_px.x < -eps) {
+        edge.x = -start_px.x / delta_px.x;
+    }
+    if (delta_px.y > eps) {
+        edge.y = (tex_size.y - 1.0 - start_px.y) / delta_px.y;
+    } else if (delta_px.y < -eps) {
+        edge.y = -start_px.y / delta_px.y;
+    }
+    float exit_t = clamp(min(edge.x, edge.y), 0.0, 1.0);
+
+    vec2 step_px = delta_px / step_scale;
+    float step_z = delta.z / step_scale;
+    float iterations = min(float(steps), exit_t * step_scale / stride);
+
+    float first_step = floor(stride * noise + 1.0);
+    bool hit = false;
+
+    for (int i = 0; i < int(iterations) && !hit; ++i) {
+        float t = float(i) * stride + first_step;
+        vec2 sample_px = start_px + step_px * t;
+        float max_z = start.z + step_z * t;
+        float min_z = i == 0
+            ? start.z
+            : max_z - stride * abs(step_z);
+
+        if (min_z > 1.0 || max_z < 0.0) break;
+
+        ivec2 texel = ivec2(sample_px);
+        if (any(lessThan(texel, ivec2(0)))
+            || any(greaterThanEqual(texel, tex_size_i))) break;
+
+        float amount = 1e-2 * (i == 0 ? first_step : stride)
+            * abs(combined_projection_matrix_inverse[1].y);
+
+        float depth = texelFetch(combined_depth_tex, texel, 0).x;
+        float depth_interp = cs_linear_to_screen_depth(
+            cs_linear_depth_bilinear(sample_px)
+        );
+
+        hit = max_z >= depth
+            && min_z <= cs_ascribe_depth(depth, amount)
+            && max_z >= depth_interp
+            && min_z <= cs_ascribe_depth(depth_interp, amount)
+            && depth > 0.65 && depth < 1.0;
+    }
+
+    return hit ? 0.0 : 1.0;
+}
+
+#endif
 
 #endif

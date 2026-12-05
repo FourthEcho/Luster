@@ -24,7 +24,7 @@ layout(location = 2) out vec4 exposure_tiles;
 /* RENDERTARGETS: 0,5,26 */
 
 /*
-const int colortex26Format = RGBA16F;
+const int colortex26Format = RG16F;
 */
 
 in vec2 uv;
@@ -77,9 +77,6 @@ uniform vec2 taa_offset;
 #include "/lib/util/color.glsl"
 #include "/lib/util/spaceConversion.glsl"
 
-#define TAA_OFFCENTER_REJECTION 0.35
-#define LANCZOS_A RESAMPLING_PARAM
-
 #if defined ADVANCED_EXPOSURE
 const bool colortex0MipmapEnabled = true;
 #endif
@@ -98,24 +95,25 @@ vec3 reinhard(vec3 rgb) { return rgb / (rgb + 1.0); }
 
 vec3 reinhard_inverse(vec3 rgb) { return rgb / (1.0 - rgb); }
 
-// Estimates the closest fragment in a 5x5 radius with 5 samples in a cross
-// pattern Improves reprojection for objects in motion
-vec3 get_closest_fragment(sampler2D depth_sampler, vec2 sample_uv) {
-    ivec2 depth_size = textureSize(depth_sampler, 0);
-
-    // TAAU rasterizes geometry into the scaled lower-left viewport of the
-    // full-resolution depth attachment. Use the actual view resolution for
-    // viewport mapping, and the sampler size only to guard texture access.
-    vec2 active_size = view_res * taau_render_scale;
-    ivec2 active_max = min(
-        ivec2(ceil(active_size)) - ivec2(1),
-        depth_size - ivec2(1)
+// Finds the nearest surface sample in a 5x5 neighborhood.
+vec3 get_closest_fragment(
+    sampler2D depth_sampler,
+    ivec2 texel0,
+    float depth_scale
+) {
+    ivec2 texture_size = textureSize(depth_sampler, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(view_res * depth_scale - 0.5)),
+        ivec2(1),
+        texture_size
     );
-    ivec2 texel0 = clamp(ivec2(sample_uv * active_size), ivec2(0), active_max);
-    ivec2 texel1 = clamp(texel0 + ivec2(-2, -2), ivec2(0), active_max);
-    ivec2 texel2 = clamp(texel0 + ivec2(2, -2), ivec2(0), active_max);
-    ivec2 texel3 = clamp(texel0 + ivec2(-2, 2), ivec2(0), active_max);
-    ivec2 texel4 = clamp(texel0 + ivec2(2, 2), ivec2(0), active_max);
+    ivec2 max_texel = active_size - ivec2(1);
+
+    texel0 = clamp(texel0, ivec2(0), max_texel);
+    ivec2 texel1 = clamp(texel0 + ivec2(-2, -2), ivec2(0), max_texel);
+    ivec2 texel2 = clamp(texel0 + ivec2(2, -2), ivec2(0), max_texel);
+    ivec2 texel3 = clamp(texel0 + ivec2(-2, 2), ivec2(0), max_texel);
+    ivec2 texel4 = clamp(texel0 + ivec2(2, 2), ivec2(0), max_texel);
 
     float depth0 = texelFetch(depth_sampler, texel0, 0).x;
     float depth1 = texelFetch(depth_sampler, texel1, 0).x;
@@ -128,41 +126,7 @@ vec3 get_closest_fragment(sampler2D depth_sampler, vec2 sample_uv) {
     pos = pos.z < pos1.z ? pos : pos1;
     pos = pos.z < depth4 ? pos : vec3(texel4, depth4);
 
-    return vec3((pos.xy + 0.5) * view_pixel_size / taau_render_scale, pos.z);
-}
-
-float lanczos_weight(float x) {
-    return x == 0.0
-        ? 1.0
-        : LANCZOS_A * sin(pi * x) * sin(pi * x / LANCZOS_A)
-            / (pi * pi * x * x);
-}
-
-vec4 lanczos_filter(sampler2D tex, vec2 coord) {
-    ivec2 size = textureSize(tex, 0);
-    vec2 pos = coord * vec2(size) - 0.5;
-    ivec2 base_texel = ivec2(pos);
-    ivec2 max_texel = size - ivec2(1);
-
-    vec3 sum = vec3(0.0);
-    float weight_sum = 0.0;
-    float confidence = 0.0;
-
-    for (int x = -1; x < 1; ++x) {
-        for (int y = -1; y < 1; ++y) {
-            ivec2 texel = clamp(base_texel + ivec2(x, y), ivec2(0), max_texel);
-            float w = max(
-                lanczos_weight(pos.x - float(texel.x))
-                    * lanczos_weight(pos.y - float(texel.y)),
-                1e-10
-            );
-            sum += w * texelFetch(tex, texel, 0).rgb;
-            weight_sum += w;
-            confidence = max(confidence, w);
-        }
-    }
-
-    return vec4(sum / weight_sum, confidence);
+    return vec3((pos.xy + 0.5) * view_pixel_size * rcp(depth_scale), pos.z);
 }
 
 // AABB clipping from "Temporal Reprojection Anti-Aliasing in INSIDE"
@@ -189,17 +153,26 @@ vec3 clip_aabb(vec3 history_color, vec3 min_color, vec3 max_color) {
     return clip_aabb(history_color, min_color, max_color, history_clipped);
 }
 
-float aabb_clip_distance(vec3 color, vec3 min_color, vec3 max_color) {
-    vec3 distance_to_edge = min(color - min_color, max_color - color);
-    return clamp01(length(distance_to_edge) * exposure * 5.0);
+float get_flicker_reduction(
+    vec3 history_color,
+    vec3 min_color,
+    vec3 max_color
+) {
+    const float flicker_sensitivity = 5.0;
+
+    vec3 min_offset = history_color - min_color;
+    vec3 max_offset = max_color - history_color;
+
+    float distance_to_clip
+        = length(min(min_offset, max_offset)) * flicker_sensitivity * exposure;
+    return clamp01(distance_to_clip);
 }
 
 vec3 neighborhood_clipping(
     ivec2 texel,
     vec3 current_color,
     vec3 history_color,
-    float distance_factor,
-    out float clip_distance
+    float distance_factor
 ) {
     vec3 min_color, max_color;
 
@@ -259,16 +232,61 @@ vec3 neighborhood_clipping(
     // because luminance (Y) is separated from chrominance (CoCg) as its own
     // axis
     history_color = rgb_to_ycocg(history_color);
-    bool history_clipped = false;
-    clip_distance = history_clipped
-        ? 0.0
-        : aabb_clip_distance(history_color, min_color, max_color);
-    history_color = clip_aabb(
-        history_color, min_color, max_color, history_clipped
-    );
+    history_color = clip_aabb(history_color, min_color, max_color);
     history_color = ycocg_to_rgb(history_color);
 
     return history_color;
+}
+
+vec4 catmull_rom_filter_clamped(
+    sampler2D sampler,
+    vec2 coord,
+    out float confidence,
+    vec2 uv_min,
+    vec2 uv_max
+) {
+    vec2 res = vec2(textureSize(sampler, 0));
+    vec2 pixel_size = 1.0 / res;
+
+    vec2 sample_pos = coord * res;
+    vec2 tex_pos_1 = floor(sample_pos - 0.5) + 0.5;
+    vec2 f = sample_pos - tex_pos_1;
+
+    vec2 w0 = f * (-0.5 + f * (1.0 - 0.5 * f));
+    vec2 w1 = 1.0 + f * f * (-2.5 + 1.5 * f);
+    vec2 w2 = f * (0.5 + f * (2.0 - 1.5 * f));
+    vec2 w3 = f * f * (-0.5 + 0.5 * f);
+
+    vec2 w12 = w1 + w2;
+    vec2 offset12 = w2 / w12;
+
+    vec2 tex_pos_0 = tex_pos_1 - 1.0;
+    vec2 tex_pos_3 = tex_pos_1 + 2.0;
+    vec2 tex_pos_12 = tex_pos_1 + offset12;
+
+    tex_pos_0 *= pixel_size;
+    tex_pos_3 *= pixel_size;
+    tex_pos_12 *= pixel_size;
+
+    tex_pos_0 = clamp(tex_pos_0, uv_min, uv_max);
+    tex_pos_3 = clamp(tex_pos_3, uv_min, uv_max);
+    tex_pos_12 = clamp(tex_pos_12, uv_min, uv_max);
+
+    vec4 result = vec4(0.0);
+    result += texture(sampler, vec2(tex_pos_0.x, tex_pos_0.y)) * w0.x * w0.y;
+    result += texture(sampler, vec2(tex_pos_12.x, tex_pos_0.y)) * w12.x * w0.y;
+    result += texture(sampler, vec2(tex_pos_3.x, tex_pos_0.y)) * w3.x * w0.y;
+    result += texture(sampler, vec2(tex_pos_0.x, tex_pos_12.y)) * w0.x * w12.y;
+    result += texture(sampler, vec2(tex_pos_12.x, tex_pos_12.y)) * w12.x * w12.y;
+    result += texture(sampler, vec2(tex_pos_3.x, tex_pos_12.y)) * w3.x * w12.y;
+    result += texture(sampler, vec2(tex_pos_0.x, tex_pos_3.y)) * w0.x * w3.y;
+    result += texture(sampler, vec2(tex_pos_12.x, tex_pos_3.y)) * w12.x * w3.y;
+    result += texture(sampler, vec2(tex_pos_3.x, tex_pos_3.y)) * w3.x * w3.y;
+
+    confidence = max_of(vec4(w0.x, w1.x, w2.x, w3.x))
+        * max_of(vec4(w0.y, w1.y, w2.y, w3.y));
+
+    return result;
 }
 
 #if defined ADVANCED_EXPOSURE && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM
@@ -296,25 +314,26 @@ void draw_histogram(ivec2 texel) {
 #endif
 
 void main() {
-    // Output and scene input can have different dimensions during TAAU.
     ivec2 output_texel = ivec2(gl_FragCoord.xy);
-    ivec2 scene_size = textureSize(colortex0, 0);
-    ivec2 texel = clamp(
-        ivec2(uv * vec2(scene_size)),
-        ivec2(0),
-        scene_size - ivec2(1)
-    );
+    ivec2 texel = ivec2(gl_FragCoord.xy * taau_render_scale);
 
+#ifdef LOCAL_EXPOSURE
     exposure_tiles = vec4(0.0, texelFetch(colortex26, ivec2(gl_FragCoord.xy), 0).g, 0.0, 0.0);
+#else
+    exposure_tiles = vec4(0.0);
+#endif
 
 #ifdef TAA
 #ifndef LOD_MOD_ACTIVE
-    vec3 closest = get_closest_fragment(depthtex0, uv);
+    vec3 closest = get_closest_fragment(depthtex0, texel, taau_render_scale);
 
     const bool is_lod = false;
 #else
-    vec3 closest = get_closest_fragment(depthtex0, uv);
-    vec3 closest_lod = get_closest_fragment(lod_depth_tex, uv);
+    vec3 closest = get_closest_fragment(depthtex0, texel, taau_render_scale);
+    ivec2 lod_texel = ivec2(gl_FragCoord.xy * lod_depth_tex_scale);
+    vec3 closest_lod = get_closest_fragment(
+        lod_depth_tex, lod_texel, lod_depth_tex_scale
+    );
 
     bool is_lod = is_lod_terrain(closest.z, closest_lod.z);
 
@@ -364,8 +383,22 @@ void main() {
 
     // Dynamic blend weight lending equal weight to all frames in the history,
     // drastically reducing time taken to converge when upscaling
-    float blend_weight = mix(TAA_BLEND_WEIGHT * 3.5, TAA_BLEND_WEIGHT, distance_factor);
-    float alpha = max(1.0 / (pixel_age * pixel_age), blend_weight);
+#ifdef TAAU
+    float taau_min_sample_weight = clamp(TAAU_MIN_SAMPLE_WEIGHT, 0.0, 0.25);
+    float blend_weight = mix(
+        taau_min_sample_weight * 3.5,
+        taau_min_sample_weight,
+        distance_factor
+    );
+#else
+    const float native_sample_weight = 0.10;
+    float blend_weight = mix(
+        native_sample_weight * 3.5,
+        native_sample_weight,
+        distance_factor
+    );
+#endif
+    float alpha = max(1.0 / pixel_age, blend_weight);
 
 #ifndef TAAU
     // Native resolution TAA
@@ -377,25 +410,35 @@ void main() {
     current_color = reinhard(current_color);
     history_color = reinhard(history_color);
 
-    float clip_distance;
     history_color = neighborhood_clipping(
         texel,
         current_color,
         history_color,
-        distance_factor,
-        clip_distance
+        distance_factor
     );
 #else
     // Temporal upscaling
-    vec2 pos = clamp01(uv + 0.5 * taa_offset * rcp(taau_render_scale))
-        * taau_render_scale;
+    ivec2 scene_size = textureSize(colortex0, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(vec2(scene_size) * taau_render_scale - 0.5)),
+        ivec2(1),
+        scene_size
+    );
+    vec2 scene_min_uv = 0.5 / vec2(scene_size);
+    vec2 scene_max_uv = (vec2(active_size) - 0.5) / vec2(scene_size);
+    vec2 pos = clamp(
+        clamp01(uv + 0.5 * taa_offset * rcp(taau_render_scale))
+            * taau_render_scale,
+        scene_min_uv,
+        scene_max_uv
+    );
 
-    vec4 current_sample = lanczos_filter(colortex0, pos);
-    vec3 current_color = current_sample.rgb;
-    float confidence = current_sample.a;
+    float confidence;
+    vec3 current_color = catmull_rom_filter_clamped(
+        colortex0, pos, confidence, scene_min_uv, scene_max_uv
+    ).rgb;
 
     if (min_of(current_color) < 0.0) {
-        // Fix negatives arising around very dark objects
         current_color = texture(colortex0, pos).rgb;
     }
 
@@ -406,34 +449,39 @@ void main() {
     vec3 min_color = texture(colortex1, pos).rgb * 2.0 - 1.0;
     vec3 max_color = texture(colortex2, pos).rgb * 2.0 - 1.0;
 
+    bool history_clipped;
     history_color = rgb_to_ycocg(history_color);
-    bool history_clipped = false;
-    float clip_distance = history_clipped
-        ? 0.0
-        : aabb_clip_distance(history_color, min_color, max_color);
     history_color = clip_aabb(
         history_color, min_color, max_color, history_clipped
     );
+    float flicker_reduction = history_clipped
+        ? 0.0
+        : get_flicker_reduction(history_color, min_color, max_color);
     history_color = ycocg_to_rgb(history_color);
 
-    if (taau_render_scale < 1.0) alpha *= confidence;
-    alpha *= 1.0 - clip_distance;
-    float luma_difference = distance(history_color, current_color)
-        / max(dot(history_color, luminance_weights), 1e-4);
-    luma_difference = sqr(luma_difference) * TAA_LUMA_REJECTION;
-    alpha /= 1.0 + luma_difference * TAA_ANTI_FLICKER;
+    alpha *= pow(
+        clamp01(confidence),
+        clamp(TAAU_CONFIDENCE_REJECTION, 0.0, 8.0)
+    );
+    alpha *= 1.0
+        - clamp(TAAU_FLICKER_REDUCTION, 0.0, 1.0) * flicker_reduction;
 #endif
 
     // Offcenter rejection from Jessie, which is originally by Zombye
     // Reduces blur in motion
     vec2 pixel_offset = 1.0 - abs(2.0 * fract(view_res * previous_uv) - 1.0);
+    float offcenter_strength = clamp(TAA_OFFCENTER_REJECTION, 0.0, 0.5);
     float offcenter_rejection
-        = sqrt(pixel_offset.x * pixel_offset.y) * TAA_OFFCENTER_REJECTION
-        + (1.0 - TAA_OFFCENTER_REJECTION);
+        = sqrt(pixel_offset.x * pixel_offset.y) * offcenter_strength
+        + (1.0 - offcenter_strength);
 
     alpha = 1.0 - alpha;
     alpha *= offcenter_rejection;
     alpha = 1.0 - alpha;
+
+#ifdef TAAU
+    alpha = max(alpha, taau_min_sample_weight);
+#endif
 
     current_color = mix(history_color, current_color, alpha);
     current_color = reinhard_inverse(current_color);

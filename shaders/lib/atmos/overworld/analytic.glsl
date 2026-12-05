@@ -122,12 +122,15 @@ mat2x3 air_fog_analytic(
         * (rayleigh_scattering + mie_scattering + mist_scattering)
         * isotropic_phase * ambient_color;
 
+    float angular_radius
+        = (sunAngle < 0.5) ? sun_angular_radius : moon_angular_radius;
+
     for (int i = 0; i < 4; ++i) {
         float mie_phase = nvidia_phase_area(
             LoV,
             AIR_FOG_MIE_ANISOTROPY * anisotropy,
             1.0,
-            sun_angular_radius
+            angular_radius
         );
 
         scattering += scatter_amount

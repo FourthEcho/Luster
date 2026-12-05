@@ -74,9 +74,9 @@ vec3 get_moon_light_color() { return get_moon_exposure() * get_moon_tint(); }
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 // Iris parses workGroups as literal integers (Integer.parseInt), so these
-// must be hardcoded. Keep in sync with AERIAL_PERSPECTIVE_RES (48) and
-// AERIAL_PERSPECTIVE_SLICES (32): ceil(48 / 8) = 6 per XY axis.
-const ivec3 workGroups = ivec3(6, 6, 32);
+// must be hardcoded. Keep in sync with AERIAL_PERSPECTIVE_RES (96) and
+// AERIAL_PERSPECTIVE_SLICES (32): ceil(96 / 8) = 12 per XY axis.
+const ivec3 workGroups = ivec3(12, 12, 32);
 
 layout(rgba16f) writeonly uniform image3D atmosphere_aerial_perspective_lut;
 
@@ -171,8 +171,8 @@ float ap_ozone_density(float altitude_km) {
 
 vec3 ap_density(float radius) {
     float altitude = max(radius - AP_PLANET_RADIUS, 0.0);
-    vec2 rayleigh_mie = exp(
-        -altitude / vec2(AP_RAYLEIGH_SCALE_HEIGHT, AP_MIE_SCALE_HEIGHT)
+    vec2 rayleigh_mie = exp2(
+        -altitude * (1.44269504 / vec2(AP_RAYLEIGH_SCALE_HEIGHT, AP_MIE_SCALE_HEIGHT))
     );
     return vec3(rayleigh_mie, ap_ozone_density(altitude * 1e-3));
 }
@@ -184,10 +184,8 @@ vec3 ap_extinction(vec3 density) {
 }
 
 vec3 ap_mie_phase_sun(float nu) {
-    float r = nvidia_phase_area(nu, 0.85, 1.0, AP_SUN_ANGULAR_RADIUS);
-    float g = nvidia_phase_area(nu, 0.86, 1.0, AP_SUN_ANGULAR_RADIUS);
-    float b = nvidia_phase_area(nu, 0.87, 1.0, AP_SUN_ANGULAR_RADIUS);
-    return vec3(r, g, b) * 0.2;
+    float mie = nvidia_phase_area(nu, 0.86, 1.0, AP_SUN_ANGULAR_RADIUS);
+    return vec3(mie) * 0.2;
 }
 
 vec3 ap_mie_phase_moon(float nu) {
@@ -198,10 +196,8 @@ vec3 ap_mie_phase_moon(float nu) {
     t = sqr(1.0 - t) * 0.04 + 0.96;
 
     float radius = 2.0 * AP_MOON_ANGULAR_RADIUS;
-    float r = nvidia_phase_area(nu, 0.895 * t, 1.0, radius);
-    float g = nvidia_phase_area(nu, 0.90 * t, 1.0, radius);
-    float b = nvidia_phase_area(nu, 0.905 * t, 1.0, radius);
-    return vec3(r, g, b) * moon_intensity;
+    float mie = nvidia_phase_area(nu, 0.90 * t, 1.0, radius);
+    return vec3(mie) * moon_intensity;
 }
 
 vec3 ap_transmittance_to_light(vec3 position, vec3 light_dir) {
@@ -275,11 +271,11 @@ void ap_integrate(
     vec3 world_position,
     vec3 world_direction,
     float t_max,
-    float step_count,
+    int step_count,
     vec3 sun_color,
     vec3 moon_color,
     OverworldFogParameters fog_params,
-    vec3 ambient_tint,
+    vec3 ambient_color,
     out vec3 luminance,
     out float opacity
 ) {
@@ -314,9 +310,9 @@ void ap_integrate(
     vec3 throughput = vec3(1.0);
     vec3 L = vec3(0.0);
 
-    float dt = t_max / step_count;
+    float dt = t_max / float(step_count);
 
-    for (int i = 0; i < int(step_count); ++i) {
+    for (int i = 0; i < step_count; ++i) {
         float t = (float(i) + 0.5) * dt;
 
         vec3 position = world_position + world_direction * t;
@@ -336,7 +332,7 @@ void ap_integrate(
             + fog_params.ozone_extinction_coeff * fog_density.w;
 #endif
 
-        vec3 step_transmittance = exp(-extinction * dt);
+        vec3 step_transmittance = exp2(-extinction * (dt * 1.44269504));
 
         vec3 t_sun = ap_transmittance_to_light(position, sun_dir);
         vec3 t_moon = ap_transmittance_to_light(position, moon_dir);
@@ -374,11 +370,11 @@ void ap_integrate(
         );
 
         vec3 fog_ambient = (fog_rlh + fog_mie + fog_mist)
-            * (2.0 * isotropic_phase) * eye_skylight * ambient_tint;
+            * (2.0 * isotropic_phase) * eye_skylight * ambient_color;
 
         vec3 fog_source
-            = sun_color * fog_direct_sun * sun_visibility * (1.0 + evening_glow)
-            + moon_color * fog_direct_moon * moon_visibility
+            = sun_color * t_sun * fog_direct_sun * sun_visibility * (1.0 + evening_glow)
+            + moon_color * t_moon * fog_direct_moon * moon_visibility
             + fog_ambient;
 #else
         const vec3 fog_source = vec3(0.0);
@@ -407,7 +403,7 @@ void main() {
     float slice = (float(gl_GlobalInvocationID.z) + 0.5) / float(AP_SLICES);
     slice = slice * slice * float(AP_SLICES);
     float t_max = slice * (AP_MAX_DEPTH / float(AP_SLICES));
-    float step_count = max(2.0, (slice + 1.0));
+    int step_count = max(2, int(ceil(slice + 1.0)));
 
     vec2 uv = (vec2(pixel.xy) + 0.5) / float(AP_RES);
     vec2 ndc = uv * 2.0 - 1.0;
@@ -437,11 +433,10 @@ void main() {
     if (t_ground >= 0.0) fog_distance = min(fog_distance, t_ground);
     if (t_top >= 0.0) fog_distance = min(fog_distance, t_top);
 
-    // Use the sky-map colour for ambient fog. Normalize by luminance so only
-    // the hue is taken; brightness stays driven by eye_skylight.
+    // Use the sky-map ambient colour directly so nighttime ambient fog
+    // preserves its time-of-day brightness.
     ivec2 sky_texel = ivec2(191, 1);
-    vec3 ambient_tint = max0(texelFetch(colortex4, sky_texel, 0).rgb);
-    ambient_tint /= max(dot(ambient_tint, luminance_weights_rec2020), eps);
+    vec3 ambient_color = max0(texelFetch(colortex4, sky_texel, 0).rgb);
 
     vec3 luminance;
     float opacity;
@@ -453,7 +448,7 @@ void main() {
         get_sun_light_color(),
         get_moon_light_color(),
         get_fog_parameters(get_weather()),
-        ambient_tint,
+        ambient_color,
         luminance,
         opacity
     );

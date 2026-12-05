@@ -22,7 +22,7 @@
 #define fsh
 #include "/lib/global.glsl"
 
-layout(location = 0) out vec3 fog_transmittance;
+layout(location = 0) out vec4 fog_transmittance;
 layout(location = 1) out vec3 fog_scattering;
 
 /* RENDERTARGETS: 6,7 */
@@ -142,6 +142,50 @@ mat2x3 resolve_fog(vec2 screen_uv, float depth) {
     return mat2x3(vec3(0.0), vec3(1.0));
 #endif
 }
+
+#if defined AERIAL_PERSPECTIVE
+#include "/lib/light/pcss.glsl"
+float fog_light_shaft(vec3 world_end_pos, float dither) {
+#if defined SHADOW
+    vec3 ray_start = gbufferModelViewInverse[3].xyz + cameraPosition;
+    vec3 ray = world_end_pos - ray_start;
+    float ray_length = length(ray);
+    vec3 ray_dir = ray * rcp(max(ray_length, eps));
+
+    const int step_count = 8;
+    float step_length = ray_length * rcp(float(step_count));
+
+    float visibility = 0.0;
+    for (int i = 0; i < step_count; ++i) {
+        vec3 sample_pos = ray_start
+            + ray_dir * step_length * (float(i) + dither);
+
+        vec3 shadow_pos = transform(
+            shadowModelView, sample_pos - cameraPosition
+        );
+        shadow_pos = project_ortho(shadowProjection, shadow_pos);
+        vec3 shadow_uv = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
+
+        if (clamp01(shadow_uv) != shadow_uv) {
+            visibility += 1.0;
+            continue;
+        }
+
+        ivec2 shadow_texel = ivec2(
+            shadow_uv.xy * float(shadowMapResolution) * MC_SHADOW_QUALITY
+        );
+        visibility += step(
+            shadow_uv.z,
+            texelFetch(shadowtex1, shadow_texel, 0).x
+        );
+    }
+
+    return visibility * rcp(float(step_count));
+#else
+    return 1.0;
+#endif
+}
+#endif
 #endif
 
 #if defined WORLD_END
@@ -300,7 +344,7 @@ mat2x3 raymarch_end_fog(
         float density = end_fog_density(world_pos) * END_FOG_INTENSITY * step_length;
 
         vec3 step_optical_depth = extinction_coeff * density;
-        vec3 step_transmittance = exp(-step_optical_depth);
+        vec3 step_transmittance = exp2(-step_optical_depth * 1.44269504);
         vec3 step_transmitted_fraction
             = (1.0 - step_transmittance) / max(step_optical_depth, eps);
 
@@ -415,7 +459,7 @@ mat2x3 raymarch_water_fog(
 
     float LoV = dot(world_dir, light_dir);
 
-    vec3 step_transmittance = exp(-extinction_coeff * step_length);
+    vec3 step_transmittance = exp2(-extinction_coeff * (step_length * 1.44269504));
 
     vec3 scattering = vec3(0.0);
     vec3 transmittance = vec3(1.0);
@@ -456,8 +500,8 @@ mat2x3 raymarch_water_fog(
 #endif
 
         vec3 light_transmittance
-            = exp(-extinction_coeff * distance_traveled) * shadow;
-        vec3 sky_transmittance = exp(-extinction_coeff * distance_traveled_sky);
+            = exp2(-extinction_coeff * (distance_traveled * 1.44269504)) * shadow;
+        vec3 sky_transmittance = exp2(-extinction_coeff * (distance_traveled_sky * 1.44269504));
 
         // Caustics pattern to create underwater light shafts
         float caustics = 0.67
@@ -505,9 +549,10 @@ mat2x3 raymarch_water_fog(
 #include "/lib/util/spaceConversion.glsl"
 
 void main() {
+    const float volumetric_light_render_scale = 0.5;
     ivec2 fog_texel = ivec2(gl_FragCoord.xy);
     ivec2 view_texel
-        = ivec2(gl_FragCoord.xy * taau_render_scale * rcp(VL_RENDER_SCALE));
+        = ivec2(gl_FragCoord.xy * taau_render_scale * rcp(volumetric_light_render_scale));
 
     float depth0 = texelFetch(depthtex0, view_texel, 0).x;
     vec4 gbuffer_data_0 = texelFetch(colortex1, view_texel, 0);
@@ -553,9 +598,20 @@ void main() {
     switch (isEyeInWater) {
         case 0:
 #if defined WORLD_OVERWORLD
+#if defined AERIAL_PERSPECTIVE
+            mat2x3 fog = depth0 >= 1.0
+                ? resolve_fog(uv, length(view_pos))
+                : mat2x3(vec3(0.0), vec3(1.0));
+            float shaft = depth0 < 1.0
+                ? mix(1.0, fog_light_shaft(world_end_pos, dither), 0.8)
+                : 1.0;
+#else
             mat2x3 fog = resolve_fog(uv, length(view_pos));
+            float shaft = 1.0;
+#endif
 #elif defined WORLD_NETHER
             mat2x3 fog = mat2x3(vec3(0.0), vec3(1.0));
+            float shaft = 1.0;
 #elif defined WORLD_END
             mat2x3 fog = raymarch_end_fog(
                 world_start_pos,
@@ -563,10 +619,11 @@ void main() {
                 depth0 == 1.0,
                 dither
             );
+            float shaft = 1.0;
 #endif
 
             fog_scattering = fog[0];
-            fog_transmittance = fog[1];
+            fog_transmittance = vec4(fog[1], shaft);
 
             break;
 
@@ -579,13 +636,13 @@ void main() {
             );
 
             fog_scattering = water_fog[0];
-            fog_transmittance = water_fog[1];
+            fog_transmittance = vec4(water_fog[1], 1.0);
 
             break;
 
         default:
             fog_scattering = vec3(0.0);
-            fog_transmittance = vec3(1.0);
+            fog_transmittance = vec4(1.0);
 
             break;
 
@@ -595,7 +652,7 @@ void main() {
     }
 #else
     fog_scattering = vec3(0.0);
-    fog_transmittance = vec3(1.0);
+    fog_transmittance = vec4(1.0);
 #endif
 
 }

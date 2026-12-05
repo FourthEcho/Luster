@@ -156,14 +156,19 @@ vec3 draw_single_rainbow(float view_angle, float start_angle, float end_angle) {
         return vec3(0.0);
     }
 
-    float i,
-        f = modf(
-            rainbow_progress * float(rainbow_colors_lab.length() - 1) - 0.5,
-            i
-        );
+    float color_position
+        = rainbow_progress * float(rainbow_colors_lab.length() - 1);
+    int color_index = min(
+        int(floor(color_position)),
+        rainbow_colors_lab.length() - 2
+    );
+    float color_blend = clamp01(color_position - float(color_index));
 
-    vec3 rainbow_color_lab
-        = mix(rainbow_colors_lab[int(i)], rainbow_colors_lab[int(i + 1)], f);
+    vec3 rainbow_color_lab = mix(
+        rainbow_colors_lab[color_index],
+        rainbow_colors_lab[color_index + 1],
+        color_blend
+    );
     vec3 rainbow_color = max0(lab_to_xyz(rainbow_color_lab) * xyz_to_rec2020);
     float rainbow_intensity
         = rainbow_progress - rainbow_progress * dampen(rainbow_progress);
@@ -215,7 +220,9 @@ vec3 draw_rainbows(
         * smoothstep(0.0, 0.05, direction_world.y);
     ;
 
-    return fragment_color + rainbow_color * rainbow_fade * RAINBOW_INTENSITY;
+    // Rainbows remains toggleable; their intensity is fixed.
+    const float rainbow_intensity = 1.0;
+    return fragment_color + rainbow_color * rainbow_fade * rainbow_intensity;
 }
 
 #endif // INCLUDE_SKY_RAINBOW
@@ -243,11 +250,13 @@ vec3 draw_sun(vec3 ray_dir) {
     const vec3 alpha = vec3(0.429, 0.522, 0.614);
     // Normalized disc position: 1 at the sun's center, 0 at its edge
     float center_to_edge = max0(1.0 - fast_acos(nu) * rcp(sun_angular_radius));
+    if (center_to_edge <= 0.0) {
+        return vec3(0.0);
+    }
     vec3 limb_darkening
         = pow(vec3(1.0 - sqr(1.0 - center_to_edge)), 0.5 * alpha);
 
-    return sun_luminance * sun_color * step(0.0, center_to_edge)
-        * limb_darkening;
+    return sun_luminance * sun_color * limb_darkening;
 }
 
 vec4 draw_moon(vec3 ray_dir) {
@@ -269,14 +278,12 @@ vec4 draw_moon(vec3 ray_dir) {
     float dist = clamp01(fast_acos(MoV) / moon_angular_radius);
 
     // Transform the coordinate space such that z is parallel to moon_dir
-    vec3 tangent = moon_dir.y == 1.0
-        ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), moon_dir));
-    vec3 bitangent = normalize(cross(tangent, moon_dir));
+    vec3 tangent = stable_tangent(moon_dir);
+    vec3 bitangent = normalize_safe(cross(tangent, moon_dir));
     mat3 tbn = mat3(tangent, bitangent, moon_dir);
 
-    // View ray offset from the sun direction, used as moon noise coordinates
-    vec2 offset = ((ray_dir - sun_dir) * tbn).xy;
+    // View ray offset from the moon direction, used as moon noise coordinates
+    vec2 offset = ((ray_dir - moon_dir) * tbn).xy;
     offset = fract(offset + 0.5);
 
     vec3 noise = texture(noisetex, 2.0 * offset).xyz;
@@ -288,11 +295,12 @@ vec4 draw_moon(vec3 ray_dir) {
         = intersect_sphere(-moon_dir, ray_dir, moon_angular_radius).x;
     vec3 moon_normal = normalize(ray_dir * moon_dist - moon_dir);
 
-    // Get light direction which orbits around moon
+    // Keep the phase light fixed in the moon's local tangent frame.
+    // A ray-relative light direction changes across the disc and distorts the terminator.
     float light_angle = 0.125 * tau * float(moonPhase);
-    vec3 left_dir = normalize(cross(vec3(0.0, 1.0, 0.0), ray_dir));
-    vec3 light_dir = cos(light_angle) * -ray_dir + sin(light_angle) * left_dir;
-    float moon_shadow = dampen(max0(dot(moon_normal, light_dir)));
+    vec3 moon_light_dir = cos(light_angle) * -moon_dir
+        + sin(light_angle) * tangent;
+    float moon_shadow = dampen(max0(dot(moon_normal, moon_light_dir)));
 
     float edge_glow = sqr(sqr(sqr(dist)));
 
@@ -377,13 +385,10 @@ vec3 draw_sky(
     // Shader sun
     sky += draw_sun(ray_dir);
 
-    // Shader moon — attenuate by atmosphere so it reddens at the horizon.
+    // Shader moon — atmospheric transmittance is applied to sky below.
     vec4 moon = draw_moon(ray_dir);
     sky *= 1.0 - moon.a;
-    sky += moon.rgb * atmosphere_transmittance(
-        ray_dir.y,
-        atmosphere_view_height(eyeAltitude)
-    );
+    sky += moon.rgb;
 #endif
 
     // Atmosphere
@@ -525,10 +530,8 @@ vec3 draw_sun(vec3 ray_dir) {
     // Solar flare effect
 
     // Transform the coordinate space such that z is parallel to sun_dir
-    vec3 tangent = sun_dir.y == 1.0
-        ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), sun_dir));
-    vec3 bitangent = normalize(cross(tangent, sun_dir));
+    vec3 tangent = stable_tangent(sun_dir);
+    vec3 bitangent = normalize_safe(cross(tangent, sun_dir));
     mat3 rot = mat3(tangent, bitangent, sun_dir);
 
     // Vector from ray dir to sun dir

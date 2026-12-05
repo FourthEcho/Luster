@@ -1,8 +1,8 @@
 // Extensions
 
-/*
 #ifdef MC_GL_KHR_shader_subgroup
     #extension GL_KHR_shader_subgroup_vote : enable
+    #extension GL_KHR_shader_subgroup_arithmetic : enable
 #endif
 
 #ifdef USE_HALF_PRECISION_FP
@@ -14,7 +14,6 @@
         #define HAS_F16
     #endif
 #endif
-*/
 
 #ifdef HAS_F16
 #define f16 float16_t
@@ -66,6 +65,8 @@
 
 const float eps = 1e-6;
 const float e = exp(1.0);
+#define clamp16F(x) clamp(x, 0.0, 65535.0)
+
 const float pi = acos(-1.0);
 const float tau = 2.0 * pi;
 const float half_pi = 0.5 * pi;
@@ -77,7 +78,7 @@ const float golden_ratio = 0.5 + 0.5 * sqrt(5.0);
 const float golden_angle = tau / golden_ratio / golden_ratio;
 const float hand_depth = 0.56;
 
-#if defined TAA
+#if defined TAA && defined TAAU
 const float taau_render_scale = RESOLUTION_SCALE;
 #else
 const float taau_render_scale = 1.0;
@@ -119,6 +120,19 @@ float length_squared(vec3 v) { return dot(v, v); }
 vec2 normalize_safe(vec2 v) { return v == vec2(0.0) ? v : normalize(v); }
 
 vec3 normalize_safe(vec3 v) { return v == vec3(0.0) ? v : normalize(v); }
+
+vec3 stable_tangent(vec3 axis) {
+    float axis_length_squared = dot(axis, axis);
+    if (axis_length_squared <= 1e-12) return vec3(1.0, 0.0, 0.0);
+
+    axis *= inversesqrt(axis_length_squared);
+    // The world-up cross product vanishes for vertical axes.
+    vec3 tangent = cross(vec3(0.0, 1.0, 0.0), axis);
+    float tangent_length_squared = dot(tangent, tangent);
+    return tangent_length_squared > 1e-8
+        ? tangent * inversesqrt(tangent_length_squared)
+        : vec3(1.0, 0.0, 0.0);
+}
 
 // Remapping functions
 

@@ -217,13 +217,14 @@ float get_blocklight_falloff(float blocklight, float skylight, float ao) {
     float secondary_fill = cube(linear_step(0.1, 0.61, lightmap));
     float falloff = 0.5 * lightmap + secondary_fill;
 
-    falloff *= sqr(ao);
+    falloff *= ao;
     return falloff;
 }
 
 float get_skylight_falloff(float skylight) {
 #if defined WORLD_OVERWORLD
-    return sqr(skylight);
+    if (sspt_lightmap_blend <= 0.0) return 1.0;
+    return pow(clamp01(skylight), 3.0 * sspt_lightmap_blend);
 #else
     return 1.0;
 #endif
@@ -277,7 +278,7 @@ vec3 get_sky_lighting(
     skylight += 0.1159 * material.roughness * ambient_color;
 
     // Skylight SSS
-    skylight = mix(skylight, 0.5 * skylight_up * ao, material.sss_amount);
+    skylight = mix(skylight, 0.5 * skylight_up, material.sss_amount);
     skylight += ambient_sss * skylight_up * material.sss_amount * 2.0;
 
 #if defined WORLD_NETHER
@@ -349,7 +350,7 @@ vec3 get_diffuse_lighting(
     );
 
     vec3 bounced = vec3(0.0);
-#if SHADER_AO != SHADER_AO_NONE && !defined SSPT_ACTIVE
+#if defined DSSAO_ENABLED && !defined SSPT_ACTIVE
     bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
         * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
 #endif
@@ -433,13 +434,13 @@ vec3 get_diffuse_lighting(
     );
 
     lighting += get_block_emitter_color(int(material_id), material.albedo)
-        * get_emitter_brightness(int(material_id))
+        * get_block_emitter_brightness(int(material_id))
         * rcp(tau) * EMISSION_STRENGTH;
 
 #if defined WORLD_OVERWORLD
     // Cave lighting
 
-    lighting += 0.15 * CAVE_LIGHTING_I * directional_lighting * ao
+    lighting += 0.15 * MIN_AMBIENT_I * directional_lighting * ao
         * (1.0 - light_levels.y * light_levels.y)
         * (1.0 - 0.7 * darknessFactor);
     lighting += nightVision * night_vision_scale * directional_lighting * ao;

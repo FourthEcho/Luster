@@ -55,9 +55,11 @@ vec3 screen_to_view_space(
     vec3 ndc_pos = 2.0 * screen_pos - 1.0;
 
 #ifdef TAA
-    vec2 jitter_offset = taau_render_scale < 1.0
-        ? taa_offset * rcp(taau_render_scale)
-        : taa_offset * 0.66;
+#ifdef TAAU
+    vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
+#else
+    vec2 jitter_offset = taa_offset * 0.66;
+#endif
 
     if (handle_jitter) {
         ndc_pos.xy -= jitter_offset;
@@ -75,9 +77,11 @@ vec3 view_to_screen_space(
     vec3 ndc_pos = project_and_divide(projection_matrix, view_pos);
 
 #ifdef TAA
-    vec2 jitter_offset = taau_render_scale < 1.0
-        ? taa_offset * rcp(taau_render_scale)
-        : taa_offset * 0.66;
+#ifdef TAAU
+    vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
+#else
+    vec2 jitter_offset = taa_offset * 0.66;
+#endif
 
     if (handle_jitter) {
         ndc_pos.xy += jitter_offset;
@@ -159,10 +163,10 @@ vec3 scene_to_view_space(vec3 scene_pos) {
 }
 
 mat3 get_tbn_matrix(vec3 normal) {
-    vec3 tangent = normal.y == 1.0
-        ? vec3(1.0, 0.0, 0.0)
-        : normalize(cross(vec3(0.0, 1.0, 0.0), normal));
-    vec3 bitangent = normalize(cross(tangent, normal));
+    normal = normalize_safe(normal);
+    if (normal == vec3(0.0)) normal = vec3(0.0, 1.0, 0.0);
+    vec3 tangent = stable_tangent(normal);
+    vec3 bitangent = normalize_safe(cross(tangent, normal));
     return mat3(tangent, bitangent, normal);
 }
 

@@ -240,11 +240,6 @@ vec3 uniform_sphere_sample(vec2 hash) {
     );
 }
 
-vec3 uniform_hemisphere_sample(vec3 vector, vec2 hash) {
-    vec3 dir = uniform_sphere_sample(hash);
-    return dot(dir, vector) < 0.0 ? -dir : dir;
-}
-
 // https://amietia.com/lambertnotangent.html
 
 #endif // INCLUDE_OFFSET_RANDOM

@@ -77,12 +77,12 @@ float skyview_ozone_density(float altitude_km) {
 vec3 skyview_density(float radius) {
     float altitude = max(radius - SKYVIEW_PLANET_RADIUS, 0.0);
 
-    vec2 rayleigh_mie = exp(
+    vec2 rayleigh_mie = exp2(
         -altitude
-        / vec2(
+        * (1.44269504 / vec2(
             SKYVIEW_RAYLEIGH_SCALE_HEIGHT,
             SKYVIEW_MIE_SCALE_HEIGHT
-        )
+        ))
     );
 
     return vec3(rayleigh_mie, skyview_ozone_density(altitude * 1e-3));
@@ -100,10 +100,8 @@ vec3 skyview_extinction(vec3 density) {
 }
 
 vec3 skyview_mie_phase_sun(float nu) {
-    float r = nvidia_phase_area(nu, 0.85, 1.0, SKYVIEW_SUN_ANGULAR_RADIUS);
-    float g = nvidia_phase_area(nu, 0.86, 1.0, SKYVIEW_SUN_ANGULAR_RADIUS);
-    float b = nvidia_phase_area(nu, 0.87, 1.0, SKYVIEW_SUN_ANGULAR_RADIUS);
-    return vec3(r, g, b) * 0.2; // artistic scale, must match aerialPerspective.csh
+    float mie = nvidia_phase_area(nu, 0.86, 1.0, SKYVIEW_SUN_ANGULAR_RADIUS);
+    return vec3(mie) * 0.2; // artistic scale, must match aerialPerspective.csh
 }
 
 vec3 skyview_mie_phase_moon(float nu) {
@@ -114,10 +112,8 @@ vec3 skyview_mie_phase_moon(float nu) {
     t = sqr(1.0 - t) * 0.04 + 0.96; // small phase difference
 
     float radius = 2.0 * SKYVIEW_MOON_ANGULAR_RADIUS;
-    float r = nvidia_phase_area(nu, 0.895 * t, 1.0, radius);
-    float g = nvidia_phase_area(nu, 0.90 * t, 1.0, radius);
-    float b = nvidia_phase_area(nu, 0.905 * t, 1.0, radius);
-    return vec3(r, g, b) * moon_intensity;
+    float mie = nvidia_phase_area(nu, 0.90 * t, 1.0, radius);
+    return vec3(mie) * moon_intensity;
 }
 
 vec3 skyview_transmittance_to_light(vec3 position, vec3 light_dir) {
@@ -259,7 +255,7 @@ vec3 skyview_integrate(
             vec3 density = skyview_density(length(position));
             vec3 scattering = skyview_scattering(density);
             vec3 extinction = skyview_extinction(density);
-            vec3 step_transmittance = exp(-extinction * dt);
+            vec3 step_transmittance = exp2(-extinction * (dt * 1.44269504));
 
             vec3 transmittance_to_light
                 = skyview_transmittance_to_light(position, light_dir);

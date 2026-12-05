@@ -158,6 +158,11 @@ const ivec2[9] blur_kernel_offsets_3x3 = ivec2[9](
     ivec2(1, 1)
 );
 
+const int shadow_pcf_steps_min = 8;
+const float shadow_pcf_steps_scale = 1.0;
+const float shadow_blocker_search_radius = 0.5;
+const float shadow_softness = 1.0;
+
 const int shadow_map_res = int(float(shadowMapResolution) * MC_SHADOW_QUALITY);
 const float shadow_map_pixel_size = rcp(float(shadow_map_res));
 
@@ -181,7 +186,7 @@ vec2 blocker_search(vec3 scene_pos, float dither, bool has_sss) {
     vec3 shadow_clip_pos = project_ortho(shadowProjection, shadow_view_pos);
     float ref_z = shadow_clip_pos.z * (SHADOW_DEPTH_SCALE * 0.5) + 0.5;
 
-    float radius = SHADOW_BLOCKER_SEARCH_RADIUS * shadowProjection[0].x
+    float radius = shadow_blocker_search_radius * shadowProjection[0].x
         * (0.5 + 0.5 * linear_step(0.2, 0.4, light_dir.y));
 
     float depth_sum = 0.0;
@@ -255,7 +260,7 @@ vec3 shadow_pcf(
     float filter_scale = sqr(filter_radius / min_filter_radius);
 
     int step_count
-        = int(SHADOW_PCF_STEPS_MIN + SHADOW_PCF_STEPS_SCALE * filter_scale);
+        = int(shadow_pcf_steps_min + shadow_pcf_steps_scale * filter_scale);
     step_count = min(step_count, SHADOW_PCF_ITERATIONS);
 
     float shadow = 0.0;
@@ -387,7 +392,7 @@ vec3 get_filtered_shadows(
     penumbra_size
         *= 5.0 - 4.0 * cloud_shadows; // Increase penumbra radius inside cloud
                                       // shadows, nice overcast look
-    penumbra_size = min(penumbra_size, SHADOW_BLOCKER_SEARCH_RADIUS);
+    penumbra_size = min(penumbra_size, shadow_blocker_search_radius);
     penumbra_size *= shadowProjection[0].x;
 #else
     float penumbra_size = sqrt(0.5) * shadow_map_pixel_size;
@@ -396,7 +401,7 @@ vec3 get_filtered_shadows(
     penumbra_size *= 1.0 + 7.0 * sss_amount;
 #endif
 
-    penumbra_size *= SHADOW_SOFTNESS;
+    penumbra_size *= shadow_softness;
 
 #ifdef SHADOW_COLOR
     // Calculate position without light leaking fix applied, for colored shadow

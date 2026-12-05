@@ -23,11 +23,15 @@
     },
 #ifdef TAA
     "taaOffset": "{ 
-        return taa_offset * (RESOLUTION_SCALE >= 1.0 ? 0.66 : 1.0);
+#ifdef TAAU
+        return taa_offset;
+#else
+        return taa_offset * 0.66;
+#endif
     }",
     "useViewportDims": true,
 #endif
-#ifdef TAAU 
+#if defined TAA && defined TAAU
     "renderScale": [RESOLUTION_SCALE, RESOLUTION_SCALE],
 #endif
     "uniforms": [
