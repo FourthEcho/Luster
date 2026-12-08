@@ -19,7 +19,7 @@
 
 layout(location = 0) out vec4 bokeh_blur;
 
-/* RENDERTARGETS: 29 */
+/* RENDERTARGETS: 27 */
 
 const bool colortex5MipmapEnabled = true;
 

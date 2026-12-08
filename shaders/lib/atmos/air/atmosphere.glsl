@@ -61,7 +61,7 @@ const float atmosphere_outer_radius_sq
 
 // Coefficients for Rec. 709 primaries transformed to Rec. 2020
 const vec3 air_rayleigh_coefficient
-    = vec3(8.059375432e-06, 1.671209429e-05, 4.080133294e-05)
+    = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)
     * rec709_to_rec2020;
 const vec3 air_mie_coefficient
     = vec3(1.666442358e-06, 1.812685127e-06, 1.958927896e-06)
@@ -90,6 +90,7 @@ float atmosphere_view_height(float eye_altitude) {
 vec2 atmosphere_skyview_uv(vec3 ray_dir, vec3 light_dir, float view_height) {
     float view_zenith_cos = clamp(dot(ray_dir, vec3(0.0, 1.0, 0.0)), -1.0, 1.0);
 
+#ifndef RENDER_BELOW_HORIZON
     // Fold downward views into the sky half's horizon row. There is no
     // separate below-horizon field to stitch, so no seam line can appear.
     const float horizon_mu = 0.0;
@@ -97,6 +98,7 @@ vec2 atmosphere_skyview_uv(vec3 ray_dir, vec3 light_dir, float view_height) {
         0.0, 0.04, horizon_mu - view_zenith_cos
     );
     view_zenith_cos = mix(view_zenith_cos, horizon_mu, below_horizon);
+#endif
 
     float vhorizon = sqrt(
         max(view_height * view_height - planet_radius * planet_radius, 0.0)

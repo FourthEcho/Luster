@@ -96,8 +96,10 @@ ivec2 full_res_texel(vec2 coord, sampler2D sampler) {
 }
 
 ivec2 buffer_size() {
-    ivec2 size = textureSize(colortex21, 0);
-    return clamp(ivec2(ceil(vec2(size) * taau_render_scale)), ivec2(1), size);
+    // The SSPT buffers are written across their full extent by fullscreen
+    // passes, independent of the TAAU scene scale. Do not shrink the domain
+    // by taau_render_scale or reprojection history will be misaligned.
+    return max(textureSize(colortex21, 0), ivec2(1));
 }
 
 ivec2 clamp_texel(ivec2 texel) {
@@ -343,23 +345,24 @@ void main() {
             previous_aux /= sum_weight;
             matched_frames /= sum_weight;
 
-            // Accumulation alpha schedule
             float frames = min(matched_frames + 1.0, max_frames);
                 history_frames = frames;
-            float alpha_color = max(0.01, 1.0 / frames);
-            float alpha_variance = max(0.02, 1.0 / frames);
+            float alpha_color = max(0.005, 1.0 / frames);
+            float alpha_variance = max(0.01, 1.0 / frames);
 
-            // Adaptive rejection from the lightmap delta
+            // A lightmap change is a real scene change and deserves a fast
+            // response; radiance changes must beat the measured noise floor
+            // before they are allowed to touch the long history.
             float adapt_delta = sqr(
                 max0(abs(blocklight - previous_aux.z) - (1.0 / 1024.0))
                     / (avg_of(vec2(blocklight, previous_aux.z)) + 5e-3)
             );
 
-            float rejection = 1.0 / (1.0 + adapt_delta);
-                rejection = clamp01(1.0 - rejection);
-                rejection = clamp01(0.71 * rejection * adapt_strength);
-                rejection = max(
-                    rejection,
+            float lightmap_rejection = 1.0 / (1.0 + adapt_delta);
+                lightmap_rejection = clamp01(1.0 - lightmap_rejection);
+                lightmap_rejection = clamp01(0.71 * lightmap_rejection * adapt_strength);
+                lightmap_rejection = max(
+                    lightmap_rejection,
                     clamp01(
                         isLightningSmooth
                             * cube(linear_step(0.1, 0.95, lightmap))
@@ -384,22 +387,29 @@ void main() {
             ));
             float relative_noise = (current_sigma + history_sigma)
                 / max(max(current_luma, previous_luma), 0.025);
-            float luma_rejection_start = max(0.55, relative_noise * 2.5);
-            float color_rejection_start = max(0.85, relative_noise * 3.0);
+
+            // Several sigma of headroom: a lone firefly cannot reset history.
+            float noise_floor = max(relative_noise, 0.02);
+            float luma_rejection_start = max(0.9, noise_floor * 3.5);
+            float color_rejection_start = max(1.2, noise_floor * 4.0);
             float radiance_rejection = max(
-                smoothstep(luma_rejection_start, luma_rejection_start + 0.5, relative_luma_delta),
-                0.4 * smoothstep(
+                smoothstep(luma_rejection_start, luma_rejection_start + 0.8, relative_luma_delta),
+                0.35 * smoothstep(
                     color_rejection_start,
-                    color_rejection_start + 0.6,
+                    color_rejection_start + 0.9,
                     relative_color_delta
                 )
             );
-            rejection = max(rejection, radiance_rejection);
+            // Never discard the whole history because of a noisy frame.
+            radiance_rejection *= 0.45;
 
-            frames = mix(frames, 1.0, smoothstep(0.15, 0.65, rejection));
+            float rejection = max(lightmap_rejection, radiance_rejection);
+
+            frames = mix(frames, 1.0, smoothstep(0.15, 0.65, lightmap_rejection));
+            frames = mix(frames, max(frames * 0.5, 8.0), smoothstep(0.2, 0.8, radiance_rejection));
             history_frames = frames;
-            alpha_color = max(rejection, max(0.01, 1.0 / frames));
-            alpha_variance = max(rejection, max(0.02, 1.0 / frames));
+            alpha_color = max(rejection, max(0.005, 1.0 / frames));
+            alpha_variance = max(rejection, max(0.01, 1.0 / frames));
 
             variance_data = mix(previous_aux.xy, current_variance, alpha_variance);
 

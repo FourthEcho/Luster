@@ -20,6 +20,7 @@
 
 // https://www.gdcvault.com/play/1024478/PBR-Diffuse-Lighting-for-GGX
 float distribution_ggx(float NoH_sq, float alpha_sq) {
+    alpha_sq = max(alpha_sq, 1e-6);
     return alpha_sq / (pi * sqr(1.0 - NoH_sq + NoH_sq * alpha_sq));
 }
 
@@ -185,7 +186,7 @@ float get_NoH_squared(float NoL, float NoV, float LoV, float light_radius) {
     }
 
     float r_over_length_t
-        = radius_cos * radius_tan * inversesqrt(1.0 - RoL * RoL);
+        = radius_cos * radius_tan * inversesqrt(max(1.0 - RoL * RoL, eps));
     float not_r = r_over_length_t * (NoV - RoL * NoL);
     float vot_r = r_over_length_t * (2.0 * NoV * NoV - 1.0 - RoL * LoV);
 
@@ -206,7 +207,8 @@ float get_NoH_squared(float NoL, float NoV, float LoV, float light_radius) {
         + NoL_vt_r
             * ((NoL * radius_cos + NoV) * LoV_vt_r * LoV_vt_r
                + q * (-0.5 * (LoV_vt_r + LoV * radius_cos) - 0.5));
-    float two_x_1 = 2.0 * x_num / (x_denom * x_denom + x_num * x_num);
+    float x_len_sq = x_denom * x_denom + x_num * x_num;
+    float two_x_1 = x_len_sq > 0.0 ? 2.0 * x_num / x_len_sq : 0.0;
     float sin_theta = two_x_1 * x_denom;
     float cos_theta = 1.0 - two_x_1 * x_num;
     not_r

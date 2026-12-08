@@ -19,11 +19,11 @@
 
 layout(location = 0) out vec4 lens_flare;
 
-/* RENDERTARGETS: 28 */
+/* RENDERTARGETS: 19 */
 
 in vec2 uv;
 
-uniform sampler2D colortex29;
+uniform sampler2D colortex27;
 
 uniform float aspectRatio;
 
@@ -48,9 +48,9 @@ vec3 lens_flare_ghosts(vec2 uv) {
 
         float weight = sqr(1.0 - smoothstep(0.0, 0.75, distance(pos, vec2(0.5))));
 
-        float r = bicubic_filter(colortex29, fract(uv + offset * 1.01) / float(LENS_FLARE_BOKEH_LOD)).r;
-        float g = bicubic_filter(colortex29, fract(uv + offset * 1.00) / float(LENS_FLARE_BOKEH_LOD)).g;
-        float b = bicubic_filter(colortex29, fract(uv + offset * 0.99) / float(LENS_FLARE_BOKEH_LOD)).b;
+        float r = bicubic_filter(colortex27, fract(uv + offset * 1.01) / float(LENS_FLARE_BOKEH_LOD)).r;
+        float g = bicubic_filter(colortex27, fract(uv + offset * 1.00) / float(LENS_FLARE_BOKEH_LOD)).g;
+        float b = bicubic_filter(colortex27, fract(uv + offset * 0.99) / float(LENS_FLARE_BOKEH_LOD)).b;
 
         result += vec3(r, g, b) * weight;
     }
@@ -68,9 +68,9 @@ vec3 lens_flare_ghosts(vec2 uv) {
     halo_weight = sqr(halo_weight);
 
     if (halo_weight > 0.0) {
-        float r = bicubic_filter(colortex29, (halo_uv + halo_vec * 1.01) / float(LENS_FLARE_BOKEH_LOD)).r;
-        float g = bicubic_filter(colortex29, (halo_uv + halo_vec * 1.00) / float(LENS_FLARE_BOKEH_LOD)).g;
-        float b = bicubic_filter(colortex29, (halo_uv + halo_vec * 0.99) / float(LENS_FLARE_BOKEH_LOD)).b;
+        float r = bicubic_filter(colortex27, (halo_uv + halo_vec * 1.01) / float(LENS_FLARE_BOKEH_LOD)).r;
+        float g = bicubic_filter(colortex27, (halo_uv + halo_vec * 1.00) / float(LENS_FLARE_BOKEH_LOD)).g;
+        float b = bicubic_filter(colortex27, (halo_uv + halo_vec * 0.99) / float(LENS_FLARE_BOKEH_LOD)).b;
 
         result += vec3(r, g, b) * halo_weight;
     }

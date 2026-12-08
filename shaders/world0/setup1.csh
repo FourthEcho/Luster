@@ -40,7 +40,7 @@ const float TRANSMITTANCE_RAYLEIGH_SCALE_HEIGHT = 8.4e3;
 const float TRANSMITTANCE_MIE_SCALE_HEIGHT = 1.25e3;
 
 const vec3 TRANSMITTANCE_RAYLEIGH_COEFFICIENT
-    = vec3(8.059375432e-06, 1.671209429e-05, 4.080133294e-05)
+    = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)
         * rec709_to_rec2020;
 const vec3 TRANSMITTANCE_MIE_COEFFICIENT
     = vec3(1.666442358e-06, 1.812685127e-06, 1.958927896e-06)
@@ -106,7 +106,6 @@ void integrate_transmittance_segment(
 }
 
 void main() {
-    if (frameCounter > 0) return;
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(pixel, TRANSMITTANCE_LUT_RES))) return;
 

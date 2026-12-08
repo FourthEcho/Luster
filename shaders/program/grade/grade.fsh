@@ -42,7 +42,7 @@ uniform sampler2D colortex5;
 #define SCENE_SAMPLER colortex5
 
 #ifdef LENS_FLARE_TOGGLE
-uniform sampler2D colortex28;
+uniform sampler2D colortex19;
 #endif
 
 #ifdef LOCAL_EXPOSURE
@@ -370,7 +370,7 @@ void main() {
     scene_color = texelFetch(SCENE_SAMPLER, texel, 0).rgb;
 
 #ifdef LENS_FLARE_TOGGLE
-    scene_color += textureLod(colortex28, uv * 0.5, 0).rgb;
+    scene_color += textureLod(colortex19, uv * 0.5, 0).rgb;
 #endif
 
     float exposure = texelFetch(SCENE_SAMPLER, ivec2(0), 0).a;

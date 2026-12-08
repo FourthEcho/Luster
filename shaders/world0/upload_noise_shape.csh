@@ -25,7 +25,6 @@ uniform sampler3D colortex0;
 uniform int frameCounter;
 
 void main() {
-    if (frameCounter > 0) return;
     ivec3 p = ivec3(gl_GlobalInvocationID);
     if (any(greaterThanEqual(p, ivec3(128)))) return;
     imageStore(cloud_shape, p, vec4(texelFetch(colortex0, p, 0).x));

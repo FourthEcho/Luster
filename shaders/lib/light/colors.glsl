@@ -54,11 +54,11 @@ float get_sun_exposure() {
 vec3 get_sun_tint() {
     float blue_hour
         = linear_step(0.05, 1.0, exp(-190.0 * sqr(sun_dir.y + 0.09604)));
-    vec3 morning_evening_tint = vec3(1.05, 0.84, 0.93) * 1.2;
+    vec3 morning_evening_tint = vec3(1.06, 0.93, 0.88) * 1.15;
     morning_evening_tint = mix(
         vec3(1.0), morning_evening_tint, sqr(pulse(sun_dir.y, 0.17, 0.40))
     );
-    vec3 blue_hour_tint = vec3(0.95, 0.80, 1.0);
+    vec3 blue_hour_tint = vec3(0.76, 0.88, 1.0);
     blue_hour_tint = mix(vec3(1.0), blue_hour_tint, blue_hour);
     const vec3 tint_morning = from_srgb(vec3(SUN_MR, SUN_MG, SUN_MB));
     const vec3 tint_noon = from_srgb(vec3(SUN_NR, SUN_NG, SUN_NB));

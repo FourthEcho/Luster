@@ -82,8 +82,11 @@ float luminance(vec3 color) {
 }
 
 ivec2 buffer_size() {
-    ivec2 size = textureSize(SSPT_COLOR_SAMPLER, 0);
-    return clamp(ivec2(ceil(vec2(size) * taau_render_scale)), ivec2(1), size);
+    // SSPT passes draw a fullscreen quad across the whole half-res buffer even
+    // when the scene itself occupies the TAAU-scaled bottom-left region.
+    // Scaling by taau_render_scale here would shrink the sampling/clamping
+    // domain and break reprojection history below 1.00 render scale.
+    return max(textureSize(SSPT_COLOR_SAMPLER, 0), ivec2(1));
 }
 
 ivec2 clamp_texel(ivec2 texel) {
@@ -231,9 +234,27 @@ vec4 atrous(ivec2 texel, const int size) {
                     * exp(-dist_depth / sqrt(float(size)))
             );
 
+            // Relative, age-adaptive emitter guide. Early in the history the
+            // guide is weak so fresh spikes can be smoothed; once stable it
+            // strengthens to keep neighbouring emitters distinct. A centre
+            // that is a local radiance outlier is a firefly, not an emitter
+            // edge, so the guide is deliberately disabled for it.
+            float emission_peak = max(center_emission, current_emission);
+            float emission_delta = abs(center_emission - current_emission)
+                / max(emission_peak, 0.05);
+            float local_mean_luma = luminance(variance[0]);
+            float outlier_factor = clamp01(
+                (luminance(center_color.rgb) / max(local_mean_luma, 0.02) - 1.0) * 0.5
+            );
+            float emitter_guide_scale = mix(
+                mix(0.35, 1.5, clamp01(frames / 24.0)),
+                0.15,
+                outlier_factor
+            );
+
             vec3 w = spatial_weight
                 * exp(-min(color_delta * sigma_l, vec3(max_delta)))
-                * exp(-abs(center_emission - current_emission) * 0.5);
+                * exp(-emission_delta * emitter_guide_scale);
 
             total += current_color.rgb * w;
             float avg_w = dot(w, vec3(1.0 / 3.0));
@@ -264,6 +285,11 @@ vec4 atrous(ivec2 texel, const int size) {
 void main() {
     // Material color + diffuse weight, written at the TAAU-scaled resolution
     vec4 material = texelFetch(colortex20, ivec2(gl_FragCoord.xy), 0);
+    // This composite renders into the bottom-left TAAU region: gl_FragCoord is
+    // already in active-region texels, but uv spans the entire quad. colortex0
+    // only holds valid scene color in the scaled bottom-left region, so the
+    // lookup must be scaled to match (otherwise the base color is sampled past
+    // the active image, producing ghosts and outlines below 1.00 render scale).
 
     vec2 sspt_uv = gl_FragCoord.xy / (view_res * taau_render_scale);
     ivec2 center_texel = min(
@@ -279,12 +305,13 @@ void main() {
 
     // deferred5 already produced direct + SSS + specular + fog + clouds and
     // emission; only the traced indirect term still needs to be added
-    vec3 base_color = texture(colortex0, uv).rgb;
+    vec3 base_color = texture(colortex0, uv * taau_render_scale).rgb;
 
 #ifdef sspt_filter
-    vec4 sspt = atrous(center_texel, sspt_filter_size);
+    // Five à-trous passes have already filtered colortex23.
+    vec4 sspt = texelFetch(colortex23, center_texel, 0);
 #else
-    // Filtering disabled: d8/d9 do not run, use the accumulated result
+    // Filtering passes are disabled; colortex23 holds the raw accumulation.
     vec4 sspt = texelFetch(colortex23, center_texel, 0);
 #endif
 

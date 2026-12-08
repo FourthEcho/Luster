@@ -379,7 +379,7 @@ void decode_normal_map(vec3 normal_map, out vec3 normal, out float ao) {
 void decode_normal_map(vec3 normal_map, out vec3 normal, out float ao) {
     normal = normal_map * 2.0 - 1.0;
     ao = length(normal);
-    normal *= rcp(ao);
+    normal = ao > eps ? normal * rcp(ao) : vec3(0.0, 0.0, 1.0);
 }
 #endif
 
@@ -611,9 +611,17 @@ void main() {
     }
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined VANILLA_AO && !defined DSSAO_ENABLED
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined VANILLA_AO
+#ifdef DSSAO_ENABLED
+    // Keep vanilla AO active alongside shader AO, but weaken and lift it so
+    // the two occlusion terms don't stack into near-black corners.
+    const float vanilla_ao_strength = 0.9;
+    const float vanilla_ao_lift = 0.5;
+#else
     const float vanilla_ao_strength = 1.0;
-    base_color.rgb *= vanilla_ao * vanilla_ao_strength
+    const float vanilla_ao_lift = 0.0;
+#endif
+    base_color.rgb *= lift(vanilla_ao, vanilla_ao_lift) * vanilla_ao_strength
         + (1.0 - vanilla_ao_strength);
 #endif
 
@@ -670,6 +678,7 @@ void main() {
 #else
     normal = normal_tbn * normal;
 #endif
+    normal = dot(normal, normal) > 1e-12 ? normalize(normal) : tbn[2];
 
 #ifdef TEXTURE_AO
     adjusted_light_levels *= mix(0.7, 1.0, material_ao);

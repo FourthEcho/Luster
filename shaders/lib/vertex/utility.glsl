@@ -50,11 +50,20 @@ uint get_material_mask() {
 
 mat3 get_tbn_matrix() {
     mat3 tbn;
-    tbn[0] = mat3(gbufferModelViewInverse)
-        * normalize(gl_NormalMatrix * at_tangent.xyz);
-    tbn[2] = mat3(gbufferModelViewInverse)
-        * normalize(gl_NormalMatrix * gl_Normal);
-    tbn[1] = cross(tbn[0], tbn[2]) * sign(at_tangent.w);
+    vec3 normal_view = gl_NormalMatrix * gl_Normal;
+    tbn[2] = dot(normal_view, normal_view) > 1e-12
+        ? mat3(gbufferModelViewInverse) * normalize(normal_view)
+        : vec3(0.0, 1.0, 0.0);
+
+    vec3 tangent_view = gl_NormalMatrix * at_tangent.xyz;
+    tbn[0] = dot(tangent_view, tangent_view) > 1e-12
+        ? mat3(gbufferModelViewInverse) * normalize(tangent_view)
+        : stable_tangent(tbn[2]);
+
+    vec3 bitangent = cross(tbn[0], tbn[2]);
+    tbn[1] = dot(bitangent, bitangent) > 1e-12
+        ? normalize(bitangent) * (at_tangent.w < 0.0 ? -1.0 : 1.0)
+        : cross(stable_tangent(tbn[2]), tbn[2]);
     return tbn;
 }
 

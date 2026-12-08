@@ -416,6 +416,7 @@ vec3 draw_sky(
             linear_step(1.0, 0.95, clouds_result.w))
     );
 
+#ifndef RENDER_BELOW_HORIZON
     // Below-horizon sky is sampled from the horizon band, which reads greyer
     // than the upper sky. Ramp in a saturation boost so it stays blue.
     // Fade the blue boost out as the sun sets; at night the horizon band is
@@ -423,9 +424,12 @@ vec3 draw_sky(
     float below_horizon = (1.0 - smoothstep(-0.20, -0.01, ray_dir.y))
         * smoothstep(-0.10, 0.20, sun_dir.y);
     vec3 grey_sky = vec3(dot(sky, luminance_weights_rec2020));
-    vec3 below_sky = mix(grey_sky, sky, 1.4);
+    // The 1.4 extrapolation can push weak channels negative in rain/desaturated
+    // skies; clamp so the below-horizon band can never turn black.
+    vec3 below_sky = max0(mix(grey_sky, sky, 1.4));
     below_sky.b *= 1.05;
     sky = mix(sky, below_sky, below_horizon);
+#endif
 
     // Cave sky fix
 

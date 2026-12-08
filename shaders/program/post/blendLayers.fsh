@@ -290,7 +290,7 @@ vec4 draw_distant_water(
     float NoL = dot(normal, light_dir);
     float NoV = clamp01(dot(normal, -direction_world));
     float LoV = dot(light_dir, -direction_world);
-    float halfway_norm = inversesqrt(2.0 * LoV + 2.0);
+    float halfway_norm = inversesqrt(max(2.0 * LoV + 2.0, eps));
     float NoH = (NoL + NoV) * halfway_norm;
     float LoH = LoV * halfway_norm + halfway_norm;
 
@@ -393,8 +393,8 @@ void main() {
     vec4 refraction_data = texelFetch(colortex3, texel, 0);
     vec4 translucent_color = texelFetch(colortex13, texel, 0);
 
-#ifdef VL
     vec3 fog_transmittance = vec3(1.0);
+#ifdef VL
     vec3 fog_scattering = vec3(0.0);
 #endif
 
@@ -657,10 +657,11 @@ void main() {
             ap_lookup_fog_distance(uv)
         );
 
-        // Read half-res light-shaft visibility baked in composite0.
+        // Read half-res light-shaft visibility and tint baked in composite0.
 #ifdef VL
-        float shaft = smooth_filter(colortex6, uv).a;
-        aerial_perspective[0] *= shaft;
+        vec4 shaft = smooth_filter(colortex6, uv);
+        float shaft_scale = mix(0.25, 1.35, shaft.a);
+        aerial_perspective[0] *= shaft.rgb * shaft_scale;
 #endif
 
         fragment_color = fragment_color * aerial_perspective[1]
@@ -728,8 +729,7 @@ void main() {
 
 #ifdef BLOOMY_FOG
         bloomy_fog
-            = clamp01(dot(fog_transmittance, vec3(luminance_weights_rec2020)));
-        bloomy_fog = isEyeInWater == 1.0 ? sqrt(bloomy_fog) : bloomy_fog;
+            = clamp01(dot(analytic_fog[1], vec3(luminance_weights_rec2020)));
 #endif
 #else
 #ifdef BLOOMY_FOG

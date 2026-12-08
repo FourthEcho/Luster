@@ -145,44 +145,75 @@ mat2x3 resolve_fog(vec2 screen_uv, float depth) {
 
 #if defined AERIAL_PERSPECTIVE
 #include "/lib/light/pcss.glsl"
-float fog_light_shaft(vec3 world_end_pos, float dither) {
+vec4 fog_light_shaft(vec3 world_end_pos, float dither) {
 #if defined SHADOW
     vec3 ray_start = gbufferModelViewInverse[3].xyz + cameraPosition;
     vec3 ray = world_end_pos - ray_start;
     float ray_length = length(ray);
-    vec3 ray_dir = ray * rcp(max(ray_length, eps));
+    if (ray_length <= eps) {
+        return vec4(1.0);
+    }
+    vec3 ray_dir = ray * rcp(ray_length);
 
-    const int step_count = 8;
-    float step_length = ray_length * rcp(float(step_count));
+    // Concentrate all steps inside the shadow map's effective range.
+    float shadow_range = min(ray_length, shadowDistance * 1.414);
+    const int step_count = 16;
+    float step_length = shadow_range * rcp(float(step_count));
+    vec3 world_step = ray_dir * step_length;
+    vec3 sample_pos = ray_start + world_step * dither;
 
-    float visibility = 0.0;
-    for (int i = 0; i < step_count; ++i) {
-        vec3 sample_pos = ray_start
-            + ray_dir * step_length * (float(i) + dither);
+    vec3 shadow_pos = transform(shadowModelView, sample_pos - cameraPosition);
+    shadow_pos = project_ortho(shadowProjection, shadow_pos);
+    vec3 shadow_step = diagonal(shadowProjection).xyz * (mat3(shadowModelView) * world_step);
 
-        vec3 shadow_pos = transform(
-            shadowModelView, sample_pos - cameraPosition
-        );
-        shadow_pos = project_ortho(shadowProjection, shadow_pos);
+    vec3 weighted_light = vec3(0.0);
+    float weighted_vis = 0.0;
+    float total_weight = 0.0;
+
+    for (int i = 0; i < step_count; ++i, sample_pos += world_step, shadow_pos += shadow_step) {
+        vec4 d = air_fog_density(sample_pos);
+        float weight = max(dot(d.xyz, vec3(0.25, 1.0, 1.0)), 1e-4);
+
         vec3 shadow_uv = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
 
         if (clamp01(shadow_uv) != shadow_uv) {
-            visibility += 1.0;
+            weighted_light += weight;
+            weighted_vis += weight;
+            total_weight += weight;
             continue;
         }
 
         ivec2 shadow_texel = ivec2(
             shadow_uv.xy * float(shadowMapResolution) * MC_SHADOW_QUALITY
         );
-        visibility += step(
-            shadow_uv.z,
-            texelFetch(shadowtex1, shadow_texel, 0).x
-        );
+        float depth1 = texelFetch(shadowtex1, shadow_texel, 0).x;
+        float vis = step(shadow_uv.z, depth1);
+
+#ifdef SHADOW_COLOR
+        float depth0 = texelFetch(shadowtex0, shadow_texel, 0).x;
+        vec3 color = clamp01(texelFetch(shadowcolor0, shadow_texel, 0).rgb * 4.0);
+        float color_weight = step(depth0, shadow_uv.z) * step(eps, max_of(color));
+        vec3 shaft_tint = mix(vec3(1.0), color, color_weight);
+        weighted_light += shaft_tint * (vis * weight);
+#else
+        weighted_light += vec3(vis * weight);
+#endif
+        weighted_vis += vis * weight;
+        total_weight += weight;
     }
 
-    return visibility * rcp(float(step_count));
+    float inv_weight = rcp(max(total_weight, eps));
+    vec3 shadow_color = weighted_light * inv_weight;
+    float shadow_vis = weighted_vis * inv_weight;
+
+    // Blend unshadowed tail beyond shadowDistance smoothly.
+    float shadow_fraction = shadow_range * rcp(ray_length);
+    return vec4(
+        mix(vec3(1.0), shadow_color, shadow_fraction),
+        mix(1.0, shadow_vis, shadow_fraction)
+    );
 #else
-    return 1.0;
+    return vec4(1.0);
 #endif
 }
 #endif
@@ -602,16 +633,16 @@ void main() {
             mat2x3 fog = depth0 >= 1.0
                 ? resolve_fog(uv, length(view_pos))
                 : mat2x3(vec3(0.0), vec3(1.0));
-            float shaft = depth0 < 1.0
-                ? mix(1.0, fog_light_shaft(world_end_pos, dither), 0.8)
-                : 1.0;
+            vec4 shaft = depth0 < 1.0
+                ? fog_light_shaft(world_end_pos, dither)
+                : vec4(1.0);
 #else
             mat2x3 fog = resolve_fog(uv, length(view_pos));
-            float shaft = 1.0;
+            vec4 shaft = vec4(1.0);
 #endif
 #elif defined WORLD_NETHER
             mat2x3 fog = mat2x3(vec3(0.0), vec3(1.0));
-            float shaft = 1.0;
+            vec4 shaft = vec4(1.0);
 #elif defined WORLD_END
             mat2x3 fog = raymarch_end_fog(
                 world_start_pos,
@@ -619,11 +650,15 @@ void main() {
                 depth0 == 1.0,
                 dither
             );
-            float shaft = 1.0;
+            vec4 shaft = vec4(1.0);
 #endif
 
             fog_scattering = fog[0];
-            fog_transmittance = vec4(fog[1], shaft);
+#if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
+            fog_transmittance = shaft;
+#else
+            fog_transmittance = vec4(fog[1], shaft.a);
+#endif
 
             break;
 

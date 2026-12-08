@@ -18,10 +18,10 @@
 */
 
 #define WORLD_END
-#define PROGRAM_SSPT_COMPOSITE
+#define PROGRAM_SSPT_FILTER_2
 #define fsh
-/* RENDERTARGETS: 0 */
+/* RENDERTARGETS: 23 */
 
-#define sspt_filter_size 4
+#define sspt_filter_size 8
 
 #include "/program/deferred/filter.fsh"

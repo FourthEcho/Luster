@@ -339,7 +339,7 @@ vec3 get_diffuse_lighting(
 
 #if defined SHADOW || defined SHADOW_SSRT
     vec3 diffuse = vec3(
-        pi * diffuse_hammon(
+        pi * max0(NoL) * diffuse_hammon(
             material.roughness,
             material.f0.x,
             NoL,
@@ -350,7 +350,7 @@ vec3 get_diffuse_lighting(
     );
 
     vec3 bounced = vec3(0.0);
-#if defined DSSAO_ENABLED && !defined SSPT_ACTIVE
+#if !defined SSPT_ACTIVE
     bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
         * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
 #endif
@@ -388,7 +388,7 @@ vec3 get_diffuse_lighting(
 
     vec3 diffuse
         = vec3(
-            pi * diffuse_hammon(
+            pi * max0(NoL) * diffuse_hammon(
                 material.roughness,
                 material.f0.x,
                 NoL,
@@ -643,7 +643,7 @@ void voxy_emitFragment(VoxyFragmentParameters parameters) {
     float NoL = dot(normal, light_dir);
     float NoV = clamp01(dot(normal, -dir_world));
     float LoV = dot(light_dir, -dir_world);
-    float halfway_norm = inversesqrt(2.0 * LoV + 2.0);
+    float halfway_norm = inversesqrt(max(2.0 * LoV + 2.0, eps));
     float NoH = (NoL + NoV) * halfway_norm;
     float LoH = LoV * halfway_norm + halfway_norm;
 

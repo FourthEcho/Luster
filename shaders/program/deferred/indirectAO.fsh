@@ -268,19 +268,17 @@ void main() {
     bool is_hand;
     fix_hand_depth(depth_mc, is_hand);
 
-    vec3 world_normal;
 #ifdef NORMAL_MAPPING
-    vec4 gbuffer_data = texelFetch(colortex2, view_texel, 0);
-    world_normal = decode_unit_vector(gbuffer_data.xy);
+    vec3 world_normal = decode_unit_vector(texelFetch(colortex2, view_texel, 0).xy);
 #ifdef LOD_MOD_ACTIVE
     if (is_lod) {
-        vec4 flat_gbuffer_data = texelFetch(colortex1, view_texel, 0);
-        world_normal = decode_unit_vector(unpack_unorm_2x8(flat_gbuffer_data.z));
+        vec4 gbuffer_data = texelFetch(colortex1, view_texel, 0);
+        world_normal = decode_unit_vector(unpack_unorm_2x8(gbuffer_data.z));
     }
 #endif
 #else
     vec4 gbuffer_data = texelFetch(colortex1, view_texel, 0);
-    world_normal = decode_unit_vector(unpack_unorm_2x8(gbuffer_data.z));
+    vec3 world_normal = decode_unit_vector(unpack_unorm_2x8(gbuffer_data.z));
 #endif
 
     vec3 view_normal = normalize(mat3(gbufferModelView) * world_normal);
@@ -320,7 +318,7 @@ void main() {
     const float depth_rejection_strength = 16.0;
     const float offcenter_rejection_strength = 0.25;
 
-    vec4 history = clamp01(
+    vec4 history = max0(
         catmull_rom_filter_fast(colortex6, previous_screen_pos.xy, 0.65)
     );
     vec2 history_data = max0(texture(colortex14, previous_screen_pos.xy).xy);

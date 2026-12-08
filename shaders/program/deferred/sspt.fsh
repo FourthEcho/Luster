@@ -518,10 +518,7 @@ vec3 trace_indirect(
 
                 vec4 hit_emission_data = texelFetch(colortex19, hit_texel, 0);
 
-                // Emission is independent of the hit surface's BRDF and
-                // albedo, but still carries throughput from earlier bounces.
-                emission += max0(hit_emission_data.rgb)
-                    * emission_falloff * path_throughput;
+                emission += max0(hit_emission_data.rgb) * emission_falloff;
 
                 // Emission is two-sided, but opaque surfaces still stop the path.
                 // This lets a ray collect a back-facing emitter without tracing
@@ -571,13 +568,12 @@ vec3 trace_indirect(
     bounce *= rcp(float(sspt_spp));
     skylight *= rcp(float(sspt_spp));
 
-    emission *= float(!hand);
+    emission *= float(!hand) * rcp(pi);
 
-    // Raw traced emitter channel feeds the lightmap gate
+    // Pre-exposure traced emitter channel feeds the lightmap gate
     raw_emitter = emission;
 
-    // Indirect exposure: rpi followed by euler and blocklight brightness
-    emission *= rcp(pi) * 2.718281828459045 * 5.0;
+    emission *= 2.718281828459045 * 12.05064701634555;
 
     return emission + bounce + skylight;
 }
@@ -660,14 +656,23 @@ void main() {
         raw_emitter
     );
 
+#ifdef WORLD_OVERWORLD
+    indirect_light += vec3(0.7, 0.7, 1.0) * (0.05 * MIN_AMBIENT_I);
+#endif
+
+
     // Blocklight gate for the SSPT GI injection, gated by the vanilla
     // lightmap level and the temporally stabilised contact AO
     float blocklight_level = unpack_unorm_2x8(gbuffer_data_0.w).x;
     float contact_ao = clamp01(texture(colortex6, uv).x);
     float emitter_max = max_of(raw_emitter);
     float emitter_avg = dot(raw_emitter, vec3(1.0 / 3.0));
+    float surface_emission = max_of(
+        max0(texelFetch(colortex19, gbuffer_texel, 0).rgb)
+    );
+    const float scene_to_emitter_scale = 128.0 / 7.0;
     float lightmap_fade = clamp01(
-        1.0 - mix(emitter_max, emitter_avg, 0.41)
+        1.0 - max(mix(emitter_max, emitter_avg, 0.41), surface_emission) * scene_to_emitter_scale
     );
     float lightmap_gate = pow(blocklight_level, 5.0)
         * sqr(contact_ao) * sspt_lightmap_blend * lightmap_fade;
