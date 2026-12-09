@@ -51,13 +51,6 @@ flat in OverworldFogParameters fog_params;
 // ------------
 
 uniform sampler3D colortex6; // 3D bubbly worley noise
-uniform sampler3D colortex7; // 3D swirley worley noise
-#define SAMPLER_WORLEY_SWIRLEY colortex7
-
-#if defined WORLD_OVERWORLD && defined GALAXY
-uniform sampler2D colortex13;
-#define galaxy_sampler colortex13
-#endif
 
 uniform sampler2D depthtex1;
 

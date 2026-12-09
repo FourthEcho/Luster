@@ -26,6 +26,7 @@ uniform sampler2D cloud_noise_sampler; // 2D noise, .z = Perlin-Worley (noise.pn
 uniform sampler3D cloud_shape_sampler; // 3D shape noise (noiseShape.dat, 128^3)
 uniform sampler3D cloud_erosion_sampler; // 3D erosion noise (noiseErosion.dat, 32^3)
 uniform sampler3D cloud_curl_sampler; // 3D curl noise (curl3D.dat, 64^3)
+uniform sampler3D worley_swirley_sampler; // 3D swirley worley noise (worleySwirley.dat, 64^3)
 
 #if !defined PROGRAM_PREPARE
 uniform sampler2D colortex18; // baked weather map
@@ -1035,7 +1036,7 @@ float clouds_altocumulus_density(vec3 pos) {
 
     // 3D worley noise for detail
     float worley
-        = texture(SAMPLER_WORLEY_SWIRLEY, (pos + 0.2 * wind) * 0.003).x;
+        = texture(worley_swirley_sampler, (pos + 0.2 * wind) * 0.003).x;
 #else
     const float worley = 0.5;
 #endif
@@ -1812,9 +1813,9 @@ float clouds_cumulus_congestus_density(vec3 pos) {
 
     // 3D worley noise for detail
     float worley_0
-        = texture(SAMPLER_WORLEY_SWIRLEY, (pos + 0.2 * wind) * 0.00005).x;
+        = texture(worley_swirley_sampler, (pos + 0.2 * wind) * 0.00005).x;
     float worley_1
-        = texture(SAMPLER_WORLEY_SWIRLEY, (pos + 0.4 * wind) * 0.00023).x;
+        = texture(worley_swirley_sampler, (pos + 0.4 * wind) * 0.00023).x;
 #else
     const float worley_0 = 0.5;
 

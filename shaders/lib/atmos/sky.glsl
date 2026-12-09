@@ -312,6 +312,8 @@ vec4 draw_moon(vec3 ray_dir) {
 }
 
 #ifdef GALAXY
+uniform sampler2D galaxy_sampler;
+
 vec3 draw_galaxy(vec3 ray_dir, out float galaxy_luminance) {
     const vec3 galaxy_tint = vec3(0.75, 0.66, 1.0) * GALAXY_INTENSITY;
 

@@ -43,7 +43,7 @@ flat in OverworldFogParameters fog_params;
 
 uniform sampler2D noisetex;
 
-uniform sampler3D colortex0; // 3D worley noise
+uniform sampler3D worley_swirley_sampler; // 3D worley noise
 uniform sampler2D colortex1; // gbuffer data
 uniform sampler2D colortex3; // translucent color
 uniform sampler2D colortex4; // sky map
@@ -252,12 +252,12 @@ vec3 end_fog_emission(vec3 world_pos) {
     const vec3 wind1 = vec3(-0.7, -0.1, -0.1) * 0.05;
 
     float base_noise
-        = texture(colortex0, 0.02 * world_pos + wind0 * frameTimeCounter).x;
+        = texture(worley_swirley_sampler, 0.02 * world_pos + wind0 * frameTimeCounter).x;
     float detail_nose
-        = texture(colortex0, 0.04 * world_pos + wind1 * frameTimeCounter).x
+        = texture(worley_swirley_sampler, 0.04 * world_pos + wind1 * frameTimeCounter).x
             * 0.8
         - 0.4;
-    float color_noise = texture(colortex0, 0.02 * world_pos + 0.2).x;
+    float color_noise = texture(worley_swirley_sampler, 0.02 * world_pos + 0.2).x;
 
     float density = max0(linear_step(0.6, 0.9, base_noise) + detail_nose);
     float color_mix = linear_step(0.5, 0.7, color_noise);

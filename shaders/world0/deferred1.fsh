@@ -49,8 +49,6 @@ flat in CloudsParameters clouds_params;
 // ------------
 
 uniform sampler3D colortex6; // 3D bubbly worley noise
-uniform sampler3D colortex7; // 3D swirley worley noise
-#define SAMPLER_WORLEY_SWIRLEY colortex7
 
 uniform sampler2D colortex8; // cloud shadow map
 

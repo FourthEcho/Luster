@@ -61,11 +61,6 @@ uniform sampler2D colortex12; // clouds data
 uniform sampler2D colortex14; // AO history data (reversed depth, age)
 uniform sampler2D colortex17; // directional visibility (upper, side, lower)
 
-#if defined WORLD_OVERWORLD && defined GALAXY
-uniform sampler2D colortex13;
-#define galaxy_sampler colortex13
-#endif
-
 #ifdef CLOUD_SHADOWS
 uniform sampler2D colortex8; // cloud shadow map
 #endif
