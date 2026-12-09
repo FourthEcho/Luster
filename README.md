@@ -1,4 +1,4 @@
- realistic shaderpack yet with a stylized edge.
+A realistic shaderpack yet with a stylized edge.
 ## Community
 
 * Join my [Discord server](https://discord.gg/HfJ4YtAhu) for questions, suggestions, development updates, and Luster discussion
@@ -16,25 +16,23 @@
 
 ## Features
 
-* Dyanmic soft shadows with variable-size penumbras
-* Temporal Anti-Aliasing and Upscaling (TAAU)
-* Volumetric and planar clouds
+* Dyanmic soft shadows 
 * Screen-space path-tracing (SSPT)
+* Temporal Anti-Aliasing and Upscaling (TAAU)
+* Procedural realistic skybox with multiple cloud layers
+* Froxel based volumetric fog and mist
 * Ray-marched atmosphere (following Hillaire's multiple scattering approach)
-* Froxel based volumetric fog
 * Random per-day and daytime driven weather parameters controlling clouds and fog
 * LabPBR and oldPBR resource pack support
 * screen-space reflections
-* Various different tonemapping options
 * Various optional camera effects
-* Advanced Global and Local exposure
 
 ## GPU vendors
 
 * Intel 
 * Nvidia 
 * AMD 
-* Apple (Please use the experimental iris-vulkun build to use this shaderpack from the iris discord, https://discord.com/channels/774352792659820594/883067831485366304)
+* Apple (Please use https://modrinth.com/mod/gla or https://discord.com/channels/774352792659820594/883067831485366304 for this shader to work)
 
 ### Shader loaders
 
