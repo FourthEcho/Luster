@@ -15,8 +15,8 @@
 ====================================================================================================
 */
 
-#if !defined INCLUDE_VERTEX_UTIL
-#define INCLUDE_VERTEX_UTIL
+#if !defined INCLUDE_VERTEX_UTILITY
+#define INCLUDE_VERTEX_UTILITY
 
 uint get_material_mask() {
 #if defined PROGRAM_GBUFFERS_TERRAIN || defined PROGRAM_GBUFFERS_WATER
@@ -67,4 +67,4 @@ mat3 get_tbn_matrix() {
     return tbn;
 }
 
-#endif // INCLUDE_VERTEX_UTIL
+#endif // INCLUDE_VERTEX_UTILITY

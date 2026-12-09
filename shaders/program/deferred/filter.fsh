@@ -17,7 +17,7 @@
 
 #include "/lib/global.glsl"
 
-// Render targets are declared in the deferred8/9/10 wrappers; Iris parses
+// Render targets are declared in the deferred8-13 wrappers; Iris parses
 // RENDERTARGETS before preprocessing and cannot live inside #if branches
 #if defined PROGRAM_SSPT_COMPOSITE
 layout(location = 0) out vec3 fragment_color;
@@ -278,9 +278,9 @@ vec4 atrous(ivec2 texel, const int size) {
 
 #if defined PROGRAM_SSPT_COMPOSITE
 
-// ------------
+// -------------
 //   Composite
-// ------------
+// -------------
 
 void main() {
     // Material color + diffuse weight, written at the TAAU-scaled resolution

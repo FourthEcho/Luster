@@ -182,6 +182,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   //#define ALTERNATIVE_OZONE_CURVE
   #define CALCULATE_BOUNCED_LIGHT
   //#define RENDER_BELOW_HORIZON
+  #define PLANET_SURFACE_PROXY
 
 // Crepuscular rays
   #define CREPUSCULAR_RAYS
@@ -767,6 +768,12 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
 #endif
 
 #ifdef WATER_CAUSTICS
+#endif
+
+#ifdef RENDER_BELOW_HORIZON
+#endif
+
+#ifdef PLANET_SURFACE_PROXY
 #endif
 
 #if MC_VERSION > 12111

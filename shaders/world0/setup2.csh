@@ -44,7 +44,7 @@ const float MULTI_SCATTER_EXTINCTION_EPS = 1e-15;
 // Hillaire's reference. This avoids integrating the ground singularity.
 const float MULTI_SCATTER_ALTITUDE_OFFSET = 0.01;
 // World-space offset used to avoid self-shadowing at the planet surface.
-const float MULTI_SCATTER_SURFACE_OFFSET = 10.0;
+const float MULTI_SCATTER_SURFACE_OFFSET = ATMOS_SURFACE_OFFSET;
 
 const float MULTI_SCATTER_PLANET_RADIUS = 6371e3;
 const float MULTI_SCATTER_INNER_RADIUS = MULTI_SCATTER_PLANET_RADIUS - 1e3;
@@ -56,7 +56,9 @@ const float MULTI_SCATTER_MIE_ALBEDO = 0.9;
 // Neutral average surface reflectance. This keeps rays below the geometric
 // horizon from becoming mathematically black while avoiding a strong terrain
 // color tint in the atmosphere LUT.
-const float MULTI_SCATTER_GROUND_ALBEDO = 0.18;
+// Spectral land albedo (mean ~0.18), matching Bruneton's vec3 ground_albedo
+// instead of a single grey scalar.
+const vec3 MULTI_SCATTER_GROUND_ALBEDO = vec3(0.19, 0.18, 0.17);
 
 const vec3 MULTI_SCATTER_RAYLEIGH_COEFFICIENT
     = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)
@@ -282,7 +284,14 @@ void main() {
     uint i = gl_LocalInvocationID.z;
 
     // LUT coordinates: mu_s in [-1, 1], altitude in [0, 1].
-    vec2 uv = vec2(pixel) / vec2(MULTI_SCATTER_LUT_RES - ivec2(1));
+    // Texel-centre coordinates, as in Hillaire's NewMultiScattCS.
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(MULTI_SCATTER_LUT_RES);
+    // Hillaire's fromSubUvsToUnit: bake on the same sub-texel domain that the
+    // skyview lookup samples with fromUnitToSubUvs.
+    uv = vec2(
+        from_sub_uvs_to_unit(uv.x, float(MULTI_SCATTER_LUT_RES.x)),
+        from_sub_uvs_to_unit(uv.y, float(MULTI_SCATTER_LUT_RES.y))
+    );
     float mu_s = uv.x * 2.0 - 1.0;
     float altitude_normalized
         = clamp(uv.y + MULTI_SCATTER_ALTITUDE_OFFSET, 0.0, 1.0);
@@ -361,10 +370,9 @@ void main() {
             / (vec3(1.0)
                - min(average_multi_scattering, vec3(0.999)));
 
-        // The alpha channel stores the per-direction multiple scattering
-        // fraction f_ms. The sky shader uses it to remove the multiple
-        // scattering that is already baked into the static scattering LUT
-        // before adding this LUT, so the two are not counted twice.
+        // The alpha channel stores the averaged multiple-scattering fraction
+        // f_ms for diagnostics / future de-duplication. The skyview bake
+        // currently consumes only .rgb; no shader subtracts this fraction.
         float multiple_scattering_fraction = clamp(
             dot(average_multi_scattering, vec3(1.0 / 3.0)),
             0.0,

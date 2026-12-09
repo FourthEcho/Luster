@@ -167,4 +167,4 @@ vec3 reproject_clouds(vec2 uv, float distance_to_cloud) {
 }
 #endif
 
-#endif
+#endif // INCLUDE_CLOUDS_TEMPORAL_LIB

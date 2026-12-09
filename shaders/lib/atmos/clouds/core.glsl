@@ -282,4 +282,4 @@ CloudsResult blend_layers(CloudsResult old, CloudsResult new) {
     );
 }
 
-#endif
+#endif // INCLUDE_SKY_CLOUDS_COMMON

@@ -79,7 +79,7 @@ vec3 draw_stars(vec3 ray_dir, float galaxy_luminance) {
 #endif
 
     // Project ray direction onto the plane
-    vec2 coord = ray_dir.xy * rcp(abs(ray_dir.z) + length(ray_dir.xy))
+    vec2 coord = ray_dir.xy * rcp(abs(ray_dir.z) + length(ray_dir.xy) + 1e-6)
         + 41.21 * sign(ray_dir.z);
     coord *= 600.0;
 
@@ -416,7 +416,7 @@ vec3 draw_sky(
             linear_step(1.0, 0.95, clouds_result.w))
     );
 
-#ifndef RENDER_BELOW_HORIZON
+#if !defined RENDER_BELOW_HORIZON && !defined PLANET_SURFACE_PROXY
     // Below-horizon sky is sampled from the horizon band, which reads greyer
     // than the upper sky. Ramp in a saturation boost so it stays blue.
     // Fade the blue boost out as the sun sets; at night the horizon band is

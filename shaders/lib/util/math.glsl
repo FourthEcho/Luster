@@ -18,6 +18,17 @@
 #if !defined INCLUDE_UTIL_MATH
 #define INCLUDE_UTIL_MATH
 
+// Hillaire's sub-texel UV constraints for lookup tables: map unit coordinates
+// into the valid [0.5/res, 1 - 0.5/res] interior so derivatives at LUT edges
+// cannot create seams (notably at the zenith).
+float from_unit_to_sub_uvs(float u, float resolution) {
+    return (u + 0.5 / resolution) * (resolution / (resolution + 1.0));
+}
+
+float from_sub_uvs_to_unit(float u, float resolution) {
+    return (u - 0.5 / resolution) * (resolution / (resolution - 1.0));
+}
+
 #if !defined INCLUDE_UTILITY_FAST_MATH
 #define INCLUDE_UTILITY_FAST_MATH
 
@@ -129,7 +140,7 @@ float length_knowing_direction(vec3 v, vec3 v_norm) {
 }
 
 // ------------------------
-//   f16 helper functions
+//   F16 helper functions
 // ------------------------
 
 #define rcp_f16(x) (f16(1.0) / (x))
@@ -305,6 +316,6 @@ vec3 slerp(vec3 v0, vec3 v1, float t) {
         : v0;
 }
 
-#endif
+#endif // INCLUDE_UTIL_SLERP
 
 #endif // INCLUDE_UTIL_MATH

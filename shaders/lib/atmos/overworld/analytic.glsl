@@ -92,7 +92,8 @@ mat2x3 air_fog_analytic(
     );
     // Ozone near the ground is effectively constant over the fog volume, so
     // its airmass is simply the ground density times the ray length.
-    float ozone_airmass = air_fog_ozone_ground_density() * ray_length;
+    float ozone_airmass = air_fog_ozone_ground_density() * ray_length
+        * (0.5 * OVERWORLD_FOG_INTENSITY);
 
     vec3 optical_depth = fog_params.rayleigh_scattering_coeff * airmass.x
         + fog_params.mie_extinction_coeff * airmass.y

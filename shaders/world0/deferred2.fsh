@@ -164,7 +164,7 @@ void main() {
     fix_hand_depth(depth, is_hand);
 
     // -----------------------------------------
-    //   combined depth buffer for LoD terrain
+    //   Combined depth buffer for LoD terrain
     // -----------------------------------------
 
 #ifdef LOD_MOD_ACTIVE
@@ -196,7 +196,7 @@ void main() {
 #endif
 
     // --------------------
-    //   clouds upscaling
+    //   Clouds upscaling
     // --------------------
 
 #if !defined WORLD_OVERWORLD

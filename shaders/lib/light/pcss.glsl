@@ -48,7 +48,7 @@ float get_lightmap_light_leak_prevention(float skylight) {
     return smoothstep(0.0 / 15.0, 2.0 / 15.0, skylight);
 }
 
-#endif
+#endif // INCLUDE_LIGHTING_PCSS_COMMON
 
 #if !defined INCLUDE_LIGHTING_DISTORTION
 #define INCLUDE_LIGHTING_DISTORTION
@@ -438,7 +438,7 @@ vec3 get_filtered_shadows(
     return shadow;
 }
 #endif // PCSS_SHADOWS
-#endif // WORLD_OVERWORLD || WORLD_END && SHADOW
+#endif // SHADOW && (WORLD_OVERWORLD || WORLD_END)
 
 #endif // fsh
 

@@ -41,7 +41,8 @@ vec2 project_cloud_shadow_map(vec3 scene_pos) {
 
 vec3 unproject_cloud_shadow_map(vec2 cloud_shadow_pos) {
     cloud_shadow_pos = cloud_shadow_pos * 2.0 - 1.0;
-    cloud_shadow_pos /= 1.0 - length(cloud_shadow_pos);
+    cloud_shadow_pos /= sign(1.0 - length(cloud_shadow_pos))
+        * max(abs(1.0 - length(cloud_shadow_pos)), 1e-4);
 
     vec3 shadow_view_pos = vec3(cloud_shadow_pos * cloud_shadow_extent, 1.0);
 
@@ -164,7 +165,7 @@ vec4 draw_crepuscular_rays(
     const uint step_count_horizon = CREPUSCULAR_RAYS_STEPS_HORIZON;
     const uint step_count_zenith = CREPUSCULAR_RAYS_STEPS_ZENITH;
     const float max_ray_length = 4096.0 / (CLOUDS_SCALE / 10.0);
-#ifdef RENDER_BELOW_HORIZON
+#if defined RENDER_BELOW_HORIZON || defined PLANET_SURFACE_PROXY
     // Stop the ray volume at the planet surface so below-horizon rays don't
     // accumulate crepuscular light through the ground.
     const float volume_inner_radius = planet_radius;
@@ -188,7 +189,7 @@ vec4 draw_crepuscular_rays(
 
     // Calculate ray start and ray end
 
-    float r = planet_radius + eyeAltitude * CLOUDS_SCALE;
+    float r = planet_radius + (eyeAltitude - SEA_LEVEL) * CLOUDS_SCALE;
     vec2 dists = intersect_spherical_shell(
                      ray_direction_world.y,
                      r,

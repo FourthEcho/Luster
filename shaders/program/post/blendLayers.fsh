@@ -679,6 +679,22 @@ void main() {
 
 #if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
     }
+#ifdef VL
+    else {
+        // Sky with AP + VL: apply biome fog parameters without double-scattering
+        // the physical atmosphere already rendered into the sky pass.
+        mat2x3 analytic_fog = air_fog_analytic(
+            cameraPosition,
+            front_position_world,
+            true,
+            eye_skylight,
+            1.0
+        );
+
+        fragment_color = fragment_color * analytic_fog[1] + analytic_fog[0];
+        fog_transmittance = analytic_fog[1];
+    }
+#endif
 #endif
 
 #ifdef BLOOMY_FOG

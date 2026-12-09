@@ -83,7 +83,7 @@ void main() {
     // Compute the delta
     float luma_range = luma_max - luma_min;
 
-    // If the luma variation is lower that a threshold (or if we are in a really
+    // If the luma variation is lower than a threshold (or if we are in a really
     // dark area), we are not on an edge, don't perform any AA.
     if (luma_range < max(edge_threshold_min, luma_max * edge_threshold_max)) {
         scene_color = e;
@@ -161,7 +161,7 @@ void main() {
 
     // First iteration exploration
 
-    // Compute offste (for each iteration step) in the right direction
+    // Compute offset (for each iteration step) in the right direction
     vec2 offset = is_horizontal ? vec2(view_pixel_size.x, 0.0)
                                 : vec2(0.0, view_pixel_size.y);
 
@@ -278,7 +278,7 @@ void main() {
 
     // Final read
 
-    // Compute the final UV uvinates
+    // Compute the final UV coordinates
     vec2 final_uv = uv;
     if (is_horizontal) {
         final_uv.y += final_offset * step_length;
@@ -286,7 +286,7 @@ void main() {
         final_uv.x += final_offset * step_length;
     }
 
-    // Return the color at the new UV uvinates
+    // Return the color at the new UV coordinates
     scene_color = textureLod(colortex0, final_uv, 0).rgb;
 }
 

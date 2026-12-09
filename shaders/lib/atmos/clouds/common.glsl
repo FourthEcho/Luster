@@ -1342,7 +1342,7 @@ CloudsResult draw_altocumulus_clouds(
     );
 }
 
-#endif
+#endif // INCLUDE_SKY_CLOUDS_ALTOCUMULUS
 
 #if !defined INCLUDE_SKY_CLOUDS_CIRRUS
 #define INCLUDE_SKY_CLOUDS_CIRRUS
@@ -1658,7 +1658,7 @@ CloudsResult draw_cirrus_clouds(
     );
 }
 
-#endif
+#endif // INCLUDE_SKY_CLOUDS_CIRRUS
 
 #if !defined INCLUDE_SKY_CLOUDS_CUMULUS
 #define INCLUDE_SKY_CLOUDS_CUMULUS
@@ -1717,7 +1717,7 @@ CloudsResult draw_cumulus_clouds(
 #endif
 }
 
-#endif
+#endif // INCLUDE_SKY_CLOUDS_CUMULUS
 
 #if !defined INCLUDE_SKY_CLOUDS_CUMULUS_CONGESTUS
 #define INCLUDE_SKY_CLOUDS_CUMULUS_CONGESTUS
@@ -2116,7 +2116,7 @@ CloudsResult draw_cumulus_congestus_clouds(
     );
 }
 
-#endif
+#endif // INCLUDE_SKY_CLOUDS_CUMULUS_CONGESTUS
 
 #if !defined INCLUDE_SKY_CLOUDS
 #define INCLUDE_SKY_CLOUDS

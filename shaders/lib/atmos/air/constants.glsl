@@ -24,6 +24,9 @@ const float ATMOS_OUTER_RADIUS = ATMOS_PLANET_RADIUS + 110e3;
 const float ATMOS_RAYLEIGH_SCALE_HEIGHT = 8.4e3;
 const float ATMOS_MIE_SCALE_HEIGHT = 1.25e3;
 const float ATMOS_MIE_ALBEDO = 0.9;
+// Hillaire's PLANET_RADIUS_OFFSET: ray origins are lifted 1 cm off the surface
+// to avoid self-intersection artefacts at the horizon.
+const float ATMOS_SURFACE_OFFSET = 0.01;
 
 const vec3 ATMOS_RAYLEIGH_COEFFICIENT
     = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)

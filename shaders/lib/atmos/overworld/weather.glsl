@@ -359,11 +359,13 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
           ))
         * AIR_FOG_RAYLEIGH_DENSITY_PALE_GARDEN;
 
-    params.rayleigh_scattering_coeff = rayleigh_normal * biome_temperate
+    params.rayleigh_scattering_coeff = max0(
+        rayleigh_normal * max0(biome_temperate)
         + rayleigh_arid * biome_arid + rayleigh_snowy * biome_snowy
         + rayleigh_taiga * biome_taiga + rayleigh_jungle * biome_jungle
         + rayleigh_swamp * biome_swamp
-        + rayleigh_pale_garden * biome_pale_garden;
+        + rayleigh_pale_garden * biome_pale_garden
+    );
 
     // rain
     params.rayleigh_scattering_coeff = mix(
@@ -448,11 +450,12 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
 
     // Ozone absorption, matched to the atmosphere LUTs. Pure absorption:
     // it contributes to extinction but never to scattering.
+    // OZONE_DENSITY is already applied by air_fog_ozone_ground_density(), so
+    // don't apply it again here (the atmosphere LUTs use the base coefficient).
     params.ozone_extinction_coeff
         = vec3(8.304280072e-07, 1.314911970e-06, 5.440679729e-08)
             * rec709_to_rec2020
-            * vec3(OZONE_COLOR_R, OZONE_COLOR_G, OZONE_COLOR_B)
-            * OZONE_DENSITY;
+            * vec3(OZONE_COLOR_R, OZONE_COLOR_G, OZONE_COLOR_B);
 
     return params;
 }

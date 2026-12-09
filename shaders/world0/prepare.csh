@@ -47,7 +47,7 @@ const ivec2 SKYVIEW_MULTI_SCATTER_RES = ivec2(32, 32);
 
 const int SKYVIEW_MARCH_STEPS = SKYVIEW_STEPS;
 const float SKYVIEW_EXTINCTION_EPS = 1e-15;
-const float SKYVIEW_SURFACE_OFFSET = 10.0;
+const float SKYVIEW_SURFACE_OFFSET = ATMOS_SURFACE_OFFSET;
 const float SKYVIEW_ALTITUDE_OFFSET = 0.01;
 
 const float SKYVIEW_PLANET_RADIUS = 6371e3;
@@ -56,6 +56,15 @@ const float SKYVIEW_OUTER_RADIUS = SKYVIEW_PLANET_RADIUS + 110e3;
 const float SKYVIEW_RAYLEIGH_SCALE_HEIGHT = 8.4e3;
 const float SKYVIEW_MIE_SCALE_HEIGHT = 1.25e3;
 const float SKYVIEW_MIE_ALBEDO = 0.9;
+// Kappa-style below-horizon behaviour: let the atmosphere integrate 3 km past
+// the geometric surface rather than terminating at it.
+#if defined(RENDER_BELOW_HORIZON) && !defined(PLANET_SURFACE_PROXY)
+// Only use the sub-surface extension when the proxy is off; with the proxy on
+// the shaded surface is the ground and the extra 3 km would double it.
+const float SKYVIEW_OBSTRUCTION_RADIUS = SKYVIEW_PLANET_RADIUS - 3e3;
+#else
+const float SKYVIEW_OBSTRUCTION_RADIUS = SKYVIEW_PLANET_RADIUS;
+#endif
 const float SKYVIEW_SUN_ANGULAR_RADIUS = SUN_ANGULAR_RADIUS * degree;
 const float SKYVIEW_MOON_ANGULAR_RADIUS = MOON_ANGULAR_RADIUS * degree;
 
@@ -101,7 +110,7 @@ vec3 skyview_extinction(vec3 density) {
 
 vec3 skyview_mie_phase_sun(float nu) {
     float mie = nvidia_phase_area(nu, 0.86, 1.0, SKYVIEW_SUN_ANGULAR_RADIUS);
-    return vec3(mie) * 0.2; // artistic scale, must match aerialPerspective.csh
+    return vec3(mie) * 0.2; // artistic scale, must match world0/prepare_a.csh
 }
 
 vec3 skyview_mie_phase_moon(float nu) {
@@ -170,6 +179,10 @@ vec4 skyview_multiple_scattering(vec3 position, vec3 light_dir) {
     );
 
     vec2 uv = vec2(mu_s * 0.5 + 0.5, altitude);
+    uv = vec2(
+        from_unit_to_sub_uvs(uv.x, float(SKYVIEW_MULTI_SCATTER_RES.x)),
+        from_unit_to_sub_uvs(uv.y, float(SKYVIEW_MULTI_SCATTER_RES.y))
+    );
     return textureLod(atmosphere_multiple_scattering_lut_sampler, uv, 0.0);
 }
 
@@ -209,7 +222,7 @@ vec3 skyview_integrate(
               intersect_sphere(
                   world_position,
                   world_direction,
-                  SKYVIEW_PLANET_RADIUS
+                  SKYVIEW_OBSTRUCTION_RADIUS
               )
           )
         : -1.0;
@@ -291,6 +304,13 @@ void skyview_uv_to_params(
     out float view_zenith_cos,
     out float light_view_cos
 ) {
+    // Match Hillaire's fromSubUvsToUnit so the bake and sample use the same
+    // sub-texel constrained domain.
+    uv = vec2(
+        from_sub_uvs_to_unit(uv.x, float(SKYVIEW_LUT_RES.x)),
+        from_sub_uvs_to_unit(uv.y, float(SKYVIEW_LUT_RES.y))
+    );
+
     float vhorizon = sqrt(
         max(
             view_height * view_height
@@ -326,8 +346,15 @@ void main() {
     }
 
     vec2 uv = (vec2(pixel) + 0.5) / vec2(SKYVIEW_LUT_RES);
+#if defined(PLANET_SURFACE_PROXY) || defined(RENDER_BELOW_HORIZON)
+    // Keep the bake in sync with atmosphere_view_height(), which lifts the
+    // camera by Hillaire's 1 cm surface offset for either horizon option.
+    float view_height = SKYVIEW_PLANET_RADIUS
+        + max(eyeAltitude - SEA_LEVEL, ATMOS_SURFACE_OFFSET);
+#else
     float view_height = SKYVIEW_PLANET_RADIUS
         + max(eyeAltitude - SEA_LEVEL, 0.0);
+#endif
 
     float view_zenith_cos, light_view_cos;
     skyview_uv_to_params(uv, view_height, view_zenith_cos, light_view_cos);
@@ -341,6 +368,7 @@ void main() {
         view_zenith_sin * sqrt(max(1.0 - light_view_cos * light_view_cos, 0.0))
     );
 
+#if !defined(PLANET_SURFACE_PROXY) && !defined(RENDER_BELOW_HORIZON)
     // The LUT's lower half is for downward views. Mirror them upward so that
     // half stores real sky radiance instead of a short ground-terminated ray.
     // This keeps the moon's glow circular and gives below-horizon directions
@@ -348,6 +376,7 @@ void main() {
     if (view_dir.y < 0.0) {
         view_dir.y = -view_dir.y;
     }
+#endif
 
     vec3 world_position = vec3(0.0, view_height, 0.0);
 

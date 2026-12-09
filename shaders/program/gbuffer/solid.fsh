@@ -199,7 +199,7 @@ float get_depth_value(vec2 local_coord, mat2 uv_gradient) {
 vec2 get_parallax_uv(
     vec3 tangent_dir,
     mat2 uv_gradient,
-    float view_distance,
+    float parallax_fade,
     float dither,
     out vec3 previous_ray_pos,
     out float pom_depth,
@@ -217,27 +217,38 @@ vec2 get_parallax_uv(
         return uv;
     }
 
-    float parallax_fade
-        = linear_step(0.75 * POM_DISTANCE, POM_DISTANCE, view_distance);
-
     vec3 ray_step = vec3(
                         tangent_dir.xy * rcp(-tangent_dir.z) * POM_DEPTH
                             * (1.0 - parallax_fade),
                         1.0
                     )
         * depth_step;
-    vec3 pos = vec3(atlas_tile_coord + ray_step.xy * dither, 0.0);
+    vec3 pos = vec3(atlas_tile_coord + ray_step.xy * dither, depth_step);
+    previous_ray_pos = vec3(atlas_tile_coord, 0.0);
 
-    while (depth_value - pos.z >= rcp(255.0)) {
-        previous_ray_pos = vec3(pos);
+    float prev_depth_value = depth_value;
+    for (int i = 0; i < POM_SAMPLES; ++i) {
+        prev_depth_value = depth_value;
         depth_value = get_depth_value(pos.xy, uv_gradient);
+        if (depth_value < pos.z + rcp(255.0) || i == POM_SAMPLES - 1) {
+            break;
+        }
+        previous_ray_pos = pos;
         pos += ray_step;
     }
 
-    pom_depth = depth_value;
+    float prev_trace_depth = pos.z - depth_step;
+    float t = (prev_depth_value - prev_trace_depth)
+        / max(
+            prev_depth_value - depth_value + pos.z - prev_trace_depth,
+            eps
+        );
+    float trace_depth = prev_trace_depth + clamp01(t) * depth_step;
+
+    pom_depth = trace_depth;
 
     // Depth of the step edge crossed by the last trace sample, if any
-    step_depth = max0(pos.z - depth_value);
+    step_depth = max0(trace_depth - depth_value);
 
     return get_uv_from_local_coord(pos.xy);
 }
@@ -520,6 +531,8 @@ void main() {
     mat2 uv_gradient = mat2(dFdx(uv), dFdy(uv));
 
     vec2 parallax_uv;
+    float parallax_fade
+        = linear_step(0.75 * POM_DISTANCE, POM_DISTANCE, view_distance);
     float pom_depth = 0.0;
     float step_depth = 0.0;
 
@@ -529,7 +542,7 @@ void main() {
         parallax_uv = get_parallax_uv(
             tangent_dir,
             uv_gradient,
-            view_distance,
+            parallax_fade,
             dither,
             shadow_trace_pos,
             pom_depth,
@@ -560,7 +573,7 @@ void main() {
         vec3 depth_view_pos = scene_to_view_space(scene_pos);
         depth_view_pos.z
             += pom_depth * rcp(max(tangent_dir.z, eps)) * POM_DEPTH
-                * normalize(depth_view_pos).z;
+                * (1.0 - parallax_fade) * normalize(depth_view_pos).z;
         gl_FragDepth = view_to_screen_space(gbufferProjection, depth_view_pos, false).z;
     }
 #endif

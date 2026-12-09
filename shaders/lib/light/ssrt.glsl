@@ -317,4 +317,4 @@ float get_contact_shadow(vec3 view_pos, vec3 light_dir, float noise) {
 
 #endif
 
-#endif
+#endif // INCLUDE_LIGHT_SSRT_LIB
