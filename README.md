@@ -24,7 +24,7 @@ A realistic shaderpack yet with a stylized edge.
 * Ray-marched atmosphere (following Hillaire's multiple scattering approach)
 * Random per-day and daytime driven weather parameters controlling clouds and fog
 * LabPBR and oldPBR resource pack support
-* screen-space reflections
+* Screen-space reflections
 * Various optional camera effects
 
 ## GPU vendors
