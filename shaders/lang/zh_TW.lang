@@ -1,0 +1,930 @@
+# Profiles
+
+profile.low=§e低
+profile.medium=§a中
+profile.high=§b高
+profile.ultra=§d極致
+
+# Screens
+
+screen.lighting=光影
+screen.fog=霧氣
+screen.water=水
+screen.post=後處理
+screen.misc=其他
+
+screen.weather=天氣 
+screen.reflections=反射
+screen.light_sources=光源
+screen.indirect_light=间接光
+screen.direct_lighting=直接光照
+screen.exposure=曝光
+screen.box=選擇框
+screen.developer=開發者選項
+
+screen.distant_horizons=遙遠地平線 
+
+screen.clouds=雲
+screen.clouds_cumulus=積雲設定
+screen.clouds_altocumulus=高積雲設定
+screen.clouds_cumulus_congestus=濃積雲設定
+screen.clouds_cirrus=卷雲與捲積雲設定
+screen.clouds_noctilucent=夜光雲設定
+
+screen.rayleigh=瑞利
+screen.mie=三重
+screen.mie_density=密度
+screen.mie_color=颜色
+screen.sunlight_color=陽光色彩
+screen.moonlight_color=月光色彩
+screen.sunlight_morning=早晨
+screen.sunlight_noon=中午
+screen.sunlight_evening=傍晚
+screen.light_nether=地獄
+screen.light_end=終界
+screen.fog_rlh_normal=一般色彩
+screen.fog_rlh_rain=雨天色彩
+screen.fog_rlh_arid=乾燥沙漠生態系色彩
+screen.fog_rlh_snowy=雪地生態系色彩
+screen.fog_rlh_taiga=針葉林生態系色彩
+screen.fog_rlh_jungle=叢林生態系色彩
+screen.fog_rlh_swamp=沼澤生態系色彩
+screen.water_waves=波浪
+screen.water_fog_coeff=霧水散射
+
+screen.end_light_color=光線色彩
+screen.end_ambient_color=環境色彩
+screen.nether_color=基礎色彩
+
+screen.distance_view=視野距離
+
+screen.fog_general=一般
+screen.fog_environment=环境雾
+screen.water_fog_coeff_surface=表面
+screen.water_fog_coeff_underwater=水下
+screen.bloom=布鲁姆
+screen.dof=景深
+screen.anti_aliasing=抗锯齿
+screen.camera=相机
+option.INFO=光泽着色器
+value.INFO.0=§e作者:FourthEcho
+value.INFO.1=§a作者:FourthEcho
+value.INFO.2=§b作者:FourthEcho
+value.INFO.3=§d作者:FourthEcho
+
+# World settings
+
+option.SLANTED_RAIN=斜雨
+option.SLANTED_RAIN.comment=斜向下落的雨滴，讓雨景更有氣氛
+option.RAIN_OPACITY=雨滴透明度
+option.RAIN_OPACITY.comment=調整雨滴的透明度
+option.SEA_LEVEL=海平面高度
+option.SEA_LEVEL.comment=海面與地面的 Y 座標。\n\n-60.0:1.18 後超級平坦\n4.0:1.18 前超級平坦\n63.0:預設
+option.SNOW_OPACITY=雪花透明度
+option.SNOW_OPACITY.comment=調整雪花的透明度
+
+# Weather
+option.RANDOM_WEATHER_VARIATION=隨機變化
+option.BIOME_WEATHER_VARIATION=生物群系變化
+option.WEATHER_TEMPERATURE_BIAS=溫度偏差
+option.WEATHER_HUMIDITY_BIAS=濕度偏差
+option.WEATHER_WIND_BIAS=風速偏差
+option.WEATHER_TEMPERATURE_VARIATION_SPEED=溫度變化速率
+option.WEATHER_HUMIDITY_VARIATION_SPEED=濕度變化速率
+option.WEATHER_WIND_VARIATION_SPEED=風速變化速率
+
+# Lighting settings
+
+option.HANDHELD_LIGHTING=手持光源
+option.HANDHELD_LIGHTING.comment=手持物品會投射光源;若啟用有色光線，手持光源也會染色
+option.HANDHELD_LIGHTING_INTENSITY=手持光源強度
+option.HANDHELD_LIGHTING_INTENSITY.comment=調整手持光源亮度
+option.CLOUD_SHADOWS=雲層陰影
+option.CLOUD_SHADOWS.comment=雲朵在地面投下的陰影
+option.CLOUD_SHADOWS_INTENSITY=雲層陰影強度
+option.CLOUD_SHADOWS_INTENSITY.comment=調整雲層陰影強度
+
+option.SSS_SHEEN=次表面散射高光
+option.SSS_SHEEN.comment=植被高光次表面散射，讓高草等更融入草地光澤
+option.SSS_INTENSITY=次表面散射強度
+option.SSS_INTENSITY.comment=調整次表面散射(SSS)亮度
+
+option.SHADOW=陰影貼圖
+option.SHADOW_PCF=陰影過濾
+option.SHADOW_VPS=可變半影
+option.SHADOW_VPS.comment=距離越遠陰影越柔和
+option.shadowMapResolution=陰影解析度
+option.shadowDistance=陰影範圍
+option.sunPathRotation=太陽軌跡旋轉
+option.SHADOW_PENUMBRA_SCALE=陰影柔和度
+option.SHADOW_PENUMBRA_SCALE.comment=調整陰影邊緣柔和度
+option.ENTITY_SHADOWS=實體陰影
+option.ENTITY_SHADOWS.comment=实体是否可以投射阴影。\n禁用此功能可以提高大型农场生存基地的性能
+option.BLOCK_ENTITY_SHADOWS=方塊實體陰影
+option.SSS_STEPS=次表面散射取樣步數
+option.SSS_STEPS.comment=增加可減少雜訊，但會影響效能
+option.SSS_SHEEN_INTENSITY=次表面散射光澤強度
+option.SSS_SHEEN_INTENSITY.comment=調整植物和樹葉上鏡面光澤效果的強度。
+
+option.VANILLA_AO=原版 AO
+option.VANILLA_AO.comment=遊戲內建遮蔽
+
+option.SUN_NR=§c▍§f红色
+option.SUN_NG=§a▍§f绿色
+option.SUN_NB=§9▍§f蓝色
+option.SUN_MR=§c▍§f红色
+option.SUN_MG=§a▍§f绿色
+option.SUN_MB=§9▍§f蓝色
+option.SUN_ER=§c▍§f红色
+option.SUN_EG=§a▍§f绿色
+option.SUN_EB=§9▍§f蓝色
+option.SUN_I=陽光強度
+option.MOON_R=§c▍§f红色
+option.MOON_G=§a▍§f绿色
+option.MOON_B=§9▍§f蓝色
+option.MOON_I=月光強度
+option.SKYLIGHT_I=天空光強度
+option.BOUNCED_LIGHT_I=反彈光強度
+option.BOUNCED_LIGHT_I.comment=解析式間接光照反彈\n啟用 SSPT 時停用。
+option.LIGHTNING_FLASH=閃電效果
+option.NETHER_USE_BIOME_COLOR=使用生物群系顏色
+option.NETHER_I=地獄環境強度
+option.NETHER_S=地獄環境飽和度
+option.NETHER_R=§c▍§f红色
+option.NETHER_G=§a▍§f绿色
+option.NETHER_B=§9▍§f蓝色
+option.END_LIGHT_R=§c▍§f红色
+option.END_LIGHT_G=§a▍§f绿色
+option.END_LIGHT_B=§9▍§f蓝色
+option.END_LIGHT_I=終界光線強度
+option.END_AMBIENT_R=§c▍§f红色
+option.END_AMBIENT_G=§a▍§f绿色
+option.END_AMBIENT_B=§9▍§f蓝色
+option.END_AMBIENT_I=終界環境強度
+option.BLOCKLIGHT_I=方塊光強度
+
+
+
+suffix.shadowMapResolution=²
+suffix.sunPathRotation=°
+
+value.shadowDistance.48.0=3 區塊
+value.shadowDistance.64.0=4 區塊
+value.shadowDistance.80.0=5 區塊
+value.shadowDistance.96.0=6 區塊
+value.shadowDistance.112.0=7 區塊
+value.shadowDistance.128.0=8 區塊
+value.shadowDistance.144.0=9 區塊
+value.shadowDistance.160.0=10 區塊
+value.shadowDistance.176.0=11 區塊
+value.shadowDistance.192.0=12 區塊
+value.shadowDistance.208.0=13 區塊
+value.shadowDistance.224.0=14 區塊
+value.shadowDistance.240.0=15 區塊
+value.shadowDistance.256.0=16 區塊
+value.shadowDistance.320.0=20 區塊
+value.shadowDistance.384.0=24 區塊
+value.shadowDistance.512.0=32 區塊
+value.shadowDistance.768.0=48 區塊
+value.shadowDistance.1024.0=64 區塊
+value.shadowDistance.2048.0=128 區塊
+value.shadowDistance.4096.0=256 區塊
+
+# Sky settings
+
+option.SUN_ANGULAR_RADIUS=太陽角半徑
+option.MOON_ANGULAR_RADIUS=月亮角半徑
+option.ATMOSPHERE_SATURATION_BOOST=大氣飽和度提升
+option.ATMOSPHERE_SATURATION_BOOST.comment=根據一天中時間提升天空及陽光飽和度
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=大氣飽和度強度
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=調整大氣飽和度提升強度
+option.GALAXY=銀河
+option.GALAXY.comment=夜空中的銀河圖案
+option.LIGHTNING_FLASH_INTENSITY=闪电强度
+option.RAINBOWS=彩虹
+
+# Clouds
+option.CLOUDS_CUMULUS=積雲
+option.CLOUDS_CUMULUS.comment=低空體素化積雲
+option.CLOUDS_CUMULUS_PRIMARY_STEPS_H=地平線光線步數
+option.CLOUDS_CUMULUS_PRIMARY_STEPS_Z=天頂光線步數
+option.CLOUDS_CUMULUS_LIGHTING_STEPS=照明取樣步數
+option.CLOUDS_CUMULUS_AMBIENT_STEPS=環境取樣步數
+option.CLOUDS_CUMULUS_ALTITUDE=海拔高度
+suffix.CLOUDS_CUMULUS_ALTITUDE=公尺
+option.CLOUDS_CUMULUS_DEPTH=厚度
+option.CLOUDS_CUMULUS_DENSITY=密度
+option.COVERAGE=覆盖范围
+option.COVERAGE.comment=总体积云覆盖
+option.CLOUDS_CUMULUS_SIZE=大小
+option.CLOUDS_CUMULUS_WIND_SPEED=風速
+suffix.CLOUDS_CUMULUS_WIND_SPEED=公尺/秒
+option.CLOUDS_CUMULUS_WIND_ANGLE=風向
+suffix.CLOUDS_CUMULUS_WIND_ANGLE=度
+
+option.CLOUDS_ALTOCUMULUS=高積雲
+option.CLOUDS_ALTOCUMULUS.comment=中空體素化高積雲
+option.CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_H=地平線取樣步數
+option.CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_Z=天頂取樣步數
+option.CLOUDS_ALTOCUMULUS_LIGHTING_STEPS=照明取樣步數
+option.CLOUDS_ALTOCUMULUS_AMBIENT_STEPS=環境取樣步數
+option.CLOUDS_ALTOCUMULUS_ALTITUDE=海拔高度
+suffix.CLOUDS_ALTOCUMULUS_ALTITUDE=公尺
+option.CLOUDS_ALTOCUMULUS_THICKNESS=厚度
+option.CLOUDS_ALTOCUMULUS_DENSITY=密度
+option.CLOUDS_ALTOCUMULUS_COVERAGE=覆蓋度
+option.CLOUDS_ALTOCUMULUS_SIZE=大小
+option.CLOUDS_ALTOCUMULUS_DETAIL_STRENGTH=細節強度
+option.CLOUDS_ALTOCUMULUS_WIND_SPEED=風速
+suffix.CLOUDS_ALTOCUMULUS_WIND_SPEED=公尺/秒
+option.CLOUDS_ALTOCUMULUS_WIND_ANGLE=風向
+suffix.CLOUDS_ALTOCUMULUS_WIND_ANGLE=°
+
+option.CLOUDS_CUMULUS_CONGESTUS=暴積雲
+option.CLOUDS_CUMULUS_CONGESTUS.comment=巨量且遙遠的體素雲朵
+option.CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_H=地平線取樣步數
+option.CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_Z=天頂取樣步數
+option.CLOUDS_CUMULUS_CONGESTUS_LIGHTING_STEPS=照明取樣步數
+option.CLOUDS_CUMULUS_CONGESTUS_AMBIENT_STEPS=環境光取樣步數
+option.CLOUDS_CUMULUS_CONGESTUS_ALTITUDE=海拔高度
+suffix.CLOUDS_CUMULUS_CONGESTUS_ALTITUDE=公尺
+option.CLOUDS_CUMULUS_CONGESTUS_THICKNESS=厚度
+option.CLOUDS_CUMULUS_CONGESTUS_DENSITY=密度
+option.CLOUDS_CUMULUS_CONGESTUS_COVERAGE=覆蓋度
+option.CLOUDS_CUMULUS_CONGESTUS_SIZE=大小
+option.CLOUDS_CUMULUS_CONGESTUS_DETAIL_STRENGTH=細節強度
+option.CLOUDS_CUMULUS_CONGESTUS_WIND_SPEED=風速
+suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_SPEED=公尺/秒
+option.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=風向
+suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=°
+
+option.CLOUDS_NOCTILUCENT=夜光雲
+
+
+option.CLOUDS_TEMPORAL_UPSCALING=時域升頻
+option.CLOUDS_AERIAL_PERSPECTIVE_BOOST=空氣透視強化
+option.CLOUDS_SCALE=縮放比例
+option.CLOUDS_SCALE.comment=套用於所有雲層的縮放因子;1.0 為預設(第一層約 800 格高)，數值越大則雲越小、距離越近，並影響雲影大小
+suffix.CLOUDS_SCALE=×
+value.CLOUDS_TEMPORAL_UPSCALING.1=關閉
+value.CLOUDS_TEMPORAL_UPSCALING.2=4×
+value.CLOUDS_TEMPORAL_UPSCALING.3=9×
+value.CLOUDS_TEMPORAL_UPSCALING.4=16×
+
+option.CLOUDS_CIRRUS=卷雲與高積雲
+option.CLOUDS_CIRRUS.comment=平面狀卷雲與高積雲
+option.CLOUDS_CIRRUS_LIGHTING_STEPS=照明取樣步數
+option.CLOUDS_CIRRUS_ALTITUDE=海拔高度
+suffix.CLOUDS_CIRRUS_ALTITUDE=公尺
+option.CLOUDS_CIRRUS_DENSITY=卷雲密度
+option.CLOUDS_CIRRUS_COVERAGE=卷雲覆蓋度
+option.CLOUDS_CIRRUS_SIZE=卷雲大小
+option.CLOUDS_CIRRUS_DETAIL_STRENGTH=卷雲細節強度
+option.CLOUDS_CIRRUS_CURL_STRENGTH=卷雲捲曲強度
+option.CLOUDS_CIRRUS_WIND_SPEED=風速
+suffix.CLOUDS_CIRRUS_WIND_SPEED=公尺/秒
+option.CLOUDS_CIRRUS_WIND_ANGLE=風向
+suffix.CLOUDS_CIRRUS_WIND_ANGLE=°
+option.CLOUDS_CIRROCUMULUS_DENSITY=高積雲密度
+option.CLOUDS_CIRROCUMULUS_COVERAGE=高積雲覆蓋度
+option.CLOUDS_CIRROCUMULUS_SIZE=高積雲大小
+option.CLOUDS_CIRROCUMULUS_DETAIL_STRENGTH=高積雲細節強度
+option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH=高積雲捲曲強度
+
+option.CLOUDS_NOCTILUCENT_INTENSITY=強度
+option.CLOUDS_NOCTILUCENT_RARITY=稀有度
+
+
+
+
+# Fog settings
+
+option.BORDER_FOG=邊界之霧
+option.BORDER_FOG.comment=在視野距離邊緣繞行的濃霧，用以隱藏區塊邊界
+option.CAVE_FOG=洞穴之霧
+option.CAVE_FOG.comment=地下輕微發光的霧氣，增添洞穴氣氛並幫助你看清洞穴輪廓
+option.BLOOMY_FOG=光暈之霧
+option.BLOOMY_FOG.comment=霧中強光暈效果，營造光線散射感，幾乎不影響效能
+option.BLOOMY_FOG_INTENSITY=光暈霧強度
+option.BLOOMY_FOG_INTENSITY.comment=調整「光暈之霧」強度
+option.OVERWORLD_FOG_INTENSITY=主世界霧強度
+option.NETHER_FOG_INTENSITY=地獄霧強度
+option.VL=體積霧
+option.VL.comment=新增光柱與可變霧密度
+option.VL_RENDER_SCALE=體積霧渲染縮放
+option.AIR_FOG_CLOUDY_NOISE=雲狀霧
+option.AIR_FOG_CLOUDY_NOISE.comment=雾中微妙的云状形状，在早晨最清晰可见。\n需要体积雾！
+
+
+# Rayleigh Fog
+option.AIR_FOG_RAYLEIGH_FALLOFF_START=瑞利散射衰減起始高度
+option.AIR_FOG_RAYLEIGH_FALLOFF_START.comment=瑞利散射開始減弱的海拔高度
+option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE=瑞利散射衰減半衰期
+option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE.comment=瑞利散射密度減半時的海拔高度
+
+option.AIR_FOG_RAYLEIGH_DENSITY=一般密度
+option.AIR_FOG_RAYLEIGH_R=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B=§9▍§f蓝色
+
+option.AIR_FOG_RAYLEIGH_DENSITY_RAIN=下雨密度
+option.AIR_FOG_RAYLEIGH_R_RAIN=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G_RAIN=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B_RAIN=§9▍§f蓝色
+
+option.AIR_FOG_RAYLEIGH_DENSITY_ARID=乾旱與沙漠密度
+option.AIR_FOG_RAYLEIGH_R_ARID=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G_ARID=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B_ARID=§9▍§f蓝色
+
+option.AIR_FOG_RAYLEIGH_DENSITY_SNOWY=降雪密度
+option.AIR_FOG_RAYLEIGH_R_SNOWY=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G_SNOWY=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B_SNOWY=§9▍§f蓝色
+
+option.AIR_FOG_RAYLEIGH_DENSITY_TAIGA=冷杉林密度
+option.AIR_FOG_RAYLEIGH_R_TAIGA=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G_TAIGA=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B_TAIGA=§9▍§f蓝色
+
+option.AIR_FOG_RAYLEIGH_DENSITY_JUNGLE=叢林密度
+option.AIR_FOG_RAYLEIGH_R_JUNGLE=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G_JUNGLE=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B_JUNGLE=§9▍§f蓝色
+
+option.AIR_FOG_RAYLEIGH_DENSITY_SWAMP=沼澤密度
+option.AIR_FOG_RAYLEIGH_R_SWAMP=§c▍§f红色
+option.AIR_FOG_RAYLEIGH_G_SWAMP=§a▍§f绿色
+option.AIR_FOG_RAYLEIGH_B_SWAMP=§9▍§f蓝色
+
+# Mie Fog
+option.AIR_FOG_MIE_DENSITY_MORNING=早晨密度
+option.AIR_FOG_MIE_DENSITY_NOON=中午密度
+option.AIR_FOG_MIE_DENSITY_EVENING=傍晚密度
+option.AIR_FOG_MIE_DENSITY_MIDNIGHT=夜晚密度
+option.AIR_FOG_MIE_DENSITY_SNOW               = Snow Density
+option.AIR_FOG_MIE_DENSITY_SNOW.comment       = Mie scattering density during snowfall.
+option.AIR_FOG_MIE_DENSITY_RAIN=下雨密度
+option.AIR_FOG_MIE_DENSITY_BLUE_HOUR=晨昏密度
+option.AIR_FOG_MIE_FALLOFF_START=米氏散射衰減起始高度
+option.AIR_FOG_MIE_FALLOFF_START.comment=米氏散射開始減弱的海拔高度
+option.AIR_FOG_MIE_FALLOFF_HALF_LIFE=米氏散射衰減半衰期
+option.AIR_FOG_MIE_FALLOFF_HALF_LIFE.comment=米氏散射密度減半時的海拔高度
+option.AIR_FOG_MIE_R=§c▍§f红色
+option.AIR_FOG_MIE_G=§a▍§f绿色
+option.AIR_FOG_MIE_B=§9▍§f蓝色
+option.AIR_FOG_MIE_ANISOTROPY=雾米氏各向异性
+option.AIR_FOG_MIE_ANISOTROPY.comment=米氏雾晕的前向散射各向异性。较高的值会产生更紧密、更明亮的日晕。
+option.AIR_FOG_MIE_SKY_ANISOTROPY=天空米氏各向异性
+option.AIR_FOG_MIE_SKY_ANISOTROPY.comment=天空梯度中米氏雾霾的前向散射各向异性。
+
+
+# Materials settings
+
+option.POM=視差遮蔽貼圖
+option.TEXTURE_FORMAT=貼圖格式
+option.TEXTURE_FORMAT.comment=資源包使用的貼圖格式;現代資源包多為 LabPBR，SEUS 風格可用 OldPBR
+option.DIRECTIONAL_LIGHTMAPS=方向性光照貼圖
+option.DIRECTIONAL_LIGHTMAPS.comment=讓方塊光與天光受法線貼圖影響;可能有些視覺異常
+option.DIRECTIONAL_LIGHTMAPS_INTENSITY=強度
+option.DIRECTIONAL_LIGHTMAPS_INTENSITY.comment=調整方向性光照貼圖強度
+option.POM_DEPTH=視差深度
+option.POM_DEPTH.comment=視差遮蔽貼圖可凹陷的深度
+option.POM_SAMPLES=視差取樣數
+option.POM_SAMPLES.comment=調整視差遮蔽品質，取樣越多效能越差
+option.POM_SHADOW=視差自陰影
+option.POM_SHADOW.comment=視差遮蔽自陰影效果;需開啟鏡面貼圖
+option.POM_SHADOW_SAMPLES=視差自陰影取樣數
+option.POM_SHADOW_SAMPLES.comment=調整視差自陰影品質，取樣越多效能越差
+option.POM_SLOPE_NORMALS=視差坡面法線
+option.POM_DISTANCE=視差距離
+option.REFRACTIONS=折射
+
+suffix.POM_DEPTH=米
+suffix.POM_DISTANCE=米
+
+value.TEXTURE_FORMAT.TEXTURE_FORMAT_LAB=实验室PBR
+value.TEXTURE_FORMAT.TEXTURE_FORMAT_OLD=旧的PBR
+
+option.ENVIRONMENT_REFLECTIONS=環境反射
+option.ENVIRONMENT_REFLECTIONS.comment=螢幕空間反射，讓水面與亮面方塊反射環境;效能消耗高
+option.SKY_REFLECTIONS=天空反射
+option.SKY_REFLECTIONS.comment=讓水面與亮面方塊反射天空
+option.SSR_ROUGHNESS_SUPPORT=粗糙度支援
+option.SSR_ROUGHNESS_SUPPORT.comment=讓粗糙表面反射呈現粗糙感;效能消耗高
+option.SSR_RAY_COUNT=光線數量
+option.SSR_RAY_COUNT.comment=測試粗糙反射的光線數;光線愈多雜訊愈少但效能愈差
+option.SSR_INTERSECTION_STEPS_SMOOTH=平滑相交步數
+option.SSR_INTERSECTION_STEPS_SMOOTH.comment=調整平滑反射的精度，會影響效能
+option.SSR_INTERSECTION_STEPS_ROUGH=粗糙相交步數
+option.SSR_INTERSECTION_STEPS_ROUGH.comment=調整粗糙反射的精度，會影響效能
+option.SSR_REFINEMENT_STEPS=精煉步數
+option.SSR_REFINEMENT_STEPS.comment=調整所有反射的精度，會影響效能
+option.SSR_ROUGHNESS_THRESHOLD=粗糙度閾值
+option.SSR_ROUGHNESS_THRESHOLD.comment=調整物體表面必須多光滑才會出現反射
+option.SKY_OCCLUSION=天空遮蔽
+option.SKY_OCCLUSION.comment=調整低天空光照區域中天空反射的衰減程度
+
+# Water settings
+option.WATER_CAUSTICS=投影焦散
+option.WATER_CAUSTICS.comment=启用投射焦散光图案。
+
+option.WATER_CAUSTICS_INTENSITY=强度
+option.WATER_CAUSTICS_INTENSITY.comment=控制投射焦散光图案的亮度。
+option.WATER_EDGE_HIGHLIGHT=水邊高光
+option.WATER_EDGE_HIGHLIGHT.comment=水面與地形交界的白色高光，提升可見度
+option.WATER_EDGE_HIGHLIGHT_INTENSITY=强度
+option.SNELLS_WINDOW=斯涅爾視窗
+option.SNELLS_WINDOW.comment=水下全反射效果
+option.WATER_TEXTURE=水紋貼圖
+option.WATER_TEXTURE.comment=如何使用原版水貼圖。\n\nOff - 無水紋貼圖。\nHighlights - 水紋會添加反光效果(如 Bedrock RTX)。\nVanilla - 正常使用原版水紋
+
+value.WATER_TEXTURE.WATER_TEXTURE_OFF=關閉
+value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT=高光
+value.WATER_TEXTURE.WATER_TEXTURE_VANILLA=原版
+value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT_UNDERGROUND=僅限地下高光
+
+option.WATER_WAVES=啟用水波
+option.WATER_WAVE_ITERATIONS=迭代次數
+option.WATER_WAVE_STRENGTH=波浪強度
+option.WATER_WAVE_FREQUENCY=波浪頻率
+option.WATER_WAVE_SPEED_STILL=靜水波速
+option.WATER_WAVE_SPEED_FLOWING=流動水波速
+option.WATER_WAVE_PERSISTENCE=持續性
+option.WATER_WAVE_LACUNARITY=紋理複雜度
+option.WATER_PARALLAX=水面視差
+option.WATER_PARALLAX.comment=讓水波呈現立體效果
+option.WATER_DISPLACEMENT=水面位移
+option.WATER_DISPLACEMENT.comment=類似樹葉擺動，讓水面幾何形狀微微起伏
+option.WATER_WAVES_HEIGHT_VARIATION=局部高度變化
+option.WATER_WAVES_HEIGHT_VARIATION.comment=水波高度在空間中有變化
+
+option.WATER_ABSORPTION_R=§c▍§f红色吸收
+option.WATER_ABSORPTION_G=§a▍§f绿色吸收
+option.WATER_ABSORPTION_B=§9▍§f蓝色吸收
+option.WATER_SCATTERING=水體散射
+
+option.WATER_ABSORPTION_R_UNDERWATER=§c▍§f红色吸收-水下
+option.WATER_ABSORPTION_G_UNDERWATER=§a▍§f绿色吸收-水下
+option.WATER_ABSORPTION_B_UNDERWATER=§9▍§f蓝色吸收-水下
+option.WATER_SCATTERING_UNDERWATER=水下散射
+
+# Post-processing settings
+
+option.BLOOM=泛光效果
+option.BLOOM.comment=在高亮區域與光源周圍產生柔和的「光暈」
+option.BLOOM_INTENSITY=強度
+option.BLOOM_SPREAD=擴散
+option.BLOOM_UPSAMPLING_FILTER=升採樣濾鏡
+option.BLOOM_INTENSITY.comment=調整光暈對最終畫面的影響程度
+option.DOF=景深
+option.DOF.comment=相機對焦效果—模糊失焦區域
+option.DOF_SAMPLES=景深取樣數
+option.DOF_SAMPLES.comment=景深取樣次數，取樣愈多模糊愈細緻但效能愈差
+option.MOTION_BLUR=動態模糊
+option.MOTION_BLUR.comment=運動中的電影級模糊效果，可平滑低幀率但可能引起暈眩
+option.MOTION_BLUR_INTENSITY=強度
+option.MOTION_BLUR_INTENSITY.comment=調整動態模糊的強度
+option.VIGNETTE=暗角
+option.VIGNETTE.comment=暗化螢幕邊緣
+option.VIGNETTE_INTENSITY=強度
+option.VIGNETTE_INTENSITY.comment=調整暗角效果強度
+
+value.DOF_FOCUS.-1.0=自動
+
+
+
+# Color Grading
+
+suffix.GRADE_WHITE_BALANCE=K
+suffix.GRADE_GREEN_HUE_SHIFT=°
+
+option.PURKINJE_SHIFT=普金傑轉移
+option.PURKINJE_SHIFT.comment=模擬低光對人眼影響;去飽和並加深紅色
+option.PURKINJE_SHIFT_INTENSITY=普金傑強度
+
+# Exposure
+
+option.ADVANCED_EXPOSURE=自動曝光
+option.LOCAL_EXPOSURE=局部暴露
+option.AUTO_EXPOSURE_MIN=最低曝光
+option.AUTO_EXPOSURE_MAX=最高曝光
+option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT=曝光速率(增亮)
+option.AUTO_EXPOSURE_RATE_BRIGHT_TO_DIM=曝光速率(減暗)
+option.MANUAL_EXPOSURE_VALUE=手動曝光值
+option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=使用螢幕亮度滑桿
+option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=曝光值會根據影片設定畫面亮度滑桿在最低/最高曝光間插值
+option.HISTOGRAM_BINS=直方圖格數
+option.HISTOGRAM_TARGET=直方圖目標累積值
+
+
+# Misc settings
+
+option.DEBUG_VIEW=除錯視圖
+option.DEBUG_SAMPLER=取樣顯示
+option.TONEMAP_COMPARISON=啟用
+option.tonemap_left=左側模式
+option.tonemap_right=右側模式
+
+value.DEBUG_VIEW.DEBUG_VIEW_NONE=關閉
+value.DEBUG_VIEW.DEBUG_VIEW_SAMPLER=取樣
+value.DEBUG_VIEW.DEBUG_VIEW_HISTOGRAM=直方圖
+value.DEBUG_VIEW.DEBUG_VIEW_WEATHER=天氣
+
+value.tonemap_left.tonemap_aces_fit=学院健身
+value.tonemap_left.tonemap_aces_full=学院 RRT
+value.tonemap_left.tonemap_lottes=洛特斯
+value.tonemap_left.tonemap_hejl_2015=2015年海吉尔
+value.tonemap_left.tonemap_hejl_burgess=海尔-伯吉斯
+value.tonemap_left.tonemap_uncharted_2=神秘海域2
+value.tonemap_left.tonemap_tech=科技
+value.tonemap_left.tonemap_ozius=奥齐乌斯
+value.tonemap_left.tonemap_reinhard=莱因哈德
+value.tonemap_left.tonemap_reinhard_jodie=莱因哈德-朱迪
+
+value.tonemap_right.tonemap_aces_fit=学院健身
+value.tonemap_right.tonemap_aces_full=学院 RRT
+value.tonemap_right.tonemap_lottes=洛特斯
+value.tonemap_right.tonemap_hejl_burgess=海尔-伯吉斯
+value.tonemap_right.tonemap_hejl_2015=2015年海吉尔
+value.tonemap_right.tonemap_uncharted_2=神秘海域2
+value.tonemap_right.tonemap_tech=科技
+value.tonemap_right.tonemap_ozius=奥齐乌斯
+value.tonemap_right.tonemap_reinhard=莱因哈德
+value.tonemap_right.tonemap_reinhard_jodie=莱因哈德-朱迪
+
+# Distance View 
+
+option.DISTANCE_VIEW=啟用
+option.DISTANCE_VIEW_METHOD=方法
+option.DISTANCE_VIEW_MAX_DISTANCE=最遠距離
+suffix.DISTANCE_VIEW_MAX_DISTANCE=公尺
+
+value.DISTANCE_VIEW_METHOD.DISTANCE_VIEW_DISTANCE=距離
+value.DISTANCE_VIEW_METHOD.DISTANCE_VIEW_DEPTH=深度
+
+# Box
+
+option.BOX_MODE=模式
+option.BOX_MODE.comment=選取框模式
+value.BOX_MODE.BOX_MODE_NONE=預設
+value.BOX_MODE.BOX_MODE_COLOR=自訂顏色
+value.BOX_MODE.BOX_MODE_RAINBOW=彩虹
+option.BOX_COLOR_R=§c▍§f红色
+option.BOX_COLOR_G=§a▍§f绿色
+option.BOX_COLOR_B=§9▍§f蓝色
+option.BOX_EMISSION=發光
+option.BOX_EMISSION.comment=顏色可超過1，需要開啟泛光
+option.BOX_LINE_WIDTH=線寬
+
+# Distant Horizons
+
+option.DH_OVERDRAW_DISTANCE=過繪距離
+option.DH_OVERDRAW_DISTANCE.comment=設定 Distant Horizons 地形超出一般世界繪製距離後的額外繪製範圍。
+option.DH_OVERDRAW_FADE_LENGTH=過繪淡出長度
+option.DH_OVERDRAW_FADE_LENGTH.comment=控制 Distant Horizons 地形在額外繪製範圍邊緣逐漸淡出的距離。
+option.NOISE_ON_DH_TERRAIN=地平線地形雜訊
+option.NOISE_ON_DH_TERRAIN.comment=將著色器雜訊套用至 Distant Horizons 地形。
+
+option.END_FOG_INTENSITY=終界霧強度
+option.END_FOG_INTENSITY.comment=調整終界體積霧的密度。需要啟用體積霧。
+screen.fog_mist_coefficients=雾气
+screen.fog_mist_coefficients.comment=控制 Mist 的基本密度、RGB 消光/散射色调和单散射反照率。
+screen.fog_mist=雾气
+screen.fog_mist.comment=高级雾层高度、垂直衰减、散射各向异性和直射光衰减质量。
+option.AIR_FOG_MIST_DENSITY=密度
+option.AIR_FOG_MIST_DENSITY.comment=标准化雾密度从 0.0 到 1.0。在天气和生物群系调节之前，控制映射到每块 0.0-0.02 的基本消光系数； 1.0 产生非常浓的雾。
+option.AIR_FOG_MIST_R=§c▍§f雾红
+option.AIR_FOG_MIST_R.comment=控制大气雾气的红色通道消光和散射色调。
+option.AIR_FOG_MIST_G=§a▍§f雾绿
+option.AIR_FOG_MIST_G.comment=控制绿色通道消光和大气雾气的散射色调。
+option.AIR_FOG_MIST_B=§9▍§f雾蓝色
+option.AIR_FOG_MIST_B.comment=控制蓝色通道消光和大气雾气的散射色调。
+option.AIR_FOG_MIST_ALBEDO=单散射反照率
+option.AIR_FOG_MIST_ALBEDO.comment=设置重定向为散射的消雾分数。值越高，雾气越亮，但不会增加其总消光量。
+option.AIR_FOG_MIST_ADVANCED_SHADING=高级雾气着色
+option.AIR_FOG_MIST_ADVANCED_SHADING.comment=添加穿过雾的二次太阳光线整合，以在体积雾中实现更真实的定向光衰减。这会产生额外的性能成本；雾灯台阶控制其质量。
+option.AIR_FOG_MIST_ALTITUDE=雾海拔
+option.AIR_FOG_MIST_ALTITUDE.comment=设置雾层海拔的最大高度。平滑的淡入淡出可防止出现硬水平边界。
+option.AIR_FOG_MIST_FALLOFF=迷雾衰减
+option.AIR_FOG_MIST_FALLOFF.comment=控制雾气密度随海拔高度变薄的速度。
+option.AIR_FOG_MIST_ANISOTROPY=雾三重各向异性
+option.AIR_FOG_MIST_ANISOTROPY.comment=控制雾气溶胶相函数的前向散射偏差。
+option.AIR_FOG_MIST_LIGHTING_STEPS=雾灯步骤
+option.AIR_FOG_MIST_LIGHTING_STEPS.comment=高级薄雾着色所使用的沿太阳方向的样本数量。更多步骤可提高光衰减精度，但会带来额外的性能成本。
+screen.water_surface=水面
+option.WATER_TEXTURE_INTENSITY=强度
+option.WATER_TEXTURE_INTENSITY.comment=控制水纹理高光的强度。
+option.REFRACTIONS.comment=启用或禁用屏幕空间折射。
+screen.tonemap_comparison=色調映射比較
+option.TONEMAP_SPLIT=分割位置
+
+# Color Grading
+screen.CGRADE=颜色分级
+screen.GRADING_BASIC=基础
+screen.GRADING_LGG=提升、伽玛和增益
+screen.GRADING_CURVE=知觉曲线
+screen.GRADING_SPLIT=分割色调
+screen.GRADING_SELECTIVE=可选颜色
+screen.ACES=学院色彩 (ACES)
+option.DO_COLOR_GRADING=颜色分级
+option.DO_COLOR_GRADING.comment=启用可调整的颜色分级管道及其分级控件。
+option.GRADE_BRIGHTNESS=亮度
+option.GRADE_CONTRAST=对比
+option.GRADE_SATURATION=饱和度
+option.GRADE_WHITE_BALANCE=白平衡（K）
+option.GRADE_ORANGE_SAT_BOOST=§c▍§f橙色饱和度
+option.GRADE_TEAL_SAT_BOOST=§b▍§f青色饱和度
+option.GRADE_GREEN_SAT_BOOST=§a▍§f绿饱和度
+option.GRADE_GREEN_HUE_SHIFT=§a▍ §f绿色色调偏移
+option.GRADE_PIVOT=对比枢轴
+option.GRADE_VIBRANCE=活力
+option.GRADE_LIFT_R=§c▍ §fLift — 红色
+option.GRADE_LIFT_G=§a▍ §fLift — 绿色
+option.GRADE_LIFT_B=§9▍ §fLift — 蓝色
+option.GRADE_GAMMA_R=§c▍ §fGamma — 红色
+option.GRADE_GAMMA_G=§a▍ §fGamma — 绿色
+option.GRADE_GAMMA_B=§9▍ §fGamma — 蓝色
+option.GRADE_GAIN_R=§c▍ §fGain — 红色
+option.GRADE_GAIN_G=§a▍ §fGain — 绿色
+option.GRADE_GAIN_B=§9▍ §fGain — 蓝色
+option.GRADE_OKLAB_PIVOT=感知枢轴
+option.GRADE_OKLAB_CONTRAST=感知对比
+option.GRADE_BLACK_POINT=黑点
+option.GRADE_WHITE_POINT=白点
+option.GRADE_SHADOW_LOW=阴影范围开始
+option.GRADE_SHADOW_HIGH=暗影范围尽头
+option.GRADE_HIGHLIGHT_LOW=高亮显示范围开始
+option.GRADE_HIGHLIGHT_HIGH=高亮显示范围结束
+option.GRADE_SHADOW_STRENGTH=阴影色调强度
+option.GRADE_SHADOW_HUE=阴影色调旋转
+option.GRADE_MID_STRENGTH=中间调色调强度
+option.GRADE_MID_HUE=中间色调色调旋转
+option.GRADE_HIGHLIGHT_STRENGTH=突出显示色调强度
+option.GRADE_HIGHLIGHT_HUE=高光色调旋转
+option.GRADE_SHADOW_TINT_SAT=阴影色调饱和度
+option.GRADE_SHADOW_TINT_HUE=阴影色调
+option.GRADE_HIGHLIGHT_TINT_SAT=高光色调饱和度
+option.GRADE_HIGHLIGHT_TINT_HUE=高光色调
+option.GRADE_SELECTIVE_BLEND=选择性混合
+option.ACES_RRT_EXPOSURE_BIAS=输入曝光偏差
+option.ACES_RRT_GAMMA_LIFT=伽玛提升机
+option.ACES_RRT_GLOW_GAIN_OFFSET=发光增益偏移
+option.ACES_RRT_SAT_OFFSET=输入饱和偏移
+option.ACES_ODT_SAT_OFFSET=输出饱和偏移
+option.TONEMAP_OPERATOR=色调图操作符
+option.TONEMAP_OPERATOR.comment=选择用于转换 HDR 颜色以供显示的色调映射运算符。
+value.TONEMAP_OPERATOR.tonemap_aces_fit=学院健身
+value.TONEMAP_OPERATOR.tonemap_aces_full=学院 RRT
+value.TONEMAP_OPERATOR.tonemap_lottes=洛特斯
+value.TONEMAP_OPERATOR.tonemap_hejl_2015=2015年海吉尔
+value.TONEMAP_OPERATOR.tonemap_hejl_burgess=海尔-伯吉斯
+value.TONEMAP_OPERATOR.tonemap_tech=科技
+value.TONEMAP_OPERATOR.tonemap_uncharted_2=神秘海域2
+value.TONEMAP_OPERATOR.tonemap_ozius=奥齐乌斯
+value.TONEMAP_OPERATOR.tonemap_reinhard=莱因哈德
+value.TONEMAP_OPERATOR.tonemap_reinhard_jodie=莱因哈德-朱迪
+
+# Lens flare
+screen.lens_flare=镜头光晕
+option.LENS_FLARE_TOGGLE=耀斑
+option.LENS_FLARE_TOGGLE.comment=启用镜头光晕效果。
+option.LENS_FLARE_HALO_TOGGLE=晕
+option.LENS_FLARE_HALO_TOGGLE.comment=启用镜头光晕的光晕组件。
+option.LENS_FLARE_INTENSITY=耀斑强度
+option.LENS_FLARE_THRESHOLD=阈值
+option.LENS_FLARE_GHOST_COUNT=耀斑计数
+option.LENS_FLARE_GHOST_SPACE=喇叭口间距
+option.LENS_FLARE_HALO_RAD=光环半径
+option.LENS_FLARE_HALO_DEPTH=光环深度
+
+# Anti-Aliasing
+option.RESOLUTION_SCALE=TAAU比率
+option.RESOLUTION_SCALE.comment=用于时间升级的渲染比例。 1.00 是原始分辨率；较低的值渲染较少的像素并使用 TAA 进行升级。
+option.TAAU_FXAA_POST_PASS=FXAA通行证
+option.TAAU_FXAA_POST_PASS.comment=在 TAA(U) 之后应用额外的 FXAA 通道以平滑剩余的锯齿。
+option.CAS_STRENGTH=图像锐化强度
+option.CAS_STRENGTH.comment=控制应用于最终图像的对比度自适应锐化的强度。
+screen.crepuscular_rays=黄昏射线
+option.CREPUSCULAR_RAYS=启用
+option.CREPUSCULAR_RAYS.comment=光柱穿过云层
+option.CREPUSCULAR_RAYS_INTENSITY=强度
+option.CREPUSCULAR_RAYS_STEPS_HORIZON=地平线台阶
+option.CREPUSCULAR_RAYS_STEPS_ZENITH=天顶台阶
+option.MIN_AMBIENT_I              = Minimum Ambient Light
+option.MIN_AMBIENT_I.comment = Minimum ambient light brightness in caves and shadow.
+screen.air_coefficients=空气系数
+screen.sky=天空
+screen.volumetric_clouds=体积云
+screen.planar_clouds=平面云
+screen.ozone=臭氧
+screen.atmosphere=气氛
+screen.terrain=地形
+screen.pom=视差遮挡贴图
+screen.skylight_color=天窗颜色
+option.WIND_EFFECTS=风的影响
+option.WIND_EFFECTS.comment=使地面植物和树叶在风中摇曳。\n\n要添加更多波动块，请将它们添加到 Shaders/block.properties 中的类别 10016、10017、10018 或 10019。
+option.RANDOM_WEATHER_VARIATION.comment=将自然变化引入当地天气条件。
+option.BIOME_WEATHER_VARIATION.comment=使天气模式对当前生物群落的气候做出反应。
+option.WIND_INTENSITY_OVERRIDE=强度
+option.WIND_INTENSITY_OVERRIDE.comment=设置禁用“随机变化”时的基线风强度。天气条件和风度偏差仍然会影响最终的风力。
+option.SHADOW.comment=为场景启用阴影贴图。
+option.SHADOW_PCF.comment=使用百分比接近过滤来柔化阴影贴图边缘。
+option.SHADOW_SSRT=遥远的影子
+option.SHADOW_SSRT.comment=使用屏幕空间光线追踪将阴影扩展到阴影贴图距离之外。
+option.SHADOW_SSRT_STEPS=步骤
+option.SHADOW_SOFTNESS=阴影柔和度
+option.SHADOW_SOFTNESS.comment=调整过滤阴影的整体柔和度。
+option.BLOCK_ENTITY_SHADOWS.comment=允许块实体（例如箱子和标志）投射阴影。
+screen.sss=次表面散射
+screen.sspt_filter_settings=SVGF Filter
+option.sspt_res_scale=间接照明资源
+option.sspt_res_scale.comment=以降低的分辨率渲染 SSPT 以节省性能。结果经过过滤并放大到全分辨率。
+value.sspt_res_scale.1=100%
+value.sspt_res_scale.2=50%
+value.sspt_res_scale.3=33%
+value.sspt_res_scale.4=25%
+option.sspt_enabled=SSPT
+option.sspt_enabled.comment=使用螢幕空間路徑追蹤計算全域照明、天光遮蔽和方塊光發射。\n效能影響較大。
+option.sspt_full_range_rt=远程 SSPT
+option.sspt_full_range_rt.comment=在整个深度范围内追踪光线，因此远处的几何体可以以较小的性能成本提供反射光。禁用以获得更短的跟踪范围和更好的帧时间。
+option.sspt_spp=每像素样本数
+option.sspt_spp.comment=每帧每个像素追踪光线。更多光线可减少噪音；时间累积和 SSPT 过滤器平滑其余部分。
+value.sspt_spp.1=1
+value.sspt_spp.2=2
+value.sspt_spp.3=3
+value.sspt_spp.4=4
+value.sspt_spp.5= 5
+value.sspt_spp.6= 6
+option.sspt_bounces=弹跳
+option.sspt_bounces.comment=每条光线追踪的光反射次数。更多的反射会照亮封闭的空间并获得更多的场景照明，而性能成本却很小。
+value.sspt_bounces.1=1
+value.sspt_bounces.2=2
+value.sspt_bounces.3=3
+value.sspt_bounces.4=4
+value.sspt_bounces.5= 5
+value.sspt_bounces.6= 6
+option.sspt_emission_distance=发射距离
+option.sspt_lightmap_blend=光照贴图混合
+option.sspt_lightmap_blend.comment=控制原生天光贴图门控 天光环境的强度。 0.00 会移除选通并填充阴影，1.00 是默认衰减，2.00 选通的强度是较暗封闭空间的两倍。
+option.sspt_emission_distance.comment=发射表面向附近几何体添加反射光的距离（以块为单位）。
+option.pbr_emission_curve=发射曲线
+option.pbr_emission_curve.comment=塑造 LabPBR 和 OldPBR 发射曲线。高于 1.0 的值会使弱发射纹理变暗，而强发射纹理会突出；低于 1.0 则使它们趋于平衡。
+option.sspt_filter=过滤
+option.sspt_filter.comment=方差引导边缘感知滤波器可消除 SSPT 噪声。建议继续使用，除非每个像素跟踪许多光线。
+option.sspt_max_frames=最大時間幀數
+option.sspt_max_frames.comment=濾鏡歷史中保留的最大幀數。
+option.sspt_filter_radius=过滤半径
+option.sspt_filter_radius.comment=每个孔道的核半径。较大的值更平滑，但会消耗精细的间接阴影。
+option.sspt_filter_strictness=过滤严格度
+option.sspt_filter_strictness.comment=滤波器的边缘停止强度。较高的值可以保留小规模的间接阴影，但会留下更多的噪点。
+option.sspt_filter_normal_exp=正常严格
+option.sspt_filter_normal_exp.comment=基于法线的边缘停止权重的指数。较高的值会锐化几何边缘的过滤。
+option.SKYLIGHT_R=§c▍§f红色
+option.SKYLIGHT_G=§a▍§f绿色
+option.SKYLIGHT_B=§9▍§f蓝色
+option.NETHER_USE_BIOME_COLOR.comment=计算下界光照时使用生物群系颜色。
+option.BLOCKLIGHT_TEMPERATURE=挡光温度
+option.BLOCKLIGHT_TEMPERATURE.comment=街区灯的色温。较低的值较暖（烛光），较高的值较冷（日光）。
+option.LIGHTNING_FLASH_INTENSITY.comment=调整闪电期间云照明的亮度。
+option.LIGHTNING_FLASH.comment=在雷暴期间向云层添加闪光。
+option.TRANSMITTANCE_STEPS=透射步长
+option.TRANSMITTANCE_STEPS.comment=用于烘焙大气透射率查找表的积分步骤数。地平线附近越高，越平滑，但代价是重新加载时间。
+option.MULTISCATTER_STEPS=多重分散步骤
+option.MULTISCATTER_STEPS.comment=用于烘焙大气多重散射查找表的积分步骤数。越高越流畅，但代价是重新加载时间。
+option.MULTISCATTER_STRENGTH=多重散射强度
+option.MULTISCATTER_STRENGTH.comment=缩放天空中多重散射的量。较低的值使天空变暗，较高的值使天空变亮。
+option.SKYVIEW_STEPS=观景台阶
+option.SKYVIEW_STEPS.comment=用于烘焙大气 Skyview 查找表的光线行进步骤数。越高越流畅，但代价是重新加载时间。
+option.ALTERNATIVE_OZONE_CURVE=替代臭氧曲线
+option.ALTERNATIVE_OZONE_CURVE.comment=使用三角形臭氧层而不是默认曲线。在日出和日落时改变天空颜色。
+option.CALCULATE_BOUNCED_LIGHT=计算反射光
+option.CALCULATE_BOUNCED_LIGHT.comment=将从行星表面反射的阳光添加到多重散射查找表中。
+option.RENDER_BELOW_HORIZON=地平面
+option.RENDER_BELOW_HORIZON.comment=可見地平線以下的行星表面
+option.OZONE_DENSITY=密度
+option.OZONE_DENSITY.comment=缩放大气臭氧密度剖面。强烈影响日出和日落时的天空颜色。
+option.OZONE_COLOR_R=§c▍§f红色
+option.OZONE_COLOR_R.comment=红色通道中的臭氧吸收强度。与绿色和蓝色一起近似查普伊斯吸收带。
+option.OZONE_COLOR_G=§a▍§f绿色
+option.OZONE_COLOR_G.comment=绿色通道中的臭氧吸收强度。
+option.OZONE_COLOR_B=§9▍§f蓝色
+option.OZONE_COLOR_B.comment=蓝色通道中的臭氧吸收强度。
+option.RAINBOWS.comment=当天气和阳光条件允许时，会出现彩虹。
+option.ATMOSPHERE_RAIN_DESATURATION=大气降水饱和度
+option.ATMOSPHERE_RAIN_DESATURATION.comment=下雨时降低大气饱和度，使雨看起来更冷
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=去饱和强度
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=调整大气雨去饱和度的强度
+suffix.CLOUDS_CUMULUS_DEPTH=米
+option.CLOUDS_CUMULUS_COVERAGE_BIAS=覆盖偏差
+option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=改变积云天气图的覆盖阈值；负值意味着更多的云
+option.CLOUDS_NOCTILUCENT.comment=实现高空夜光云。
+option.MATERIAL_MAPPING_MODE=材质贴图模式
+option.MATERIAL_MAPPING_MODE.comment=选择使用哪些材料属性。内置镜面反射对某些块使用硬编码值，其他模式使用资源包提供的贴图。如果您使用“PBR”资源包，请启用“镜面贴图”或“法线贴图”
+value.MATERIAL_MAPPING_MODE.0=关闭
+value.MATERIAL_MAPPING_MODE.1=内置镜面反射
+value.MATERIAL_MAPPING_MODE.2=镜面反射贴图
+value.MATERIAL_MAPPING_MODE.3=法线贴图
+value.MATERIAL_MAPPING_MODE.4=镜面反射 + 法线
+option.POM.comment=为支持的资源包纹理启用视差遮挡映射。
+option.SSS_MODE=次表面散射
+option.SSS_MODE.comment=设置次表面散射模式。硬编码对某些块（例如叶子）使用内置值，LabPBR 使用 LabPBR 资源包的 SSS 通道，OldPBR 使用 OldPBR 镜面贴图的 alpha 通道。
+value.SSS_MODE.0=关闭
+value.SSS_MODE.1=硬编码
+value.SSS_MODE.2=硬编码 + LabPBR
+value.SSS_MODE.3=硬编码+旧PBR
+value.SSS_MODE.4=仅实验室PBR
+value.SSS_MODE.5=仅旧PBR
+option.WETNESS_MODE=湿润模式
+option.WETNESS_MODE.comment=控制下雨时表面的湿润程度。水坑在适当的地方形成水坑，到处都湿润雨水可以到达的每一个表面。
+value.WETNESS_MODE.WETNESS_MODE_OFF=关闭
+value.WETNESS_MODE.WETNESS_MODE_PUDDLES=水坑
+value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=无处不在
+option.RAIN_RIPPLE_SPEED=波纹速度
+option.RAIN_RIPPLE_SPEED.comment=调整为水坑表面设置动画的雨波纹的速度。
+option.POM_SLOPE_NORMALS.comment=根据陡坡上的高度场近似表面法线。推荐用于较低分辨率的资源包
+option.POM_DEPTH_WRITE=深度写入
+option.POM_DEPTH_WRITE.comment=将 POM 追踪的表面深度写入深度缓冲区，以便视差表面可以被前面的几何体正确遮挡。需要 POM。
+option.WATER_WAVES.comment=在水面上启用动画波浪图案。
+option.BLOOM_UPSAMPLING_FILTER.comment=选择放大光晕效果时使用的滤镜。
+value.BLOOM_UPSAMPLING_FILTER.texture=双线性
+value.BLOOM_UPSAMPLING_FILTER.bicubic_filter=双三次
+option.BLOOM_SPREAD.comment=调整花朵的扩散程度
+option.MOTION_BLUR_SAMPLES=样品
+option.MOTION_BLUR_SAMPLES.comment=用于运动模糊的样本数。值越高，模糊效果越平滑，但性能成本也越高
+screen.motion_blur=运动模糊
+option.VIGNETTE_START=开始
+option.VIGNETTE_START.comment=距屏幕中心的距离（晕影开始变暗的位置）
+option.VIGNETTE_END=结束
+option.VIGNETTE_END.comment=晕影达到最大强度时距屏幕中心的距离
+option.VIGNETTE_EXPONENT=指数
+option.VIGNETTE_EXPONENT.comment=调整晕影的衰减曲线
+screen.vignette=小插图
+option.FRAMING_TOOL=启用
+option.FRAMING_TOOL.comment=在最终图像上绘制合成叠加层以帮助构建屏幕截图。它不会改变场景本身。
+option.FRAMING_THIRDS_GUIDELINES=三分线指南
+option.FRAMING_THIRDS_GUIDELINES.comment=在屏幕上绘制三分法网格
+option.FRAMING_ASPECT_RATIO_GUIDELINES=纵横比指南
+option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=绘制常见电影宽高比的信箱指南（1.85:1、2:1 和 2.39:1）
+option.FRAMING_HORIZONTAL_RATIO=水平比例
+option.FRAMING_HORIZONTAL_RATIO.comment=设置取景点的水平位置
+option.FRAMING_VERTICAL_RATIO=垂直比例
+option.FRAMING_VERTICAL_RATIO.comment=设置取景点的垂直位置
+option.FRAMING_CENTER=中心
+option.FRAMING_CENTER.comment=将取景点从选定的水平和垂直比率 (0.0) 混合到精确的屏幕中心 (1.0)。
+screen.framing_tool=框架工具
+option.PURKINJE_SHIFT_EXPONENT=指数
+option.PURKINJE_SHIFT_EXPONENT.comment=调整弱光条件下浦肯野转变的速度
+option.PURKINJE_R=§c▍ §f红色调
+option.PURKINJE_G=§a▍ §f绿色色调
+option.PURKINJE_B=§b▍ §f蓝色色调
+screen.purkinje_shift=浦肯野位移
+option.ADVANCED_EXPOSURE.comment=使用亮度直方图调整场景的曝光。
+option.LOCAL_EXPOSURE.comment=使每个像素的曝光适应周围区域。
+option.EMISSION_MODE=发射模式
+option.EMISSION_MODE.comment=选择使用哪些发射源。
+value.EMISSION_MODE.EMISSION_MODE_OFF=关闭
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED=硬编码
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=硬编码 + LabPBR
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=硬编码+旧PBR
+value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=仅实验室PBR
+value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=仅旧PBR
+option.DOF_FOCUS_MODE=对焦模式
+option.DOF_FOCUS_MODE.comment=选择相机选择焦距的方式。手动模式使用固定焦距，亮度模式使用视频设置菜单中的亮度滑块移动焦点。
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=自动
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=手册
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=手动+亮度
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=自动+亮度
+option.DOF_FOCUS_DISTANCE=焦距
+option.DOF_FOCUS_DISTANCE.comment=景深的焦距（以米为单位），由手动对焦模式使用。
+suffix.DOF_FOCUS_DISTANCE=米
+option.DOF_CHROMATIC_DISPERSION=色散
+option.DOF_CHROMATIC_DISPERSION.comment=将离焦高光分解为红/绿/蓝边纹，模拟镜头色差。
+option.DOF_DISPERSION_SCALE=半音偏移比例
+option.DOF_DISPERSION_SCALE.comment=控制颜色通道为 DOF 色散分离的距离。
+option.DOF_SHOW_FOCUS_PLANE=显示焦平面
+option.DOF_SHOW_FOCUS_PLANE.comment=用绿色突出显示对焦平面，以便您可以准确地看到相机的对焦位置。
+option.DOF_SENSOR_WIDTH=传感器宽度（毫米）
+option.DOF_SENSOR_WIDTH.comment=虚拟相机传感器宽度（以毫米为单位）。更宽的传感器在相同光圈值下产生更浅的景深；仅影响景深。
+suffix.DOF_SENSOR_WIDTH=毫米
+option.DOF_FSTOP=F 制光圈
+option.DOF_FSTOP.comment=相机光圈。光圈值越低，景深越浅、越模糊；仅影响景深。
+option.DOF_FOCUS_HALFLIFE=焦点半条命
+option.DOF_FOCUS_HALFLIFE.comment=当拍摄对象距离发生变化时，相机重新对焦的速度。值越低，速度越快；值越高越平滑；仅影响景深。
+option.DOF_ANAMORPHIC_STRETCH=变形拉伸
+option.DOF_ANAMORPHIC_STRETCH.comment=水平缩放虚拟传感器。拉伸离焦散景高光，并加宽镜头光晕鬼影和光晕，模拟变形镜头。
+suffix.DOF_ANAMORPHIC_STRETCH=x
+option.DSSAO_ENABLED                   = SSAO
+option.TAAU_MIN_SAMPLE_WEIGHT=Minimum Sample Weight
+option.TAAU_CONFIDENCE_REJECTION=Confidence Rejection
+option.TAAU_FLICKER_REDUCTION=Flicker Reduction
+option.TAA_OFFCENTER_REJECTION=Off-Center Rejection
+value.sspt_spp.7                       = 7
+value.sspt_spp.8                       = 8
+option.CONTACT_SHADOWS=Contact Shadows
+option.CONTACT_SHADOWS.comment=Screenspace contact shadows on direct sunlight and moonlight.
+option.DSSAO_ENABLED.comment           = Only used for small-scale indirect shadowing when SSPT is in use to mitigate detail loss caused by the SSPT filter. Controls the usage of SSAO as a fallback when SSPT is disabled.
+option.TAAU_MIN_SAMPLE_WEIGHT.comment=Sets the minimum current-frame contribution for TAAU. Higher values reduce ghosting but can increase flicker.
+option.TAAU_CONFIDENCE_REJECTION.comment=Controls how strongly reconstruction confidence reduces the current-frame contribution. Higher values favor history more when reconstruction confidence is low.
+option.TAAU_FLICKER_REDUCTION.comment=Reduces current-frame contribution when history is safely inside the neighborhood bounds. Higher values reduce flicker but can increase ghosting.
+option.TAA_OFFCENTER_REJECTION.comment=Reduces history influence when reprojection lands between pixel centers. Higher values improve motion response but can increase shimmer.

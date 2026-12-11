@@ -1,0 +1,27 @@
+#version 400 compatibility
+
+/*
+====================================================================================================
+
+    Copyright (C) 2026 FourthEcho
+
+    All Rights Reserved unless otherwise explicitly stated.
+
+    By downloading this you have agreed to the license and terms of use.
+    These can be found inside the included license-file.
+
+    Violating these terms may be penalized with actions according to the Digital Millennium
+    Copyright Act (DMCA), the Information Society Directive and/or similar laws
+    depending on your country.
+
+====================================================================================================
+*/
+
+#define WORLD_END
+#define fsh
+#define MOTION_BLUR_PASS
+
+layout(location = 0) out vec3 scene_color;
+/* RENDERTARGETS: 0 */
+
+#include "/program/post/lens/lens2.fsh"
