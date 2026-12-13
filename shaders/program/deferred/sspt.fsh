@@ -112,13 +112,12 @@ ivec2 full_res_texel(vec2 coord, sampler2D sampler) {
     return clamp(ivec2(coord * vec2(size) * taau_render_scale), ivec2(0), active_size - 1);
 }
 
-vec3 ray_hit(vec3 screen_pos, float ray_depth_step, vec2 origin_screen_uv) {
+vec3 ray_hit(vec3 screen_pos, float ray_view_depth, float ray_depth_step, ivec2 origin_texel) {
     if (screen_pos.z <= 0.0 || clamp01(screen_pos.xy) != screen_pos.xy) {
         return vec3(1.1);
     }
 
     ivec2 sample_texel = full_res_texel(screen_pos.xy, combined_depth_tex);
-    ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
     if (all(equal(sample_texel, origin_texel))) {
         return vec3(1.1);
     }
@@ -137,10 +136,6 @@ vec3 ray_hit(vec3 screen_pos, float ray_depth_step, vec2 origin_screen_uv) {
     float hit_view_depth = screen_to_view_space_depth(
         combined_projection_matrix_inverse,
         depth_sample
-    );
-    float ray_view_depth = screen_to_view_space_depth(
-        combined_projection_matrix_inverse,
-        screen_pos.z
     );
 
     float depth_delta = ray_view_depth - hit_view_depth;
@@ -171,16 +166,27 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
     }
 
     vec3 end_position = position + direction * ray_length;
-    vec3 screen_position = view_to_screen_space(
-        combined_projection_matrix,
-        position,
-        true
-    );
-    vec3 end_screen_position = view_to_screen_space(
-        combined_projection_matrix,
-        end_position,
-        true
-    );
+    vec4 start_clip = combined_projection_matrix * vec4(position, 1.0);
+    vec4 end_clip = combined_projection_matrix * vec4(end_position, 1.0);
+    if (start_clip.w <= eps || end_clip.w <= eps) {
+        return vec3(1.1);
+    }
+
+    float start_rcp_w = rcp(start_clip.w);
+    float end_rcp_w = rcp(end_clip.w);
+    vec3 start_ndc = start_clip.xyz * start_rcp_w;
+    vec3 end_ndc = end_clip.xyz * end_rcp_w;
+#ifdef TAA
+#ifdef TAAU
+    vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
+#else
+    vec2 jitter_offset = taa_offset * 0.66;
+#endif
+    start_ndc.xy += jitter_offset;
+    end_ndc.xy += jitter_offset;
+#endif
+    vec3 screen_position = start_ndc * 0.5 + 0.5;
+    vec3 end_screen_position = end_ndc * 0.5 + 0.5;
 
     if (clamp01(screen_position.xy) != screen_position.xy) {
         return vec3(1.1);
@@ -204,16 +210,8 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
         return vec3(1.1);
     }
 
-    vec4 start_clip = combined_projection_matrix * vec4(position, 1.0);
-    vec4 end_clip = combined_projection_matrix * vec4(end_position, 1.0);
-    if (start_clip.w <= eps || end_clip.w <= eps) {
-        return vec3(1.1);
-    }
-
-    vec3 start_over_w = position / start_clip.w;
-    vec3 end_over_w = end_position / end_clip.w;
-    float start_rcp_w = rcp(start_clip.w);
-    float end_rcp_w = rcp(end_clip.w);
+    float start_z_over_w = position.z * start_rcp_w;
+    float end_z_over_w = end_position.z * end_rcp_w;
 
     float pixel_distance = length(screen_delta * view_res) * t_exit;
     float distance_steps = ceil(ray_length / 0.25);
@@ -223,6 +221,7 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
         float(max_steps)
     ));
     float step_t = t_exit / float(step_count);
+    ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
 
     for (int i = 0; i < max_steps; ++i) {
         if (i >= step_count) break;
@@ -232,20 +231,17 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
         float rcp_w = mix(start_rcp_w, end_rcp_w, t);
         float next_rcp_w = mix(start_rcp_w, end_rcp_w, next_t);
 
-        vec3 sample_view = mix(start_over_w, end_over_w, t) / rcp_w;
-        vec3 next_view = mix(start_over_w, end_over_w, next_t) / next_rcp_w;
-        vec3 sample_screen = view_to_screen_space(
-            combined_projection_matrix,
-            sample_view,
-            true
-        );
+        float sample_view_z = mix(start_z_over_w, end_z_over_w, t) / rcp_w;
+        float next_view_z = mix(start_z_over_w, end_z_over_w, next_t) / next_rcp_w;
+        vec3 sample_screen = mix(screen_position, end_screen_position, t);
 
         if (clamp01(sample_screen.xy) != sample_screen.xy) break;
 
         vec3 hit = ray_hit(
             sample_screen,
-            abs(next_view.z - sample_view.z),
-            origin_screen_uv
+            -sample_view_z,
+            abs(next_view_z - sample_view_z),
+            origin_texel
         );
         if (hit.z < 1.0 || clamp01(hit.xy) == hit.xy) return hit;
     }
@@ -280,15 +276,34 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
     step_vector *= step_mult;
 
     vec3 sample_pos = position + step_vector * (0.25 + 0.25 * noise);
+    vec4 sample_clip = combined_projection_matrix * vec4(sample_pos, 1.0);
+    vec4 step_clip = combined_projection_matrix * vec4(step_vector, 0.0);
+    float sample_view_z = sample_pos.z;
+    float ray_depth_step = abs(step_vector.z);
+    ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
+
+#ifdef TAA
+#ifdef TAAU
+    vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
+#else
+    vec2 jitter_offset = taa_offset * 0.66;
+#endif
+#endif
 
     for (int i = 0; i < max_steps; ++i) {
-        vec3 screen_pos = view_to_screen_space(combined_projection_matrix, sample_pos, true);
+        if (sample_clip.w <= eps) break;
+        vec3 ndc_pos = sample_clip.xyz * rcp(sample_clip.w);
+#ifdef TAA
+        ndc_pos.xy += jitter_offset;
+#endif
+        vec3 screen_pos = ndc_pos * 0.5 + 0.5;
         if (clamp01(screen_pos.xy) != screen_pos.xy) break;
 
-        vec3 hit = ray_hit(screen_pos, abs(step_vector.z), origin_screen_uv);
+        vec3 hit = ray_hit(screen_pos, -sample_view_z, ray_depth_step, origin_texel);
         if (hit.z < 1.0 || clamp01(hit.xy) == hit.xy) return hit;
 
-        sample_pos += step_vector;
+        sample_clip += step_clip;
+        sample_view_z += step_vector.z;
     }
 
     return vec3(1.1);
@@ -641,7 +656,8 @@ void main() {
 
     vec2 light_levels = unpack_unorm_2x8(gbuffer_data_0.w);
 
-    float roughness = clamp01(texelFetch(colortex19, gbuffer_texel, 0).a);
+    vec4 emission_data = texelFetch(colortex19, gbuffer_texel, 0);
+    float roughness = clamp01(emission_data.a);
     float f0 = clamp01(texelFetch(colortex27, gbuffer_texel, 0).a);
 
     vec3 raw_emitter;
@@ -663,13 +679,11 @@ void main() {
 
     // Blocklight gate for the SSPT GI injection, gated by the vanilla
     // lightmap level and the temporally stabilised contact AO
-    float blocklight_level = unpack_unorm_2x8(gbuffer_data_0.w).x;
+    float blocklight_level = light_levels.x;
     float contact_ao = clamp01(texture(colortex6, uv).x);
     float emitter_max = max_of(raw_emitter);
     float emitter_avg = dot(raw_emitter, vec3(1.0 / 3.0));
-    float surface_emission = max_of(
-        max0(texelFetch(colortex19, gbuffer_texel, 0).rgb)
-    );
+    float surface_emission = max_of(max0(emission_data.rgb));
     const float scene_to_emitter_scale = 128.0 / 7.0;
     float lightmap_fade = clamp01(
         1.0 - max(mix(emitter_max, emitter_avg, 0.41), surface_emission) * scene_to_emitter_scale

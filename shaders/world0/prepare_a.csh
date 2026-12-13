@@ -74,9 +74,9 @@ vec3 get_moon_light_color() { return get_moon_exposure() * get_moon_tint(); }
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 // Iris parses workGroups as literal integers (Integer.parseInt), so these
-// must be hardcoded. Keep in sync with AERIAL_PERSPECTIVE_RES (96) and
-// AERIAL_PERSPECTIVE_SLICES (32): ceil(96 / 8) = 12 per XY axis.
-const ivec3 workGroups = ivec3(12, 12, 32);
+// must be hardcoded. Keep in sync with AERIAL_PERSPECTIVE_RES (96): ceil(96 / 8) = 12
+// per XY axis. A single Z group marches all AP_SLICES sequentially along each ray.
+const ivec3 workGroups = ivec3(12, 12, 1);
 
 layout(rgba16f) writeonly uniform image3D atmosphere_aerial_perspective_lut;
 
@@ -267,149 +267,177 @@ FogPhase ap_fog_phase(float nu, float angular_radius) {
     return phase;
 }
 
-void ap_integrate(
+void ap_march_and_store(
+    ivec2 pixel,
     vec3 world_position,
     vec3 world_direction,
-    float t_max,
-    int step_count,
+    float max_fog_distance,
     vec3 sun_color,
     vec3 moon_color,
     OverworldFogParameters fog_params,
-    vec3 ambient_color,
-    out vec3 luminance,
-    out float opacity
+    vec3 ambient_color
 ) {
-    luminance = vec3(0.0);
-    opacity = 0.0;
-    if (t_max <= 0.0) {
-        return;
-    }
-
-    float nu_sun = dot(world_direction, sun_dir);
-    float nu_moon = dot(world_direction, moon_dir);
-    vec3 rayleigh_ph_sun = rayleigh_phase(nu_sun);
-    vec3 rayleigh_ph_moon = rayleigh_phase(nu_moon);
-    vec3 mie_ph_sun = ap_mie_phase_sun(nu_sun);
-    vec3 mie_ph_moon = ap_mie_phase_moon(nu_moon);
-
-    FogPhase fog_ph_sun = ap_fog_phase(nu_sun, AP_SUN_ANGULAR_RADIUS);
-
-    // Broaden the moon's fog lobe so the 32x32 screen-space LUT can resolve it;
-    // a razor-thin lobe aliases into camera-moving bands. The sky lobe is unchanged.
-    FogPhase fog_ph_moon = ap_fog_phase(
-        nu_moon,
-        max(AP_MOON_ANGULAR_RADIUS * 4.0, 0.10)
-    );
-
-    float evening_glow
-        = 0.75 * linear_step(0.05, 1.0, exp(-300.0 * sqr(sun_dir.y + 0.02)));
-
     float sun_visibility = smoothstep(-0.05, 0.15, sun_dir.y);
     float moon_visibility = 1.0 - sun_visibility;
+    bool sun_active = sun_visibility > eps;
+    bool moon_active = moon_visibility > eps;
+
+    vec3 rayleigh_ph_sun = vec3(0.0);
+    vec3 mie_ph_sun = vec3(0.0);
+    FogPhase fog_ph_sun;
+    float evening_glow = 0.0;
+    if (sun_active) {
+        float nu_sun = dot(world_direction, sun_dir);
+        rayleigh_ph_sun = rayleigh_phase(nu_sun);
+        mie_ph_sun = ap_mie_phase_sun(nu_sun);
+        fog_ph_sun = ap_fog_phase(nu_sun, AP_SUN_ANGULAR_RADIUS);
+        evening_glow
+            = 0.75 * linear_step(0.05, 1.0, exp(-300.0 * sqr(sun_dir.y + 0.02)));
+    }
+
+    vec3 rayleigh_ph_moon = vec3(0.0);
+    vec3 mie_ph_moon = vec3(0.0);
+    FogPhase fog_ph_moon;
+    if (moon_active) {
+        float nu_moon = dot(world_direction, moon_dir);
+        rayleigh_ph_moon = rayleigh_phase(nu_moon);
+        mie_ph_moon = ap_mie_phase_moon(nu_moon);
+        // Broaden the moon's fog lobe so the 32x32 screen-space LUT can resolve it;
+        // a razor-thin lobe aliases into camera-moving bands. The sky lobe is unchanged.
+        fog_ph_moon = ap_fog_phase(
+            nu_moon,
+            max(AP_MOON_ANGULAR_RADIUS * 4.0, 0.10)
+        );
+    }
 
     vec3 throughput = vec3(1.0);
     vec3 L = vec3(0.0);
+    float t_prev = 0.0;
+    const float slice_depth_scale = AP_MAX_DEPTH / float(AP_SLICES);
 
-    float dt = t_max / float(step_count);
+    for (int z = 0; z < AP_SLICES; ++z) {
+        // Squared slice distribution: fine slices near the camera.
+        float slice = (float(z) + 0.5) / float(AP_SLICES);
+        slice = slice * slice * float(AP_SLICES);
+        float t_end = min(slice * slice_depth_scale, max_fog_distance);
+        float segment_len = t_end - t_prev;
 
-    for (int i = 0; i < step_count; ++i) {
-        float t = (float(i) + 0.5) * dt;
+        if (segment_len > 0.0) {
+            int sub_steps = (z == 0) ? 2 : 1;
+            float dt = segment_len / float(sub_steps);
 
-        vec3 position = world_position + world_direction * t;
-        vec3 fog_position = cameraPosition + world_direction * t;
+            for (int s = 0; s < sub_steps; ++s) {
+                float t = t_prev + (float(s) + 0.5) * dt;
 
-        vec3 density = ap_density(length(position));
-        vec3 extinction = ap_extinction(density);
+                vec3 position = world_position + world_direction * t;
+                vec3 fog_position = cameraPosition + world_direction * t;
+
+                vec3 density = ap_density(length(position));
+                vec3 extinction = ap_extinction(density);
 
 #ifdef VL
-        vec4 fog_density = air_fog_density(fog_position);
-        vec3 fog_rlh = fog_params.rayleigh_scattering_coeff * fog_density.x;
-        vec3 fog_mie = fog_params.mie_scattering_coeff * fog_density.y;
-        vec3 fog_mist = fog_params.mist_scattering_coeff * fog_density.z;
-        extinction += fog_params.rayleigh_scattering_coeff * fog_density.x
-            + fog_params.mie_extinction_coeff * fog_density.y
-            + fog_params.mist_extinction_coeff * fog_density.z
-            + fog_params.ozone_extinction_coeff * fog_density.w;
+                vec4 fog_density = air_fog_density(fog_position);
+                vec3 fog_rlh = fog_params.rayleigh_scattering_coeff * fog_density.x;
+                vec3 fog_mie = fog_params.mie_scattering_coeff * fog_density.y;
+                vec3 fog_mist = fog_params.mist_scattering_coeff * fog_density.z;
+                extinction += fog_params.rayleigh_scattering_coeff * fog_density.x
+                    + fog_params.mie_extinction_coeff * fog_density.y
+                    + fog_params.mist_extinction_coeff * fog_density.z
+                    + fog_params.ozone_extinction_coeff * fog_density.w;
 #endif
 
-        vec3 step_transmittance = exp2(-extinction * (dt * 1.44269504));
+                vec3 step_transmittance = exp2(-extinction * (dt * 1.44269504));
 
-        vec3 t_sun = ap_transmittance_to_light(position, sun_dir);
-        vec3 t_moon = ap_transmittance_to_light(position, moon_dir);
-        // Moonlight is kept neutral like the direct-light path: use the
-        // luminance of the transmittance so the long horizon path at moonrise
-        // cannot tint the volumetric fog yellow.
-        float moon_transmittance = dot(t_moon, luminance_weights_rec2020);
-        float shadow_sun = ap_earth_shadow(position, sun_dir);
-        float shadow_moon = ap_earth_shadow(position, moon_dir);
+                vec3 source_sun = vec3(0.0);
+                vec3 t_sun = vec3(0.0);
+                if (sun_active) {
+                    t_sun = ap_transmittance_to_light(position, sun_dir);
+                    float shadow_sun = ap_earth_shadow(position, sun_dir);
+                    source_sun = sun_color * sun_visibility * shadow_sun * t_sun
+                        * (AP_RAYLEIGH_COEFFICIENT * density.x * rayleigh_ph_sun
+                           + AP_MIE_ALBEDO * AP_MIE_COEFFICIENT * density.y * mie_ph_sun);
+                }
 
-        vec3 source_sun = sun_color * sun_visibility * shadow_sun * t_sun
-            * (AP_RAYLEIGH_COEFFICIENT * density.x * rayleigh_ph_sun
-               + AP_MIE_ALBEDO * AP_MIE_COEFFICIENT * density.y * mie_ph_sun);
-        vec3 source_moon = moon_color * moon_visibility * shadow_moon * moon_transmittance
-            * (AP_RAYLEIGH_COEFFICIENT * density.x * rayleigh_ph_moon
-               + AP_MIE_ALBEDO * AP_MIE_COEFFICIENT * density.y * mie_ph_moon);
+                vec3 source_moon = vec3(0.0);
+                float moon_transmittance = 0.0;
+                if (moon_active) {
+                    vec3 t_moon = ap_transmittance_to_light(position, moon_dir);
+                    // Moonlight is kept neutral like the direct-light path: use the
+                    // luminance of the transmittance so the long horizon path at moonrise
+                    // cannot tint the volumetric fog yellow.
+                    moon_transmittance = dot(t_moon, luminance_weights_rec2020);
+                    float shadow_moon = ap_earth_shadow(position, moon_dir);
+                    source_moon = moon_color * moon_visibility * shadow_moon * moon_transmittance
+                        * (AP_RAYLEIGH_COEFFICIENT * density.x * rayleigh_ph_moon
+                           + AP_MIE_ALBEDO * AP_MIE_COEFFICIENT * density.y * mie_ph_moon);
+                }
 
 #ifdef VL
-        vec3 mist_transmittance = vec3(1.0);
+                vec3 mist_transmittance = vec3(1.0);
 #ifdef AIR_FOG_MIST_ADVANCED_SHADING
-        if (fog_density.z > eps) {
-            mist_transmittance = mist_light_transmittance(
-                fog_position, fog_params.mist_extinction_coeff
-            );
-        }
+                if (fog_density.z > eps) {
+                    mist_transmittance = mist_light_transmittance(
+                        fog_position, fog_params.mist_extinction_coeff
+                    );
+                }
 #endif
 
-        // Mist-to-light transmittance only attenuates light that actually
-        // travelled through the mist; Rayleigh/Mie fog light is independent.
-        vec3 fog_direct_sun = (
-            fog_rlh * fog_ph_sun.rayleigh
-            + fog_mie * fog_ph_sun.mie
-            + fog_mist * fog_ph_sun.mist * mist_transmittance
-        );
-        vec3 fog_direct_moon = (
-            fog_rlh * fog_ph_moon.rayleigh
-            + fog_mie * fog_ph_moon.mie
-            + fog_mist * fog_ph_moon.mist * mist_transmittance
-        );
+                vec3 fog_ambient = (fog_rlh + fog_mie + fog_mist)
+                    * (2.0 * isotropic_phase) * eye_skylight * ambient_color;
+                vec3 fog_source = fog_ambient;
 
-        vec3 fog_ambient = (fog_rlh + fog_mie + fog_mist)
-            * (2.0 * isotropic_phase) * eye_skylight * ambient_color;
-
-        vec3 fog_source
-            = sun_color * t_sun * fog_direct_sun * sun_visibility * (1.0 + evening_glow)
-            + moon_color * moon_transmittance * fog_direct_moon * moon_visibility
-            + fog_ambient;
+                // Mist-to-light transmittance only attenuates light that actually
+                // travelled through the mist; Rayleigh/Mie fog light is independent.
+                if (sun_active) {
+                    vec3 fog_direct_sun = (
+                        fog_rlh * fog_ph_sun.rayleigh
+                        + fog_mie * fog_ph_sun.mie
+                        + fog_mist * fog_ph_sun.mist * mist_transmittance
+                    );
+                    fog_source += sun_color * t_sun * fog_direct_sun
+                        * sun_visibility * (1.0 + evening_glow);
+                }
+                if (moon_active) {
+                    vec3 fog_direct_moon = (
+                        fog_rlh * fog_ph_moon.rayleigh
+                        + fog_mie * fog_ph_moon.mie
+                        + fog_mist * fog_ph_moon.mist * mist_transmittance
+                    );
+                    fog_source += moon_color * moon_transmittance * fog_direct_moon
+                        * moon_visibility;
+                }
 #else
-        const vec3 fog_source = vec3(0.0);
+                const vec3 fog_source = vec3(0.0);
 #endif
 
-        vec3 source = source_sun + source_moon + fog_source;
-        vec3 integrated_source
-            = (source - source * step_transmittance)
-                / max(extinction, vec3(AP_EXTINCTION_EPS));
+                vec3 source = source_sun + source_moon + fog_source;
+                vec3 integrated_source
+                    = (source - source * step_transmittance)
+                        / max(extinction, vec3(AP_EXTINCTION_EPS));
 
-        L += throughput * integrated_source;
-        throughput *= step_transmittance;
+                L += throughput * integrated_source;
+                throughput *= step_transmittance;
+            }
+
+            t_prev = t_end;
+        }
+
+        float opacity = 1.0 - dot(throughput, vec3(1.0 / 3.0));
+        imageStore(
+            atmosphere_aerial_perspective_lut,
+            ivec3(pixel, z),
+            vec4(max(L, vec3(0.0)), clamp(opacity, 0.0, 1.0))
+        );
     }
-
-    luminance = L;
-    opacity = 1.0 - dot(throughput, vec3(1.0 / 3.0));
 }
 
 void main() {
-    ivec3 pixel = ivec3(gl_GlobalInvocationID.xy, 0);
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     if (pixel.x >= AP_RES || pixel.y >= AP_RES) {
         return;
     }
 
-    // Squared slice distribution: fine slices near the camera.
-    float slice = (float(gl_GlobalInvocationID.z) + 0.5) / float(AP_SLICES);
-    slice = slice * slice * float(AP_SLICES);
-    float t_max = slice * (AP_MAX_DEPTH / float(AP_SLICES));
-    int step_count = max(2, int(ceil(slice + 1.0)));
-
-    vec2 uv = (vec2(pixel.xy) + 0.5) / float(AP_RES);
+    vec2 uv = (vec2(pixel) + 0.5) / float(AP_RES);
     vec2 ndc = uv * 2.0 - 1.0;
     vec4 view = gbufferProjectionInverse * vec4(ndc, 1.0, 1.0);
     vec3 view_dir = normalize(view.xyz / view.w);
@@ -424,7 +452,7 @@ void main() {
 #endif
     vec3 world_position = vec3(0.0, view_height, 0.0);
 
-    // Clamp the segment to the fog volume: the planet surface below and the
+    // Clamp the ray to the fog volume: the planet surface below and the
     // fog top above. This keeps fog placement bounded like the volumetric pass.
     float r = length(world_position);
     float t_ground = -1.0;
@@ -438,33 +466,23 @@ void main() {
         t_top = (AP_PLANET_RADIUS + air_fog_volume_top - r) / world_dir.y;
     }
 
-    float fog_distance = t_max;
-    if (t_ground >= 0.0) fog_distance = min(fog_distance, t_ground);
-    if (t_top >= 0.0) fog_distance = min(fog_distance, t_top);
+    float max_fog_distance = AP_MAX_DEPTH;
+    if (t_ground >= 0.0) max_fog_distance = min(max_fog_distance, t_ground);
+    if (t_top >= 0.0) max_fog_distance = min(max_fog_distance, t_top);
 
     // Use the sky-map ambient colour directly so nighttime ambient fog
     // preserves its time-of-day brightness.
     ivec2 sky_texel = ivec2(191, 1);
     vec3 ambient_color = max0(texelFetch(colortex4, sky_texel, 0).rgb);
 
-    vec3 luminance;
-    float opacity;
-    ap_integrate(
+    ap_march_and_store(
+        pixel,
         world_position,
         world_dir,
-        fog_distance,
-        step_count,
+        max_fog_distance,
         get_sun_light_color(),
         get_moon_light_color(),
         get_fog_parameters(get_weather()),
-        ambient_color,
-        luminance,
-        opacity
-    );
-
-    imageStore(
-        atmosphere_aerial_perspective_lut,
-        ivec3(pixel.xy, int(gl_GlobalInvocationID.z)),
-        vec4(max(luminance, vec3(0.0)), clamp(opacity, 0.0, 1.0))
+        ambient_color
     );
 }

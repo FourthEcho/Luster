@@ -160,10 +160,33 @@ vec4 atrous(ivec2 texel, const int size) {
     float sigma_dist_mul = 2.0 - (1.0 / (1.0 + center_data.a / 64.0));
 
     mat2x3 variance = compute_variance_rgb(texel, center_color.rgb);
+    ivec2 buf_size = buffer_size();
+    vec2 inv_buf_size = 1.0 / vec2(buf_size);
+    ivec2 mat_size = textureSize(colortex20, 0);
+    ivec2 mat_active_size = clamp(
+        ivec2(ceil(vec2(mat_size) * taau_render_scale)),
+        ivec2(1),
+        mat_size
+    );
+
+    vec3 variance_std = sqrt(variance[1]);
     vec3 sigma_l = 1.0 / (
         sigma_mul * sspt_filter_strictness * sigma_dist_mul
-            * max(sqrt(variance[1]), vec3(1e-3))
+            * max(variance_std, vec3(1e-3))
         + sigma_bias * sigma_dist_mul
+    );
+    vec3 inv_color_std = 1.0 / clamp(variance_std, vec3(1e-2), vec3(2e2));
+    float inv_sqrt_size = inversesqrt(float(size));
+
+    // Precompute age-adaptive emitter guide scale outside the tap loop
+    float local_mean_luma = luminance(variance[0]);
+    float outlier_factor = clamp01(
+        (luminance(center_color.rgb) / max(local_mean_luma, 0.02) - 1.0) * 0.5
+    );
+    float emitter_guide_scale = mix(
+        mix(0.35, 1.5, clamp01(frames / 24.0)),
+        0.15,
+        outlier_factor
     );
 
     float normal_exp = mix(2.0, 8.0, clamp01(frames / 8.0)) * sspt_filter_normal_exp;
@@ -197,11 +220,12 @@ vec4 atrous(ivec2 texel, const int size) {
 
             if (x == 0 && y == 0) continue;
 
-            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, buffer_size()))) {
+            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, buf_size))) {
                 continue;
             }
 
-            vec4 current_data = fetch_gbuffer(p);
+            vec4 raw_gb = texelFetch(colortex22, p, 0);
+            vec4 current_data = vec4(raw_gb.rgb * 2.0 - 1.0, sqr(raw_gb.a) * far);
 
             // Reject taps that belong to a different surface. Without this,
             // bright emitter samples behind a foreground object leak onto it.
@@ -209,30 +233,33 @@ vec4 atrous(ivec2 texel, const int size) {
             if (tap_depth_delta > 0.5) continue;
 
             vec4 current_color = texelFetch(SSPT_COLOR_SAMPLER, p, 0);
+            ivec2 mat_p = clamp(
+                ivec2(((vec2(p) + 0.5) * inv_buf_size) * vec2(mat_active_size)),
+                ivec2(0),
+                mat_active_size - 1
+            );
             vec3 current_albedo = normalize(
-                texelFetch(colortex20, material_texel(p), 0).rgb + vec3(0.01)
+                texelFetch(colortex20, mat_p, 0).rgb + vec3(0.01)
             );
             float current_emission = luminance(
-                max0(texelFetch(colortex19, material_texel(p), 0).rgb)
+                max0(texelFetch(colortex19, mat_p, 0).rgb)
             );
             color_min = min(color_min, current_color.rgb);
             color_max = max(color_max, current_color.rgb);
 
-            vec3 color_delta = abs(center_color.rgb - current_color.rgb)
-                / clamp(sqrt(variance[1]), vec3(1e-2), vec3(2e2));
+            vec3 color_delta = abs(center_color.rgb - current_color.rgb) * inv_color_std;
 
             float dist_depth = tap_depth_delta * 8.0;
 
             float kernel_weight = atrous_kernel[x + 3] * atrous_kernel[y + 3];
-            vec3 spatial_weight = vec3(
-                kernel_weight
-                    * pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp)
-                    * pow(
-                        max0(dot(center_albedo, current_albedo)),
-                        albedo_weight_exp
-                    )
-                    * exp(-dist_depth / sqrt(float(size)))
-            );
+            float albedo_dot = max0(dot(center_albedo, current_albedo));
+            float albedo_w = albedo_dot * albedo_dot;
+            albedo_w *= albedo_w;
+            albedo_w *= albedo_w;
+
+            float spatial_base = kernel_weight
+                * pow(max0(dot(center_data.xyz, current_data.xyz)), normal_exp)
+                * albedo_w;
 
             // Relative, age-adaptive emitter guide. Early in the history the
             // guide is weak so fresh spikes can be smoothed; once stable it
@@ -242,19 +269,12 @@ vec4 atrous(ivec2 texel, const int size) {
             float emission_peak = max(center_emission, current_emission);
             float emission_delta = abs(center_emission - current_emission)
                 / max(emission_peak, 0.05);
-            float local_mean_luma = luminance(variance[0]);
-            float outlier_factor = clamp01(
-                (luminance(center_color.rgb) / max(local_mean_luma, 0.02) - 1.0) * 0.5
-            );
-            float emitter_guide_scale = mix(
-                mix(0.35, 1.5, clamp01(frames / 24.0)),
-                0.15,
-                outlier_factor
-            );
 
-            vec3 w = spatial_weight
-                * exp(-min(color_delta * sigma_l, vec3(max_delta)))
-                * exp(-emission_delta * emitter_guide_scale);
+            vec3 w = spatial_base * exp2(
+                (-dist_depth * inv_sqrt_size
+                 - emission_delta * emitter_guide_scale
+                 - min(color_delta * sigma_l, vec3(max_delta))) * 1.44269504
+            );
 
             total += current_color.rgb * w;
             float avg_w = dot(w, vec3(1.0 / 3.0));

@@ -119,12 +119,15 @@ vec3 spatial_color(ivec2 texel, out vec2 moments) {
     float luma_center = luminance(total_color);
     moments = vec2(luma_center, sqr(luma_center));
 
+    ivec2 max_texel = buffer_size() - 1;
+    float inv_luma_center = rcp(max(luma_center, 0.027));
+
     vec4 gbuffer = fetch_gbuffer(texel);
     for (int y = -2; y <= 2; ++y) {
         for (int x = -2; x <= 2; ++x) {
             if (x == 0 && y == 0) continue;
 
-            ivec2 tap = clamp_texel(texel + ivec2(x, y));
+            ivec2 tap = clamp(texel + ivec2(x, y), ivec2(0), max_texel);
 
             vec4 gb = fetch_gbuffer(tap);
 
@@ -135,13 +138,17 @@ vec3 spatial_color(ivec2 texel, out vec2 moments) {
                 float lum = luminance(current_color);
 
                 float dist_lum = abs(luma_center - lum);
-                    dist_lum = sqr(dist_lum) / max(luma_center, 0.027);
-                    dist_lum = clamp(dist_lum, 0.0, pi);
+                dist_lum = min(sqr(dist_lum) * inv_luma_center, pi);
 
-                float spatial_weight = exp(-0.25 * float(x * x + y * y));
-                float weight = spatial_weight
-                    * pow(max0(dot(gbuffer.xyz, gb.xyz)), 8.0)
-                    * exp(-depth_delta - sqrt(dist_lum) * rcp_pi);
+                float ndot = max0(dot(gbuffer.xyz, gb.xyz));
+                float ndot2 = ndot * ndot;
+                float ndot4 = ndot2 * ndot2;
+                float ndot8 = ndot4 * ndot4;
+
+                float weight = ndot8 * exp2(
+                    (-0.25 * float(x * x + y * y) - depth_delta - sqrt(dist_lum) * rcp_pi)
+                    * 1.44269504
+                );
 
                 total_color += current_color * weight;
                 moments += vec2(lum, sqr(lum)) * weight;
@@ -161,12 +168,14 @@ vec3 spatial_color_7x7(ivec2 texel, inout vec2 variance) {
     float center_luma = luminance(total_color);
     variance = vec2(center_luma, sqr(center_luma));
 
+    ivec2 max_texel = buffer_size() - 1;
+
     vec4 gbuffer = fetch_gbuffer(texel);
     for (int y = -3; y <= 3; ++y) {
         for (int x = -3; x <= 3; ++x) {
             if (x == 0 && y == 0) continue;
 
-            ivec2 tap = clamp_texel(texel + ivec2(x, y));
+            ivec2 tap = clamp(texel + ivec2(x, y), ivec2(0), max_texel);
 
             vec4 gb = fetch_gbuffer(tap);
 
@@ -174,9 +183,8 @@ vec3 spatial_color_7x7(ivec2 texel, inout vec2 variance) {
             if (depth_delta < 2.0) {
                 vec3 current_color = texelFetch(colortex21, tap, 0).rgb;
 
-                float spatial_weight = exp(-0.12 * float(x * x + y * y));
-                float weight = spatial_weight
-                    * pow(max0(dot(gbuffer.xyz, gb.xyz)), 2.0);
+                float spatial_weight = exp2((-0.12 * 1.44269504) * float(x * x + y * y));
+                float weight = spatial_weight * sqr(max0(dot(gbuffer.xyz, gb.xyz)));
                 float current_luma = luminance(current_color);
 
                 total_color += current_color * weight;
