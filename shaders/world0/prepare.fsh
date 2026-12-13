@@ -107,16 +107,16 @@ const vec3 sky_color = vec3(0.0);
 
 // ---- Weather map ----------------------------------------------------------------
 
-// Filtered sample of the noise texture's .z (Perlin-Worley) channel
+// Filtered sample of the Perlin-Worley noise texture
 float vol_noise_pw_cubic(vec2 pos) {
     pos *= 256.0;
     ivec2 location = ivec2(floor(pos));
 
     float samples[4] = float[4](
-        texelFetch(cloud_noise_sampler, location & 255, 0).z,
-        texelFetch(cloud_noise_sampler, (location + ivec2(1, 0)) & 255, 0).z,
-        texelFetch(cloud_noise_sampler, (location + ivec2(0, 1)) & 255, 0).z,
-        texelFetch(cloud_noise_sampler, (location + ivec2(1, 1)) & 255, 0).z
+        texelFetch(cloud_noise_sampler, location & 255, 0).x,
+        texelFetch(cloud_noise_sampler, (location + ivec2(1, 0)) & 255, 0).x,
+        texelFetch(cloud_noise_sampler, (location + ivec2(0, 1)) & 255, 0).x,
+        texelFetch(cloud_noise_sampler, (location + ivec2(1, 1)) & 255, 0).x
     );
 
     vec2 weights = cubic_smooth(fract(pos));

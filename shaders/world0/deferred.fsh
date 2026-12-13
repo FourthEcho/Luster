@@ -54,8 +54,6 @@ flat in OverworldFogParameters fog_params;
 //   Uniforms
 // ------------
 
-uniform sampler3D colortex6; // 3D bubbly worley noise
-
 uniform sampler2D depthtex1;
 
 uniform sampler2D colortex8; // cloud shadow map

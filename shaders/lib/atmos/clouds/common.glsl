@@ -22,11 +22,10 @@
 
 // ---- Noise textures (bound in shaders.properties) ---------------------------
 
-uniform sampler2D cloud_noise_sampler; // 2D noise, .z = Perlin-Worley (noise.png)
+uniform sampler2D cloud_noise_sampler; // 2D Perlin-Worley (noise.dat, 256^2 R8)
 uniform sampler3D cloud_shape_sampler; // 3D shape noise (noiseShape.dat, 128^3)
 uniform sampler3D cloud_erosion_sampler; // 3D erosion noise (noiseErosion.dat, 32^3)
-uniform sampler3D cloud_curl_sampler; // 3D curl noise (curl3D.dat, 64^3)
-uniform sampler3D worley_swirley_sampler; // 3D swirley worley noise (worleySwirley.dat, 64^3)
+uniform sampler3D cloud_curl_sampler; // 3D curl (.xyz) + swirley worley (.w) (curl3D.dat, 64^3 RGBA8)
 
 #if !defined PROGRAM_PREPARE
 uniform sampler2D colortex18; // baked weather map
@@ -190,10 +189,9 @@ vec3 vol_cloud_pos(vec3 pos) {
     return vol_pos;
 }
 
-// 2D noise sample (bilinear on the packed 2D noise texture); .z is
-// the Perlin-Worley channel and .x a plain value-noise channel
-vec3 vol_noise2d(vec2 pos) {
-    return texture(cloud_noise_sampler, pos).xyz;
+// 2D Perlin-Worley noise sample
+float vol_noise2d(vec2 pos) {
+    return texture(cloud_noise_sampler, pos).x;
 }
 
 vec3 vol_curl3d(vec3 pos) {
@@ -266,7 +264,7 @@ float vol_cloud_shape(vec3 pos, out vec2 type_parameters) {
 
     float coverage_bias = local_coverage + CLOUDS_CUMULUS_COVERAGE_BIAS + dynamic_bias - (weathermap.z * 0.2 * anvil_elevation);
 
-    float coverage = vol_noise2d(pos.xz * 0.24).z;
+    float coverage = vol_noise2d(pos.xz * 0.24);
     coverage = mix(coverage, sqrt(weathermap.z), weathermap.z * (0.8 + anvil_elevation * 0.2));
     coverage = max0(coverage - coverage_bias) * rcp(1.0 - clamp01(coverage_bias) * 0.999);
 
@@ -879,7 +877,7 @@ float clouds_altocumulus_density(vec3 pos) {
 
     // 3D worley noise for detail
     float worley
-        = texture(worley_swirley_sampler, (pos + 0.2 * wind) * 0.003).x;
+        = texture(cloud_curl_sampler, (pos + 0.2 * wind) * 0.003).w;
 #else
     const float worley = 0.5;
 #endif
@@ -1658,9 +1656,9 @@ float clouds_cumulus_congestus_density(vec3 pos) {
 
     // 3D worley noise for detail
     float worley_0
-        = texture(worley_swirley_sampler, (pos + 0.2 * wind) * 0.00005).x;
+        = texture(cloud_curl_sampler, (pos + 0.2 * wind) * 0.00005).w;
     float worley_1
-        = texture(worley_swirley_sampler, (pos + 0.4 * wind) * 0.00023).x;
+        = texture(cloud_curl_sampler, (pos + 0.4 * wind) * 0.00023).w;
 #else
     const float worley_0 = 0.5;
 

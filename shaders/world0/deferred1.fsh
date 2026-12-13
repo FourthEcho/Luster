@@ -48,8 +48,6 @@ flat in CloudsParameters clouds_params;
 //   Uniforms
 // ------------
 
-uniform sampler3D colortex6; // 3D bubbly worley noise
-
 uniform sampler2D colortex8; // cloud shadow map
 
 uniform sampler2D depthtex1;
