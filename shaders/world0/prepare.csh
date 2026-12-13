@@ -24,6 +24,9 @@
 #include "/lib/atmos/air/constants.glsl"
 #include "/lib/util/math.glsl"
 #include "/lib/util/phaseFunctions.glsl"
+#if defined(RENDER_BELOW_HORIZON) && defined(PLANET_SURFACE_PROXY)
+#include "/lib/brdf/hammon.glsl"
+#endif
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 const ivec3 workGroups = ivec3(24, 14, 1);
@@ -200,6 +203,53 @@ float skyview_nearest_positive_root(vec2 roots) {
 }
 
 #if defined(RENDER_BELOW_HORIZON) && defined(PLANET_SURFACE_PROXY)
+float skyview_distribution_ggx(float NoH_sq, float alpha_sq) {
+    alpha_sq = max(alpha_sq, 1e-6);
+    return alpha_sq / (pi * sqr(1.0 - NoH_sq + NoH_sq * alpha_sq));
+}
+
+float skyview_v2_smith_ggx(float NoL, float NoV, float alpha_sq) {
+    float ggx_l = NoV * sqrt((-NoL * alpha_sq + NoL) * NoL + alpha_sq);
+    float ggx_v = NoL * sqrt((-NoV * alpha_sq + NoV) * NoV + alpha_sq);
+    return 0.5 / max(ggx_l + ggx_v, 1e-6);
+}
+
+// Karis 2013 spherical area-light GGX specular for sun/moon angular discs.
+float skyview_planet_specular(
+    float NoL,
+    float NoV,
+    float NoH,
+    float LoH,
+    float roughness,
+    float f0,
+    float light_radius
+) {
+    if (NoL <= 0.0 || NoV <= 0.0) {
+        return 0.0;
+    }
+
+    float alpha = roughness * roughness;
+    float alpha_prime = clamp(alpha + 0.5 * light_radius, 0.0, 1.0);
+    float alpha_sq = alpha * alpha;
+    float alpha_prime_sq = alpha_prime * alpha_prime;
+
+    // Energy-preserving normalization for the broadened NDF.
+    float norm = alpha_sq / max(alpha_prime_sq, 1e-6);
+    float d = skyview_distribution_ggx(NoH * NoH, alpha_prime_sq) * norm;
+    float v = skyview_v2_smith_ggx(max(NoL, 1e-3), max(NoV, 1e-3), alpha_sq);
+    float f = fresnel_dielectric(LoH, f0).x;
+
+    // Single-pass GGX multi-scattering energy compensation (Turquin 2019).
+    float ess = clamp(
+        1.0 - 0.5 * roughness * (1.0 - 0.3 * NoV),
+        0.25,
+        1.0
+    );
+    float multi_scatter = 1.0 + f0 * (1.0 / ess - 1.0);
+
+    return NoL * d * v * f * multi_scatter;
+}
+
 vec3 skyview_reflected_sky(
     vec3 origin,
     vec3 dir,
@@ -356,13 +406,50 @@ vec3 skyview_integrate(
         vec3 ground_normal = normalize(ground_pos);
         vec3 lit_pos = ground_pos + ground_normal * SKYVIEW_SURFACE_OFFSET;
 
+        const float PLANET_ROUGHNESS = 0.62;
+        const float PLANET_F0 = 0.04;
+
+        vec3 view_vec = -world_direction;
+        vec3 half_sum = view_vec + light_dir;
+        float half_len_sq = dot(half_sum, half_sum);
+        vec3 half_vec = half_len_sq > 1e-6
+            ? half_sum * inversesqrt(half_len_sq)
+            : ground_normal;
         float n_dot_l = max(dot(ground_normal, light_dir), 0.0);
+        float n_dot_v = max(dot(ground_normal, view_vec), 1e-3);
+        float n_dot_h = max(dot(ground_normal, half_vec), 0.0);
+        float l_dot_v = dot(light_dir, view_vec);
+        float l_dot_h = max(dot(light_dir, half_vec), 0.0);
+
         vec3 transmittance_to_light
             = skyview_transmittance_to_light(lit_pos, light_dir);
         float shadow = skyview_earth_shadow(lit_pos, light_dir);
         vec3 ms_ambient
             = skyview_multiple_scattering(lit_pos, light_dir).rgb
             * MULTISCATTER_STRENGTH;
+
+        // Energy-conserving Hammon GGX diffuse + spherical area-light Smith-GGX
+        // specular for both sun and moon.
+        float diffuse_brdf = diffuse_hammon(
+            PLANET_ROUGHNESS,
+            PLANET_F0,
+            n_dot_l,
+            n_dot_v,
+            n_dot_h,
+            l_dot_v
+        );
+        float light_radius = is_sun
+            ? SKYVIEW_SUN_ANGULAR_RADIUS
+            : SKYVIEW_MOON_ANGULAR_RADIUS;
+        float specular_brdf = skyview_planet_specular(
+            n_dot_l,
+            n_dot_v,
+            n_dot_h,
+            l_dot_h,
+            PLANET_ROUGHNESS,
+            PLANET_F0,
+            light_radius
+        );
 
         // Diffuse sky-dome irradiance so the planet surface receives natural
         // skylight during day, twilight, and night rather than collapsing to
@@ -384,16 +471,19 @@ vec3 skyview_integrate(
             + vec3(0.08, 0.14, 0.26) * twilight_vis * 0.15
         );
 
+        vec3 direct_light = shadow * transmittance_to_light;
         vec3 ground_diffuse = (
-            (shadow * transmittance_to_light * n_dot_l + sky_irradiance) / pi
+            direct_light * diffuse_brdf * n_dot_l
+            + sky_irradiance * rcp_pi
             + ms_ambient
         ) * SKYVIEW_GROUND_ALBEDO;
+        vec3 ground_specular = direct_light * specular_brdf;
 
-        // Grazing-angle Fresnel reflection of the horizon atmosphere so the
-        // surface transitions smoothly into the horizon line without a black
-        // cliff.
-        float cos_theta_v = max(dot(-world_direction, ground_normal), 0.0);
-        float fresnel = mix(0.02, 1.0, pow5(1.0 - cos_theta_v));
+        // Exact dielectric Fresnel with roughness attenuation at steeper angles
+        // while preserving full horizon reflection as n_dot_v -> 0.
+        float grazing = pow5(1.0 - n_dot_v);
+        float fresnel = fresnel_dielectric(n_dot_v, PLANET_F0).x
+            * mix(1.0 - 0.6 * sqr(PLANET_ROUGHNESS), 1.0, grazing);
         vec3 reflected_dir = reflect(world_direction, ground_normal);
         vec3 reflected_sky = skyview_reflected_sky(
             lit_pos,
@@ -402,7 +492,8 @@ vec3 skyview_integrate(
             is_sun
         );
 
-        vec3 ground_radiance = mix(ground_diffuse, reflected_sky, fresnel);
+        vec3 ground_radiance
+            = mix(ground_diffuse, reflected_sky, fresnel) + ground_specular;
         luminance += throughput * ground_radiance;
     }
 #endif
