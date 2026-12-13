@@ -179,8 +179,13 @@ float shadow_sample_4tap(vec3 shadow_screen_pos, vec2 uv) {
     return shadow * 0.25;
 }
 
-vec2 blocker_search(vec3 scene_pos, float dither, bool has_sss) {
-    int step_count = has_sss ? SSS_STEPS : 3;
+vec2 blocker_search(
+    vec3 scene_pos,
+    float dither,
+    bool has_sss,
+    out vec3 sss_tint
+) {
+    int step_count = has_sss ? SSS_STEPS : 8;
 
     vec3 shadow_view_pos = transform(shadowModelView, scene_pos);
     vec3 shadow_clip_pos = project_ortho(shadowProjection, shadow_view_pos);
@@ -192,6 +197,7 @@ vec2 blocker_search(vec3 scene_pos, float dither, bool has_sss) {
     float depth_sum = 0.0;
     float weight_sum = 0.0;
     float depth_sum_sss = 0.0;
+    vec3 sss_tint_sum = vec3(0.0);
 
     for (int i = 0; i < step_count; ++i) {
         vec2 offset = vogel_disc_sample(i, step_count, dither * tau) * radius;
@@ -199,19 +205,43 @@ vec2 blocker_search(vec3 scene_pos, float dither, bool has_sss) {
         uv /= get_distortion_factor(uv);
         uv = uv * 0.5 + 0.5;
 
-        float depth = texelFetch(shadowtex0, ivec2(uv * shadow_map_res), 0).x;
+        ivec2 texel = clamp(
+            ivec2(uv * shadow_map_res),
+            ivec2(0),
+            ivec2(shadow_map_res - 1)
+        );
+        float depth = texelFetch(shadowtex0, texel, 0).x;
         float weight = step(depth, ref_z);
 
         depth_sum += weight * depth;
         weight_sum += weight;
         depth_sum_sss += max0(ref_z - depth);
+
+#ifdef SHADOW_COLOR
+        if (has_sss) {
+            vec3 sample_color = texelFetch(shadowcolor0, texel, 0).rgb * 4.0;
+            float has_tint = weight * step(eps, max_of(sample_color));
+            sss_tint_sum += mix(vec3(1.0), sample_color, has_tint);
+        }
+#endif
     }
+
+#ifdef SHADOW_COLOR
+    sss_tint = has_sss ? sss_tint_sum * rcp(float(step_count)) : vec3(1.0);
+#else
+    sss_tint = vec3(1.0);
+#endif
 
     float blocker_depth = weight_sum == 0.0 ? 0.0 : depth_sum / weight_sum;
     float sss_depth = -shadowProjectionInverse[2].z * depth_sum_sss
         * rcp(SHADOW_DEPTH_SCALE * float(step_count));
 
     return vec2(blocker_depth, sss_depth);
+}
+
+vec2 blocker_search(vec3 scene_pos, float dither, bool has_sss) {
+    vec3 unused_tint;
+    return blocker_search(scene_pos, dither, has_sss, unused_tint);
 }
 
 vec3 shadow_basic(vec3 shadow_screen_pos) {
@@ -241,6 +271,45 @@ vec3 shadow_basic(vec3 shadow_screen_pos) {
 #endif
 }
 
+#ifdef SHADOW_COLOR
+vec3 shadow_sample_color_bilinear(
+    vec3 shadow_screen_pos_translucent,
+    vec2 uv_translucent
+) {
+    vec2 pos_texel = uv_translucent * shadow_map_res - 0.5;
+    ivec2 base_texel = clamp(
+        ivec2(floor(pos_texel)),
+        ivec2(0),
+        ivec2(shadow_map_res - 2)
+    );
+    vec2 f = clamp01(pos_texel - vec2(base_texel));
+    vec2 gather_uv = (vec2(base_texel) + 1.0) * shadow_map_pixel_size;
+
+    vec4 solid_occ = textureGather(
+        shadowtex1,
+        gather_uv,
+        shadow_screen_pos_translucent.z
+    ).wzxy;
+    vec4 trans_depth = textureGather(shadowtex0, gather_uv, 0).wzxy;
+    vec4 trans_occ = step(shadow_screen_pos_translucent.z, trans_depth);
+
+    vec3 c00 = trans_occ.x >= solid_occ.x
+        ? vec3(1.0)
+        : texelFetch(shadowcolor0, base_texel + ivec2(0, 0), 0).rgb * 4.0;
+    vec3 c10 = trans_occ.y >= solid_occ.y
+        ? vec3(1.0)
+        : texelFetch(shadowcolor0, base_texel + ivec2(1, 0), 0).rgb * 4.0;
+    vec3 c01 = trans_occ.z >= solid_occ.z
+        ? vec3(1.0)
+        : texelFetch(shadowcolor0, base_texel + ivec2(0, 1), 0).rgb * 4.0;
+    vec3 c11 = trans_occ.w >= solid_occ.w
+        ? vec3(1.0)
+        : texelFetch(shadowcolor0, base_texel + ivec2(1, 1), 0).rgb * 4.0;
+
+    return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+}
+#endif
+
 vec3 shadow_pcf(
     vec3 shadow_screen_pos,
     vec3 shadow_clip_pos,
@@ -266,7 +335,7 @@ vec3 shadow_pcf(
     float shadow = 0.0;
 
     vec3 color_sum = vec3(0.0);
-    float weight_sum = 0.0;
+    vec3 color_min = vec3(1.0);
 
     // perform first 4 iterations and filter shadow color
     for (int i = 0; i < 4; ++i) {
@@ -280,34 +349,28 @@ vec3 shadow_pcf(
         shadow += shadow_sample_4tap(shadow_screen_pos, uv);
 
 #ifdef SHADOW_COLOR
-        // sample shadow color
-        uv = shadow_clip_pos_translucent.xy + offset;
-        uv /= get_distortion_factor(uv);
-        uv = uv * 0.5 + 0.5;
+        vec2 uv_t = shadow_clip_pos_translucent.xy + offset;
+        uv_t /= get_distortion_factor(uv_t);
+        uv_t = uv_t * 0.5 + 0.5;
 
-        ivec2 texel = ivec2(uv * shadow_map_res);
-
-        float depth = texelFetch(shadowtex0, texel, 0).x;
-
-        vec3 color = texelFetch(shadowcolor0, texel, 0).rgb;
-        color = mix(
-            vec3(1.0),
-            4.0 * color,
-            step(depth, shadow_screen_pos_translucent.z)
+        vec3 sample_color = shadow_sample_color_bilinear(
+            shadow_screen_pos_translucent,
+            uv_t
         );
-
-        float weight = 1.0;
-
-        color_sum += color * weight;
-        weight_sum += weight;
+        color_sum += sample_color;
+        color_min = min(color_min, sample_color);
 #endif
     }
 
-    vec3 color = weight_sum > 0.0 ? color_sum * rcp(weight_sum) : vec3(1.0);
-
-    // exit early if outside shadow
+    // exit early if outside shadow (and no translucent color in probe) or fully occluded
     if (shadow > 4.0 - eps) {
-        return color;
+#ifdef SHADOW_COLOR
+        if (min_of(color_min) > 1.0 - eps) {
+            return vec3(1.0);
+        }
+#else
+        return vec3(1.0);
+#endif
     } else if (shadow < eps) {
         return vec3(0.0);
     }
@@ -322,20 +385,41 @@ vec3 shadow_pcf(
         uv = uv * 0.5 + 0.5;
 
         shadow += shadow_sample_4tap(shadow_screen_pos, uv);
+
+#ifdef SHADOW_COLOR
+        vec2 uv_t = shadow_clip_pos_translucent.xy + offset;
+        uv_t /= get_distortion_factor(uv_t);
+        uv_t = uv_t * 0.5 + 0.5;
+
+        vec3 sample_color = shadow_sample_color_bilinear(
+            shadow_screen_pos_translucent,
+            uv_t
+        );
+        color_sum += sample_color;
+        color_min = min(color_min, sample_color);
+#endif
     }
 
     float rcp_steps = rcp(float(step_count));
+    float raw_shadow = shadow * rcp_steps;
 
     // sharpening for small penumbra sizes
     float sharpening_threshold
         = 0.4 * max0((min_filter_radius - penumbra_size) / min_filter_radius);
-    shadow = linear_step(
+    float sharpened_shadow = linear_step(
         sharpening_threshold,
         1.0 - sharpening_threshold,
-        shadow * rcp_steps
+        raw_shadow
     );
 
-    return shadow * color;
+#ifdef SHADOW_COLOR
+    vec3 color = color_sum * rcp_steps;
+    float color_edge_weight = clamp01(abs(raw_shadow - sharpened_shadow));
+    color = mix(color, color_min, sqrt(color_edge_weight));
+    return sharpened_shadow * color;
+#else
+    return vec3(sharpened_shadow);
+#endif
 }
 
 vec3 get_filtered_shadows(
@@ -345,9 +429,11 @@ vec3 get_filtered_shadows(
     float cloud_shadows,
     float sss_amount,
     inout float distance_fade,
-    inout float sss_depth
+    inout float sss_depth,
+    out vec3 sss_tint
 ) {
     sss_depth = 0.0;
+    sss_tint = vec3(1.0);
 
     float NoL = dot(flat_normal, light_dir);
 
@@ -375,7 +461,7 @@ vec3 get_filtered_shadows(
 
 #ifdef SHADOW_VPS
     vec2 blocker_search_result
-        = blocker_search(scene_pos, dither, sss_amount > eps);
+        = blocker_search(scene_pos, dither, sss_amount > eps, sss_tint);
 
     sss_depth = blocker_search_result.y;
 
@@ -436,6 +522,28 @@ vec3 get_filtered_shadows(
 #endif
 
     return shadow;
+}
+
+vec3 get_filtered_shadows(
+    vec3 scene_pos,
+    vec3 flat_normal,
+    float skylight,
+    float cloud_shadows,
+    float sss_amount,
+    inout float distance_fade,
+    inout float sss_depth
+) {
+    vec3 unused_tint;
+    return get_filtered_shadows(
+        scene_pos,
+        flat_normal,
+        skylight,
+        cloud_shadows,
+        sss_amount,
+        distance_fade,
+        sss_depth,
+        unused_tint
+    );
 }
 #endif // PCSS_SHADOWS
 #endif // SHADOW && (WORLD_OVERWORLD || WORLD_END)

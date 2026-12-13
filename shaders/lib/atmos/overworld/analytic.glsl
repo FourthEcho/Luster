@@ -110,14 +110,12 @@ mat2x3 air_fog_analytic(
         = scattering_integral * airmass.z * fog_params.mist_scattering_coeff;
 
     float LoV = dot(ray_direction_world, light_dir);
-    // The mist lobe is shared by every scattering order; the Mie lobe is
-    // built per order inside the loop below.
-    float mist_phase = cornette_shanks_phase(LoV, AIR_FOG_MIST_ANISOTROPY);
 
     // Multiple scattering
     vec3 scattering = vec3(0.0);
     float scatter_amount = 1.0;
-    float anisotropy = 1.0;
+    float mie_anisotropy = 1.0;
+    float mist_anisotropy = 1.0;
 
     scattering += 2.0
         * (rayleigh_scattering + mie_scattering + mist_scattering)
@@ -129,9 +127,15 @@ mat2x3 air_fog_analytic(
     for (int i = 0; i < 4; ++i) {
         float mie_phase = nvidia_phase_area(
             LoV,
-            AIR_FOG_MIE_ANISOTROPY * anisotropy,
+            AIR_FOG_MIE_ANISOTROPY * mie_anisotropy,
             1.0,
             angular_radius
+        );
+        float g_mist = AIR_FOG_MIST_ANISOTROPY * mist_anisotropy;
+        float mist_phase = mix(
+            cornette_shanks_phase(LoV, g_mist),
+            henyey_greenstein_phase(LoV, -g_mist * rcp_pi),
+            AIR_FOG_MIST_ANISOTROPY * 0.25
         );
 
         scattering += scatter_amount
@@ -141,7 +145,8 @@ mat2x3 air_fog_analytic(
             * light_color * (1.0 - 0.9 * rainStrength) * shadow;
 
         scatter_amount *= 0.5;
-        anisotropy *= 0.7;
+        mie_anisotropy *= 0.7;
+        mist_anisotropy *= 0.5;
     }
 
     scattering *= max(skylight, eye_skylight);

@@ -22,6 +22,7 @@
 #include "/lib/util/math.glsl"
 #include "/lib/util/phaseFunctions.glsl"
 #include "/lib/atmos/air/constants.glsl"
+#include "/lib/util/bicubic.glsl"
 
 // These have to be macros so that they can be used by constant expressions
 #define cone_angle_to_solid_angle(theta) (tau * (1.0 - cos(theta)))
@@ -158,33 +159,46 @@ vec3 atmosphere_skyview(
 ) {
     vec2 uv = atmosphere_skyview_uv(ray_dir, light_dir, view_height);
 
-    // Blur to soften the LUT's quantization bands. 0 = off, 1 = 2-tap, 2 = 4-tap.
-    vec2 texel = 1.0 / vec2(skyview_res);
-#if SKYVIEW_BLUR == 0
-    vec3 result = texture(lut, uv).rgb;
-#elif SKYVIEW_BLUR == 1
-    vec3 result = 0.5 * (
-        texture(lut, uv + vec2(texel.x, 0.0)).rgb
-        + texture(lut, uv - vec2(texel.x, 0.0)).rgb
-    );
-#else
-    vec2 o = texel * 0.5;
+    // 5-tap Catmull-Rom filtering softens LUT quantization without raising
+    // LUT resolution, while clamping Y inside the upper/lower hemisphere
+    // when RENDER_BELOW_HORIZON is enabled so the 0.5 horizon seam never bleeds.
 #if defined(RENDER_BELOW_HORIZON)
-    float y_min = uv.y < 0.5 ? 0.0 : 0.5 + o.y;
-    float y_max = uv.y < 0.5 ? 0.5 - o.y : 1.0;
-    float y_plus = clamp(uv.y + o.y, y_min, y_max);
-    float y_minus = clamp(uv.y - o.y, y_min, y_max);
-    vec3 result = texture(lut, vec2(uv.x + o.x, y_plus)).rgb
-                + texture(lut, vec2(uv.x - o.x, y_plus)).rgb
-                + texture(lut, vec2(uv.x + o.x, y_minus)).rgb
-                + texture(lut, vec2(uv.x - o.x, y_minus)).rgb;
+    vec2 res = vec2(skyview_res);
+    vec2 texel = 1.0 / res;
+
+    vec2 position = res * uv;
+    vec2 center_position = floor(position - 0.5) + 0.5;
+    vec2 f = position - center_position;
+    vec2 f2 = f * f;
+    vec2 f3 = f * f2;
+
+    const float sharpness = 0.5;
+    vec2 w0 = -sharpness * f3 + 2.0 * sharpness * f2 - sharpness * f;
+    vec2 w1 = (2.0 - sharpness) * f3 - (3.0 - sharpness) * f2 + 1.0;
+    vec2 w2 = -(2.0 - sharpness) * f3 + (3.0 - 2.0 * sharpness) * f2 + sharpness * f;
+    vec2 w3 = sharpness * f3 - sharpness * f2;
+
+    vec2 w12 = w1 + w2;
+    vec2 tc12 = texel * (center_position + w2 / w12);
+    vec2 tc0 = texel * (center_position - 1.0);
+    vec2 tc3 = texel * (center_position + 2.0);
+
+    float y_min = uv.y < 0.5 ? 0.5 * texel.y : 0.5 + 0.5 * texel.y;
+    float y_max = uv.y < 0.5 ? 0.5 - 0.5 * texel.y : 1.0 - 0.5 * texel.y;
+    tc0.y = clamp(tc0.y, y_min, y_max);
+    tc12.y = clamp(tc12.y, y_min, y_max);
+    tc3.y = clamp(tc3.y, y_min, y_max);
+
+    vec4 color
+        = vec4(texture(lut, vec2(tc12.x, tc0.y)).rgb, 1.0) * (w12.x * w0.y)
+        + vec4(texture(lut, vec2(tc0.x, tc12.y)).rgb, 1.0) * (w0.x * w12.y)
+        + vec4(texture(lut, vec2(tc12.x, tc12.y)).rgb, 1.0) * (w12.x * w12.y)
+        + vec4(texture(lut, vec2(tc3.x, tc12.y)).rgb, 1.0) * (w3.x * w12.y)
+        + vec4(texture(lut, vec2(tc12.x, tc3.y)).rgb, 1.0) * (w12.x * w3.y);
+
+    vec3 result = max(color.rgb / color.a, vec3(0.0));
 #else
-    vec3 result = texture(lut, uv + vec2( o.x,  o.y)).rgb
-                + texture(lut, uv + vec2(-o.x,  o.y)).rgb
-                + texture(lut, uv + vec2( o.x, -o.y)).rgb
-                + texture(lut, uv + vec2(-o.x, -o.y)).rgb;
-#endif
-    result *= 0.25;
+    vec3 result = max(catmull_rom_filter_fast_rgb(lut, uv, 0.5), vec3(0.0));
 #endif
 
     return result;

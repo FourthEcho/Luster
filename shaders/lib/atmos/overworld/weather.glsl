@@ -419,24 +419,21 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
         += desert_sandstorm * desert_sandstorm_extinction;
 #endif
 
-    float mist_humidity = smoothstep(0.35, 0.90, weather.humidity);
-    float mist_cold_air = 1.0 - smoothstep(0.25, 0.65, weather.temperature);
-    float mist_dawn_dusk = max(time_sunrise, time_sunset);
-    float mist_precipitation = max(
-        0.45 * rainStrength * biome_may_rain,
-        0.25 * rainStrength * biome_may_snow
-    );
+    float mist_time = 1.0 * time_sunrise
+        + 0.06 * time_noon
+        + 0.5 * time_sunset
+        + 0.35 * time_midnight;
+    float mist_precipitation = 1.5 * wetness
+        + 0.5 * rainStrength * biome_may_rain
+        + 0.25 * rainStrength * biome_may_snow;
     float mist_moist_biome = max(
-        0.80 * biome_swamp,
-        0.55 * biome_jungle + 0.10 * biome_taiga
+        0.6 * biome_swamp,
+        0.5 * biome_jungle + 0.15 * biome_taiga
     );
-    float mist_wind_dissipation = mix(1.0, 0.55, weather.wind);
-    float mist_activity = clamp(
-        0.04 + 0.38 * mist_humidity + 0.16 * mist_cold_air
-            + 0.30 * mist_dawn_dusk + 0.45 * mist_precipitation
-            + 0.24 * mist_moist_biome,
-        0.0,
-        1.25
+    float mist_wind_dissipation = mix(1.0, 0.7, weather.wind);
+    float mist_activity = max(
+        mist_time + mist_precipitation + 0.25 * smoothstep(0.4, 0.9, weather.humidity),
+        mist_moist_biome
     ) * mist_wind_dissipation;
 
     vec3 mist_tint = from_srgb(vec3(
@@ -444,8 +441,6 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
         AIR_FOG_MIST_G,
         AIR_FOG_MIST_B
     ));
-    // The GUI value is normalized; 0.02 block^-1 is the maximum physical
-    // extinction coefficient, preserving the previous 0.004 default at 0.20.
     params.mist_extinction_coeff
         = mist_tint * (0.02 * AIR_FOG_MIST_DENSITY * mist_activity);
     params.mist_scattering_coeff

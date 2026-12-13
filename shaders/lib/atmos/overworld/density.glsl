@@ -31,9 +31,9 @@ const vec2 air_fog_falloff_half_life = max(
 float air_fog_mist_vertical_density(float world_height) {
     float height_above_sea = max(world_height - SEA_LEVEL, 0.0);
     float altitude = max(AIR_FOG_MIST_ALTITUDE, 1.0);
-    float upper_fade = 1.0 - smoothstep(
+    float upper_fade = sqr(1.0 - linear_step(
         max(altitude - 15.0, 0.0), altitude, height_above_sea
-    );
+    ));
     float vertical_falloff = exp(
         -0.01 * AIR_FOG_MIST_FALLOFF * height_above_sea
     );
@@ -72,24 +72,31 @@ float mist_value_noise_3d(vec3 position) {
     return mix(slice, slice_next, local.z);
 }
 
-float mist_volume_modulation(vec3 world_pos) {
-    vec3 drift = frameTimeCounter * vec3(0.0060, 0.0015, -0.0045);
-    vec3 p = world_pos * 0.03 + drift;
-
-    float warp = mist_value_noise_3d(p * 0.55 + vec3(17.0, 7.0, 31.0));
-    vec3 warped_position = p + (warp - 0.5) * 1.25;
-
-    float broad = mist_value_noise_3d(warped_position);
-    float medium = mist_value_noise_3d(
-        warped_position * 2.1 + vec3(13.0, 23.0, 5.0)
+float mist_volume_density(vec3 world_pos) {
+    float height_above_sea = max(world_pos.y - SEA_LEVEL, 0.0);
+    float altitude = max(AIR_FOG_MIST_ALTITUDE, 1.0);
+    float upper_fade = sqr(1.0 - linear_step(
+        max(altitude - 15.0, 0.0), altitude, height_above_sea
+    ));
+    float lower_fade = linear_step(
+        air_fog_volume_bottom, SEA_LEVEL, world_pos.y
     );
-    float fine = mist_value_noise_3d(
-        warped_position * 4.3 + vec3(3.0, 37.0, 19.0)
+    float vertical_falloff = exp(
+        -0.01 * AIR_FOG_MIST_FALLOFF * height_above_sea
     );
+    if (vertical_falloff * upper_fade * lower_fade <= 1e-3) {
+        return 0.0;
+    }
 
-    float fbm = 0.58 * broad + 0.29 * medium + 0.13 * fine;
-    float bank_shape = smoothstep(0.27, 0.74, fbm);
-    return mix(0.50, 1.40, bank_shape);
+    vec3 wind = vec3(frameTimeCounter * 0.0216, 0.0, frameTimeCounter * 0.0108);
+    vec3 p = world_pos * 0.03 + wind;
+    float noise = mist_value_noise_3d(p)
+        + 0.5 * mist_value_noise_3d(p * 2.0 + wind * pi);
+
+    float bank = smoothstep(
+        0.4, 0.7, noise * (1.0 / 1.5) - (1.0 - vertical_falloff) * 0.5
+    );
+    return bank * upper_fade * lower_fade;
 }
 
 vec4 air_fog_density(vec3 world_pos) {
@@ -101,10 +108,7 @@ vec4 air_fog_density(vec3 world_pos) {
         air_fog_volume_bottom, SEA_LEVEL, world_pos.y
     );
 
-    float mist_profile = air_fog_mist_vertical_density(world_pos.y);
-    float mist = mist_profile > 1e-3
-        ? mist_profile * mist_volume_modulation(world_pos)
-        : 0.0;
+    float mist = mist_volume_density(world_pos);
 
 #ifdef AIR_FOG_CLOUDY_NOISE
     const vec3 wind = 0.0003 * vec3(1.0, 0.0, 0.7);
@@ -142,8 +146,7 @@ vec3 mist_light_transmittance(vec3 world_pos, vec3 mist_extinction_coeff) {
     for (int i = 0; i < steps; ++i) {
         float distance_along_ray = (float(i) + 0.5) * step_length;
         vec3 sample_pos = world_pos + light_dir * distance_along_ray;
-        float density = air_fog_mist_vertical_density(sample_pos.y)
-            * mist_volume_modulation(sample_pos)
+        float density = mist_volume_density(sample_pos)
             * (0.5 * OVERWORLD_FOG_INTENSITY);
         optical_depth += mist_extinction_coeff * (density * step_length);
     }

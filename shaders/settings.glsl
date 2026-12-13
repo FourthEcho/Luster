@@ -168,7 +168,6 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define MULTISCATTER_STEPS 20 // [8 12 16 20 24 32 40 48 64]
   #define MULTISCATTER_STRENGTH 1.00 // [0.00 0.10 0.20 0.30 0.40 0.50 0.60 0.70 0.80 0.90 1.00 1.10 1.20 1.30 1.40 1.50 1.60 1.80 2.00]
   #define SKYVIEW_STEPS 64 // [16 24 32 48 64 96]
-  #define SKYVIEW_BLUR 2
 
 // -------
 //   Aerial Perspective
@@ -181,6 +180,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define AERIAL_PERSPECTIVE_MAX_DISTANCE 2048.0
   //#define ALTERNATIVE_OZONE_CURVE
   #define CALCULATE_BOUNCED_LIGHT
+  #define PLANET_SURFACE_PROXY
   //#define RENDER_BELOW_HORIZON
 
 // Crepuscular rays
@@ -767,6 +767,9 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
 #endif
 
 #ifdef WATER_CAUSTICS
+#endif
+
+#ifdef PLANET_SURFACE_PROXY
 #endif
 
 #ifdef RENDER_BELOW_HORIZON

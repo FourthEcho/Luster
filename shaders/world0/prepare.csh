@@ -199,7 +199,7 @@ float skyview_nearest_positive_root(vec2 roots) {
     return -1.0;
 }
 
-#if defined(RENDER_BELOW_HORIZON)
+#if defined(RENDER_BELOW_HORIZON) && defined(PLANET_SURFACE_PROXY)
 vec3 skyview_reflected_sky(
     vec3 origin,
     vec3 dir,
@@ -350,7 +350,7 @@ vec3 skyview_integrate(
         }
     }
 
-#if defined(RENDER_BELOW_HORIZON)
+#if defined(RENDER_BELOW_HORIZON) && defined(PLANET_SURFACE_PROXY)
     if (t_bottom >= 0.0 && t_bottom <= t_top) {
         vec3 ground_pos = world_position + world_direction * t_bottom;
         vec3 ground_normal = normalize(ground_pos);

@@ -249,20 +249,29 @@ FogPhase ap_fog_phase(float nu, float angular_radius) {
 
     FogPhase phase;
     phase.rayleigh = rayleigh_phase(nu) * geometric;
-    phase.mist = cornette_shanks_phase(nu, AIR_FOG_MIST_ANISOTROPY) * geometric;
 
     phase.mie = 0.0;
+    phase.mist = 0.0;
     float amount = 1.0;
-    float anisotropy = 1.0;
+    float mie_anisotropy = 1.0;
+    float mist_anisotropy = 1.0;
     for (int i = 0; i < 4; ++i) {
         phase.mie += amount * nvidia_phase_area(
             nu,
-            AIR_FOG_MIE_ANISOTROPY * anisotropy,
+            AIR_FOG_MIE_ANISOTROPY * mie_anisotropy,
             1.0,
             angular_radius
         );
+        float g_mist = AIR_FOG_MIST_ANISOTROPY * mist_anisotropy;
+        float mist_order = mix(
+            cornette_shanks_phase(nu, g_mist),
+            henyey_greenstein_phase(nu, -g_mist * rcp_pi),
+            AIR_FOG_MIST_ANISOTROPY * 0.25
+        );
+        phase.mist += amount * mist_order;
         amount *= 0.5;
-        anisotropy *= 0.7;
+        mie_anisotropy *= 0.7;
+        mist_anisotropy *= 0.5;
     }
     return phase;
 }

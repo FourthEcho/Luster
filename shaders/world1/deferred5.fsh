@@ -270,7 +270,8 @@ vec3 sss_approx(
     float sheen_amount,
     float sss_depth,
     float LoV,
-    float shadow
+    float shadow,
+    vec3 sss_tint
 ) {
     // Transmittance-based SSS
     if (sss_amount < eps) {
@@ -282,15 +283,15 @@ vec3 sss_approx(
     coeff = (1.0 - coeff) * sss_density / sss_amount;
 
     float phase
-        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.7), 0.33);
+        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.65), 0.6);
 
     vec3 sss = sss_scale * phase * exp2(-coeff * sss_depth) * dampen(sss_amount)
-        * pi;
+        * pi * sss_tint;
 
 #ifdef SSS_SHEEN
     vec3 sheen = (0.8 * SSS_INTENSITY * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
         * exp2(-1.0 * coeff * sss_depth) * henyey_greenstein_phase(-LoV, 0.5)
-        * linear_step(-0.8, -0.2, -LoV);
+        * linear_step(-0.8, -0.2, -LoV) * sss_tint;
     sss += sheen * sheen_amount;
 #endif
 
@@ -303,20 +304,40 @@ vec3 sss_approx(
     float sheen_amount,
     float sss_depth,
     float LoV,
-    float shadow
+    float shadow,
+    vec3 sss_tint
 ) {
     // Blur-based SSS
-    float sss = 0.06 * sss_scale * pi;
+    vec3 sss = vec3(0.06 * sss_scale * pi) * sss_tint;
 #ifdef SSS_SHEEN
     vec3 sheen = (0.8 * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
         * henyey_greenstein_phase(-LoV, 0.5)
-        * linear_step(-0.8, -0.2, -LoV) * shadow;
+        * linear_step(-0.8, -0.2, -LoV) * shadow * sss_tint;
     return sss + sheen * sheen_amount;
 #else
-    return vec3(sss);
+    return sss;
 #endif
 }
 #endif
+
+vec3 sss_approx(
+    vec3 albedo,
+    float sss_amount,
+    float sheen_amount,
+    float sss_depth,
+    float LoV,
+    float shadow
+) {
+    return sss_approx(
+        albedo,
+        sss_amount,
+        sheen_amount,
+        sss_depth,
+        LoV,
+        shadow,
+        vec3(1.0)
+    );
+}
 
 #endif // INCLUDE_LIGHTING_SSS
 #if !defined INCLUDE_LIGHTING_FALLOFF
@@ -440,6 +461,7 @@ vec3 get_diffuse_lighting(
     float ao,
     float ambient_sss,
     float sss_depth,
+    vec3 sss_tint,
 #ifdef CLOUD_SHADOWS
     float cloud_shadows,
 #endif
@@ -511,7 +533,8 @@ vec3 get_diffuse_lighting(
                    material.sheen_amount,
                    mix(sss_depth, 0.0, shadow_distance_fade),
                    LoV,
-                   shadows.x
+                   shadows.x,
+                   sss_tint
                )
         * float(!sss_blocked);
 
@@ -1089,6 +1112,7 @@ void main() {
         vec3 shadows = vec3(0.0);
         float shadow_distance_fade = 1.0;
         float sss_depth = 0.0;
+        vec3 sss_tint = vec3(1.0);
 
         if (NoL > 1e-3 || material.sss_amount > 1e-3) {
             // Calculate near shadows
@@ -1096,6 +1120,7 @@ void main() {
             float shadow_distant = 0.0;
             float sss_depth_near = 0.0;
             float sss_depth_distant = 0.0;
+            vec3 sss_tint_near = vec3(1.0);
 
 #ifdef SHADOW
             shadow_near = get_filtered_shadows(
@@ -1105,7 +1130,8 @@ void main() {
                 cloud_shadows,
                 material.sss_amount,
                 shadow_distance_fade,
-                sss_depth_near
+                sss_depth_near,
+                sss_tint_near
             );
 #endif
 
@@ -1140,6 +1166,12 @@ void main() {
                 clamp01(shadow_distance_fade)
             );
 
+            sss_tint = mix(
+                sss_tint_near,
+                vec3(1.0),
+                clamp01(shadow_distance_fade)
+            );
+
             // Apply parallax shadow
 #if defined POM && defined POM_SHADOW \
     && (defined SPECULAR_MAPPING || defined NORMAL_MAPPING)
@@ -1151,6 +1183,7 @@ void main() {
         const vec3 shadows = vec3(1.0);
         const float shadow_distance_fade = 1.0;
         const float sss_depth = 0.0;
+        const vec3 sss_tint = vec3(1.0);
 #endif
 
         // Diffuse lighting
@@ -1166,6 +1199,7 @@ void main() {
             ao,
             ambient_sss,
             sss_depth,
+            sss_tint,
 #ifdef CLOUD_SHADOWS
             cloud_shadows,
 #endif

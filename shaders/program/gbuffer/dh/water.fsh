@@ -259,7 +259,8 @@ vec3 sss_approx(
     float sheen_amount,
     float sss_depth,
     float LoV,
-    float shadow
+    float shadow,
+    vec3 sss_tint
 ) {
     // Transmittance-based SSS
     if (sss_amount < eps) {
@@ -271,15 +272,15 @@ vec3 sss_approx(
     coeff = (1.0 - coeff) * sss_density / sss_amount;
 
     float phase
-        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.7), 0.33);
+        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.65), 0.6);
 
     vec3 sss = sss_scale * phase * exp2(-coeff * sss_depth) * dampen(sss_amount)
-        * pi;
+        * pi * sss_tint;
 
 #ifdef SSS_SHEEN
     vec3 sheen = (0.8 * SSS_INTENSITY * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
         * exp2(-1.0 * coeff * sss_depth) * henyey_greenstein_phase(-LoV, 0.5)
-        * linear_step(-0.8, -0.2, -LoV);
+        * linear_step(-0.8, -0.2, -LoV) * sss_tint;
     sss += sheen * sheen_amount;
 #endif
 
@@ -292,20 +293,40 @@ vec3 sss_approx(
     float sheen_amount,
     float sss_depth,
     float LoV,
-    float shadow
+    float shadow,
+    vec3 sss_tint
 ) {
     // Blur-based SSS
-    float sss = 0.06 * sss_scale * pi;
+    vec3 sss = vec3(0.06 * sss_scale * pi) * sss_tint;
 #ifdef SSS_SHEEN
     vec3 sheen = (0.8 * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
         * henyey_greenstein_phase(-LoV, 0.5)
-        * linear_step(-0.8, -0.2, -LoV) * shadow;
+        * linear_step(-0.8, -0.2, -LoV) * shadow * sss_tint;
     return sss + sheen * sheen_amount;
 #else
-    return vec3(sss);
+    return sss;
 #endif
 }
 #endif
+
+vec3 sss_approx(
+    vec3 albedo,
+    float sss_amount,
+    float sheen_amount,
+    float sss_depth,
+    float LoV,
+    float shadow
+) {
+    return sss_approx(
+        albedo,
+        sss_amount,
+        sheen_amount,
+        sss_depth,
+        LoV,
+        shadow,
+        vec3(1.0)
+    );
+}
 
 #endif // INCLUDE_LIGHTING_SSS
 #if !defined INCLUDE_LIGHTING_FALLOFF
