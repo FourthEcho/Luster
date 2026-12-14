@@ -362,10 +362,14 @@ vec3 shadow_pcf(
 #endif
     }
 
+#ifdef SHADOW_COLOR
+    bool has_translucent = min_of(color_min) < 1.0 - eps;
+#endif
+
     // exit early if outside shadow (and no translucent color in probe) or fully occluded
     if (shadow > 4.0 - eps) {
 #ifdef SHADOW_COLOR
-        if (min_of(color_min) > 1.0 - eps) {
+        if (!has_translucent) {
             return vec3(1.0);
         }
 #else
@@ -387,16 +391,18 @@ vec3 shadow_pcf(
         shadow += shadow_sample_4tap(shadow_screen_pos, uv);
 
 #ifdef SHADOW_COLOR
-        vec2 uv_t = shadow_clip_pos_translucent.xy + offset;
-        uv_t /= get_distortion_factor(uv_t);
-        uv_t = uv_t * 0.5 + 0.5;
+        if (has_translucent) {
+            vec2 uv_t = shadow_clip_pos_translucent.xy + offset;
+            uv_t /= get_distortion_factor(uv_t);
+            uv_t = uv_t * 0.5 + 0.5;
 
-        vec3 sample_color = shadow_sample_color_bilinear(
-            shadow_screen_pos_translucent,
-            uv_t
-        );
-        color_sum += sample_color;
-        color_min = min(color_min, sample_color);
+            vec3 sample_color = shadow_sample_color_bilinear(
+                shadow_screen_pos_translucent,
+                uv_t
+            );
+            color_sum += sample_color;
+            color_min = min(color_min, sample_color);
+        }
 #endif
     }
 
@@ -413,9 +419,10 @@ vec3 shadow_pcf(
     );
 
 #ifdef SHADOW_COLOR
-    vec3 color = color_sum * rcp_steps;
     float color_edge_weight = clamp01(abs(raw_shadow - sharpened_shadow));
-    color = mix(color, color_min, sqrt(color_edge_weight));
+    vec3 color = has_translucent
+        ? mix(color_sum * rcp_steps, color_min, sqrt(color_edge_weight))
+        : vec3(1.0);
     return sharpened_shadow * color;
 #else
     return vec3(sharpened_shadow);
@@ -461,7 +468,7 @@ vec3 get_filtered_shadows(
 
 #ifdef SHADOW_VPS
     vec2 blocker_search_result
-        = blocker_search(scene_pos, dither, sss_amount > eps, sss_tint);
+        = blocker_search(scene_pos + bias, dither, sss_amount > eps, sss_tint);
 
     sss_depth = blocker_search_result.y;
 

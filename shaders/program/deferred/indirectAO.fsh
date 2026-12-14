@@ -155,6 +155,7 @@ vec2 compute_dssao(
         vec2 sample_uv = clamp01(
             position_screen.xy + sample_matrix * sample_offset
         );
+#if !defined SSPT_ACTIVE
         vec3 sample_direction_view = normalize_safe(
             tbn_matrix[0] * sample_offset.x
             + tbn_matrix[1] * sample_offset.y
@@ -165,6 +166,7 @@ vec2 compute_dssao(
         );
         vec3 direction_weight = dssao_direction_weights(sample_direction_world);
         directional_sample_count += direction_weight;
+#endif
 
         ivec2 sample_texel = clamp(
             ivec2(sample_uv * vec2(active_view_size)),
@@ -196,12 +198,13 @@ vec2 compute_dssao(
         ambient_sss += max0(-raw_cos) * distance_falloff;
 
         ao += sample_occlusion;
+#if !defined SSPT_ACTIVE
         bent_normal_sum -= offset_view * rlen * sample_occlusion;
-
-        // Extra Luster directional visibility metadata.
         directional_occlusion += direction_weight * sample_occlusion;
+#endif
     }
 
+#if !defined SSPT_ACTIVE
     bent_normal = normalize_safe(bent_normal_sum);
     if (dot(bent_normal, normal_view) <= eps) {
         bent_normal = normal_view;
@@ -215,6 +218,10 @@ vec2 compute_dssao(
         directional_sample_count.z > eps
             ? 1.0 - directional_occlusion.z / directional_sample_count.z : 1.0
     ));
+#else
+    bent_normal = normal_view;
+    directional_visibility = vec3(1.0);
+#endif
 
     return vec2(
         cube(clamp01(1.0 - ao * rcp(float(DSSAO_STEPS)))),
@@ -322,19 +329,23 @@ void main() {
         catmull_rom_filter_fast(colortex6, previous_screen_pos.xy, 0.65)
     );
     vec2 history_data = max0(texture(colortex14, previous_screen_pos.xy).xy);
+#if !defined SSPT_ACTIVE
     vec4 directional_history = clamp01(
         texture(colortex17, previous_screen_pos.xy)
     );
+#endif
 
     if (clamp01(previous_screen_pos.xy) == previous_screen_pos.xy) {
         float history_depth = 1.0 - history_data.x;
         float pixel_age = min(history_data.y, max_accumulated_frames);
 
+#if !defined SSPT_ACTIVE
         vec3 history_bent_normal = sample_bent_normal_history(
             previous_screen_pos.xy
         );
         history_bent_normal = history_bent_normal * mat3(gbufferPreviousModelView);
         history_bent_normal = mat3(gbufferModelView) * history_bent_normal;
+#endif
 
         float view_norm = rcp_length(position_view);
         float NoV = abs(dot(view_normal, position_view)) * view_norm;
@@ -362,12 +373,14 @@ void main() {
         float history_weight = pixel_age / (pixel_age + 1.0);
 
         current_ao = mix(current_ao, history.xy, history_weight);
+#if !defined SSPT_ACTIVE
         bent_normal = slerp(bent_normal, history_bent_normal, history_weight);
         directional_visibility = mix(
             directional_visibility,
             clamp01(directional_history.xyz),
             history_weight
         );
+#endif
 
         ambient = vec4(current_ao, encode_unit_vector(bent_normal));
         ambient_history_data = vec2(1.0 - depth, pixel_age + 1.0);

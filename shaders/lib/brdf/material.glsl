@@ -82,7 +82,7 @@ void decode_specular_map(vec4 specular_map, inout Material material) {
     material.emission = max(
         material.emission,
         material.albedo * pow(specular_map.a, pbr_emission_curve)
-            * float(specular_map.a != 1.0)
+            * step(specular_map.a, 254.5 / 255.0)
     );
 #endif
 
@@ -90,30 +90,30 @@ void decode_specular_map(vec4 specular_map, inout Material material) {
         // Dielectrics
         material.f0 = max(material.f0, specular_map.g);
 
-        float has_sss = 0.0;
+        if (specular_map.b < 64.5 / 255.0) {
+            material.porosity = linear_step(0.0, 64.0 / 255.0, specular_map.b);
+        } else {
+            material.porosity = 0.0;
 #if SSS_MODE == 2 || SSS_MODE == 4 // "Hardcoded + LabPBR" / "LabPBR Only"
-        has_sss = step(64.5 / 255.0, specular_map.b);
-        material.sss_amount = max(
-            material.sss_amount,
-            linear_step(64.0 / 255.0, 1.0, specular_map.b * has_sss)
-        );
+            material.sss_amount = max(
+                material.sss_amount,
+                linear_step(65.0 / 255.0, 1.0, specular_map.b)
+            );
 #endif
-        material.porosity = linear_step(
-            0.0,
-            64.0 / 255.0,
-            max0(specular_map.b - specular_map.b * has_sss)
-        );
+        }
     } else if (specular_map.g < 237.5 / 255.0) {
         // Hardcoded metals
         uint metal_id = clamp(uint(255.0 * specular_map.g) - 230u, 0u, 7u);
 
         material.f0 = metal_f0[metal_id];
         material.f82 = metal_f82[metal_id];
+        material.porosity = 0.0;
         material.is_metal = true;
         material.is_hardcoded_metal = true;
     } else {
         // Albedo metal
         material.f0 = material.albedo;
+        material.porosity = 0.0;
         material.is_metal = true;
     }
 
@@ -155,7 +155,7 @@ void decode_emission_map(vec4 specular_map, inout Material material) {
     material.emission = max(
         material.emission,
         material.albedo * pow(specular_map.a, pbr_emission_curve)
-            * float(specular_map.a != 1.0)
+            * step(specular_map.a, 254.5 / 255.0)
     );
 #endif
 #elif TEXTURE_FORMAT == TEXTURE_FORMAT_OLD
@@ -231,6 +231,7 @@ Material material_from(
                 if (material_mask < 4u) { // 0-4
                     if (material_mask < 2u) { // 0-2
                         if (material_mask == 0u) { // 2
+                            material.porosity = 0.25;
 #ifdef HARDCODED_SPECULAR
                             // Default
                             float smoothness
@@ -243,12 +244,14 @@ Material material_from(
                         }
                     } else { // 2-4
                         if (material_mask == 2u) { // 2
+                            material.porosity = 0.1;
 #ifdef HARDCODED_SSS
                             // Small plants
                             material.sss_amount = 0.5;
                             material.sheen_amount = 1.0;
 #endif
                         } else { // 3
+                            material.porosity = 0.1;
 #ifdef HARDCODED_SSS
                             // Tall plants (lower half)
                             material.sss_amount = 0.5;
@@ -259,6 +262,7 @@ Material material_from(
                 } else { // 4-8
                     if (material_mask < 6u) { // 4-6
                         if (material_mask == 4u) { // 4
+                            material.porosity = 0.1;
 #ifdef HARDCODED_SSS
                             // Tall plants (upper half)
                             material.sss_amount = 0.5;
@@ -266,6 +270,7 @@ Material material_from(
 #endif
                         } else { // 5
 // Leaves
+                            material.porosity = 0.1;
 #ifdef HARDCODED_SPECULAR
                             float smoothness
                                 = 0.5 * smoothstep(0.16, 0.5, hsl.z);
@@ -282,6 +287,7 @@ Material material_from(
                         if (material_mask == 6u) { // 6
                         } else { // 7
 // Sand
+                            material.porosity = 0.6;
 #ifdef HARDCODED_SPECULAR
                             float smoothness
                                 = 0.8 * linear_step(0.81, 0.96, hsl.z);
@@ -310,6 +316,7 @@ Material material_from(
 #endif
                         } else { // 9
 // Red sand, birch planks
+                            material.porosity = 0.25;
 #ifdef HARDCODED_SPECULAR
                             float smoothness
                                 = 0.4 * linear_step(0.61, 0.85, hsl.z);
@@ -320,6 +327,7 @@ Material material_from(
                     } else { // 10-12
                         if (material_mask == 10u) { // 10
 // Oak, jungle and acacia planks, granite and diorite
+                            material.porosity = 0.2;
 #ifdef HARDCODED_SPECULAR
                             float smoothness
                                 = 0.5 * linear_step(0.4, 0.8, hsl.z);
@@ -328,6 +336,7 @@ Material material_from(
 #endif
                         } else { // 11
 // Obsidian, nether bricks
+                            material.porosity = 0.15;
 #ifdef HARDCODED_SPECULAR
                             float smoothness = linear_step(0.02, 0.4, hsl.z);
                             material.roughness = sqr(1.0 - smoothness);
@@ -386,6 +395,7 @@ Material material_from(
                                 = 0.25 * albedo_sqrt * pow4(hsl.z);
 #endif
                         } else { // 17
+                            material.porosity = 0.3;
 #ifdef HARDCODED_SPECULAR
                             // End stone
                             float smoothness
@@ -577,6 +587,7 @@ Material material_from(
 #endif
                         } else { // 29
 // Wood
+                            material.porosity = 0.2;
 #ifdef HARDCODED_SPECULAR
                             float smoothness
                                 = 0.25 * linear_step(0.4, 0.8, hsl.z);
@@ -587,6 +598,7 @@ Material material_from(
                         }
                     } else { // 30-32
                         if (material_mask == 30u) { // 30
+                            material.porosity = 0.2;
 #ifdef HARDCODED_SPECULAR
                             float smoothness
                                 = 0.25 * linear_step(0.4, 0.8, hsl.z);

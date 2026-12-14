@@ -470,7 +470,8 @@ vec3 get_diffuse_lighting(
     float NoV,
     float NoH,
     float LoV,
-    vec3 directional_visibility
+    vec3 directional_visibility,
+    out vec3 sspt_direct_lighting
 ) {
 #if defined PROGRAM_GBUFFERS_WATER
     // Small optimization, don't calculate diffuse lighting when albedo is 0 (eg
@@ -608,6 +609,8 @@ vec3 get_diffuse_lighting(
         directional_lighting
     );
 
+    sspt_direct_lighting = max0(lighting);
+
 #if defined WORLD_OVERWORLD
     // Cave lighting
 
@@ -687,6 +690,50 @@ float get_puddle_noise(vec3 world_pos, vec3 flat_normal, vec2 light_levels) {
         * linear_step(14.0 / 15.0, 1.0, light_levels.y);
 
     return puddle;
+}
+
+void apply_surface_wetness(
+    vec3 flat_normal,
+    vec2 light_levels,
+    float porosity,
+    bool is_metal,
+    inout vec3 albedo,
+    inout vec3 f0,
+    inout float roughness,
+    inout float ssr_multiplier
+) {
+#if WETNESS_MODE == WETNESS_MODE_OFF
+    return;
+#endif
+
+    if (wetness <= eps || biome_may_rain <= eps) {
+        return;
+    }
+
+    float surface_wetness = wetness * biome_may_rain
+        * linear_step(13.0 / 15.0, 15.0 / 15.0, light_levels.y)
+        * smoothstep(-0.35, 0.15, flat_normal.y);
+
+    if (surface_wetness <= eps) {
+        return;
+    }
+
+    float clamped_porosity = clamp01(porosity);
+    float porous_wetness = surface_wetness * clamped_porosity;
+    if (porous_wetness > eps) {
+        float darken_factor = 1.0 - 0.55 * porous_wetness;
+        float luma = dot(albedo, luminance_weights_rec2020);
+        albedo = mix(vec3(luma), albedo, 1.0 + 0.35 * porous_wetness)
+            * darken_factor;
+        albedo = max0(albedo);
+    }
+
+    float film = surface_wetness * (1.0 - 0.5 * clamped_porosity);
+    if (!is_metal) {
+        f0 = max(f0, mix(f0, vec3(0.02), film * 0.5));
+    }
+    roughness = mix(roughness, min(roughness, 0.18), film * 0.65);
+    ssr_multiplier = max(ssr_multiplier, film * 0.5);
 }
 
 bool get_rain_puddles(
@@ -878,12 +925,14 @@ void main() {
         vec4 ambient_01 = texelFetch(colortex6, p01, 0);
         vec4 ambient_11 = texelFetch(colortex6, p11, 0);
 
+#if !defined SSPT_ACTIVE
         // AO directional visibility shares the AO buffer's layout, so it is
         // upscaled with the same bilateral weights below.
         vec4 ao_00 = texelFetch(colortex17, i, 0);
         vec4 ao_10 = texelFetch(colortex17, p10, 0);
         vec4 ao_01 = texelFetch(colortex17, p01, 0);
         vec4 ao_11 = texelFetch(colortex17, p11, 0);
+#endif
 
         vec4 ambient_depths = textureGather(
             colortex14,
@@ -956,10 +1005,20 @@ void main() {
         }
 #endif
 
-        // Rain puddles
+        // Surface wetness & rain puddles
 
 #if defined WORLD_OVERWORLD && WETNESS_MODE != WETNESS_MODE_OFF
         if (wetness > eps && biome_may_rain > eps) {
+            apply_surface_wetness(
+                flat_normal,
+                light_levels,
+                material.porosity,
+                material.is_metal,
+                material.albedo,
+                material.f0,
+                material.roughness,
+                material.ssr_multiplier
+            );
             bool puddle = get_rain_puddles(
                 position_world,
                 flat_normal,
@@ -1004,14 +1063,17 @@ void main() {
         // payload uses the same weights so it stays registered to the scalar
         // AO and bent normal.
         vec2 ambient_upscaled;
+#if !defined SSPT_ACTIVE
         vec4 ao_upscaled;
         vec3 bent_normal_view;
+#endif
         float weight_sum = w00 + w10 + w01 + w11;
 
         if (weight_sum > eps) {
             float inv_weight_sum = rcp(weight_sum);
             ambient_upscaled = (ambient_00.xy * w00 + ambient_10.xy * w10
                 + ambient_01.xy * w01 + ambient_11.xy * w11) * inv_weight_sum;
+#if !defined SSPT_ACTIVE
             bent_normal_view = normalize_safe(
                 decode_unit_vector(ambient_00.zw) * w00
                 + decode_unit_vector(ambient_10.zw) * w10
@@ -1020,6 +1082,7 @@ void main() {
             );
             ao_upscaled = (ao_00 * w00 + ao_10 * w10
                 + ao_01 * w01 + ao_11 * w11) * inv_weight_sum;
+#endif
         } else {
             // If all four depth weights underflow at a hard surface boundary,
             // select the closest-depth AO sample instead of blindly taking
@@ -1042,32 +1105,41 @@ void main() {
             ) - lin_z);
 
             ambient_upscaled = ambient_00.xy;
+#if !defined SSPT_ACTIVE
             bent_normal_view = decode_unit_vector(ambient_00.zw);
             ao_upscaled = ao_00;
+#endif
             float best_dz = dz00;
             if (dz10 < best_dz) {
                 best_dz = dz10;
                 ambient_upscaled = ambient_10.xy;
+#if !defined SSPT_ACTIVE
                 bent_normal_view = decode_unit_vector(ambient_10.zw);
                 ao_upscaled = ao_10;
+#endif
             }
             if (dz01 < best_dz) {
                 best_dz = dz01;
                 ambient_upscaled = ambient_01.xy;
+#if !defined SSPT_ACTIVE
                 bent_normal_view = decode_unit_vector(ambient_01.zw);
                 ao_upscaled = ao_01;
+#endif
             }
             if (dz11 < best_dz) {
                 ambient_upscaled = ambient_11.xy;
+#if !defined SSPT_ACTIVE
                 bent_normal_view = decode_unit_vector(ambient_11.zw);
                 ao_upscaled = ao_11;
+#endif
             }
         }
-        vec3 directional_visibility = clamp01(ao_upscaled.xyz);
 
         float ao = ambient_upscaled.x;
         float ambient_sss = ambient_upscaled.y;
 
+#if !defined SSPT_ACTIVE
+        vec3 directional_visibility = clamp01(ao_upscaled.xyz);
         vec3 bent_normal = normalize_safe(
             mat3(gbufferModelViewInverse) * bent_normal_view
         );
@@ -1076,6 +1148,10 @@ void main() {
         if (dot(bent_normal, normal) < eps) {
             bent_normal = normal;
         }
+#else
+        vec3 directional_visibility = vec3(1.0);
+        vec3 bent_normal = normal;
+#endif
 
         // No AO/bent normal on hand
         if (is_hand) {
@@ -1189,6 +1265,7 @@ void main() {
 
         // Diffuse lighting
 
+        vec3 sspt_direct_lighting;
         vec3 pre_albedo_lighting = get_diffuse_lighting(
             material,
             position_scene,
@@ -1213,7 +1290,8 @@ void main() {
             NoV,
             NoH,
             LoV,
-            directional_visibility
+            directional_visibility,
+            sspt_direct_lighting
         );
 
         fragment_color = max0(pre_albedo_lighting) * material.albedo * rcp_pi
@@ -1252,6 +1330,7 @@ void main() {
         // Apply fog
 
         float view_distance = length(position_view);
+        float sspt_transmittance = 1.0;
 
 #ifdef BORDER_FOG
 #if defined WORLD_OVERWORLD
@@ -1278,10 +1357,12 @@ void main() {
 
         float border_fog = border_fog(position_scene, direction_world);
         fragment_color = mix(border_fog_color, fragment_color, border_fog);
+        sspt_transmittance *= border_fog;
 #endif
 
         vec4 fog = common_fog(view_distance, false);
         fragment_color = fragment_color * fog.a + fog.rgb;
+        sspt_transmittance *= fog.a;
 
 #if defined WORLD_OVERWORLD
         // Apply clouds in front of terrain
@@ -1289,6 +1370,7 @@ void main() {
         if (sqr(clouds_apparent_distance) < length_squared(position_view)) {
             fragment_color
                 = fragment_color * clouds_result.w + clouds_result.xyz;
+            sspt_transmittance *= clouds_result.w;
         }
 
         // Apply rainbows in front of terrain
@@ -1306,21 +1388,6 @@ void main() {
 #endif
 
 #ifdef SSPT_ACTIVE
-        // Keep non-physical ambient fills out of traced light bounces
-        vec3 sspt_direct_lighting = pre_albedo_lighting;
-#if defined WORLD_OVERWORLD
-        float directional_lighting = (0.9 + 0.1 * normal.x)
-            * (0.8 + 0.2 * abs(flat_normal.y))
-            + 2.0 * ambient_sss * material.sss_amount;
-        float cave_fill = 0.15 * MIN_AMBIENT_I * directional_lighting * ao
-            * (1.0 - light_levels.y * light_levels.y)
-            * (1.0 - 0.7 * darknessFactor);
-        float vision_fill
-            = nightVision * night_vision_scale * directional_lighting * ao;
-        sspt_direct_lighting = max0(
-            sspt_direct_lighting - vec3(cave_fill + vision_fill)
-        );
-#endif
         direct_light_buffer = vec4(
             sspt_direct_lighting
                 * mix(1.0, metal_diffuse_amount, float(material.is_metal)),
@@ -1337,9 +1404,10 @@ void main() {
             material.roughness
         );
 
-        // Material color + diffuse weight for the traced indirect term
+        // Material color + diffuse weight for the traced indirect term;
+        // attenuate by fog/cloud transmittance so SSPT stays behind fog.
         material_color = vec4(
-            material.albedo,
+            material.albedo * sspt_transmittance,
             mix(1.0, metal_diffuse_amount, float(material.is_metal))
         );
 #else

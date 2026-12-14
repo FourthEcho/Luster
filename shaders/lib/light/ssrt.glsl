@@ -221,27 +221,13 @@ float cs_linear_depth_bilinear(vec2 pixel_pos) {
     pixel_pos = clamp(pixel_pos, vec2(0.0), vec2(size - 1));
     ivec2 i = clamp(ivec2(floor(pixel_pos)), ivec2(0), size - 2);
     vec2 f = pixel_pos - vec2(i);
+    vec2 gather_uv = (vec2(i) + 1.0) / vec2(size);
 
-    float d00 = linearize_depth(
-        combined_near,
-        combined_far,
-        texelFetch(combined_depth_tex, i, 0).x
-    );
-    float d10 = linearize_depth(
-        combined_near,
-        combined_far,
-        texelFetch(combined_depth_tex, i + ivec2(1, 0), 0).x
-    );
-    float d01 = linearize_depth(
-        combined_near,
-        combined_far,
-        texelFetch(combined_depth_tex, i + ivec2(0, 1), 0).x
-    );
-    float d11 = linearize_depth(
-        combined_near,
-        combined_far,
-        texelFetch(combined_depth_tex, i + ivec2(1, 1), 0).x
-    );
+    vec4 raw_depths = textureGather(combined_depth_tex, gather_uv, 0).wzxy;
+    float d00 = linearize_depth(combined_near, combined_far, raw_depths.x);
+    float d10 = linearize_depth(combined_near, combined_far, raw_depths.y);
+    float d01 = linearize_depth(combined_near, combined_far, raw_depths.z);
+    float d11 = linearize_depth(combined_near, combined_far, raw_depths.w);
 
     return mix(mix(d00, d10, f.x), mix(d01, d11, f.x), f.y);
 }

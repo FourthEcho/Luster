@@ -333,12 +333,6 @@ void decode_gbuffer_0(
     normal_scene = decode_unit_vector(data[2]);
 }
 
-// Read the exact emitter radiance at the surface texel hit by the ray.
-vec3 hit_emission(vec2 hit_uv) {
-    ivec2 emission_texel = full_res_texel(hit_uv, colortex19);
-    return max0(texelFetch(colortex19, emission_texel, 0).rgb);
-}
-
 vec3 traced_water_attenuation(vec3 view_pos, vec3 hit_view_pos) {
     if (isEyeInWater != 1) {
         return vec3(1.0);
@@ -560,7 +554,7 @@ vec3 trace_indirect(
 
                 vec4 hit_emission_data = texelFetch(colortex19, hit_texel, 0);
 
-                emission += max0(hit_emission_data.rgb) * emission_falloff;
+                emission += max0(hit_emission_data.rgb) * emission_falloff * path_throughput;
 
                 // Emission is two-sided, but opaque surfaces still stop the path.
                 // This lets a ray collect a back-facing emitter without tracing
