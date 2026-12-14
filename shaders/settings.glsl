@@ -775,6 +775,9 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
 #ifdef RENDER_BELOW_HORIZON
 #endif
 
+#ifdef sspt_filter
+#endif
+
 #if MC_VERSION > 12111
   #define USE_SEPARATE_ENTITY_DRAWS
 #endif

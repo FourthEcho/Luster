@@ -47,7 +47,14 @@ uniform sampler2D colortex25; // sspt history (radiance, frames)
 
 #if defined PROGRAM_SSPT_COMPOSITE
 uniform sampler2D colortex0;  // deferred5 finished color
-uniform sampler2D colortex1;  // gbuffer 0 (light levels for purkinje)
+uniform sampler2D colortex1;  // gbuffer 0 (light levels for purkinje, fallback normal)
+#ifdef NORMAL_MAPPING
+uniform sampler2D colortex2;  // gbuffer 1 (normal-mapped normal)
+#endif
+#ifdef DSSAO_ENABLED
+uniform sampler2D colortex6;  // ambient lighting data (AO, sss, bent normal)
+uniform sampler2D colortex14; // AO history data (reversed depth, age)
+#endif
 uniform vec3 sun_dir;
 uniform float eye_skylight;
 #endif
@@ -302,6 +309,97 @@ vec4 atrous(ivec2 texel, const int size) {
 //   Composite
 // -------------
 
+vec3 upsample_sspt(
+    ivec2 center_texel,
+    vec3 center_view_normal,
+    float center_lin_z
+) {
+    ivec2 buf_size = buffer_size();
+    vec3 total = vec3(0.0);
+    float total_weight = 0.0;
+
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            ivec2 p = center_texel + ivec2(x, y);
+            if (any(lessThan(p, ivec2(0))) || any(greaterThanEqual(p, buf_size))) {
+                continue;
+            }
+
+            vec4 tap_gb = fetch_gbuffer(p);
+            float depth_delta = abs(center_lin_z - tap_gb.w) * 2.0;
+            float normal_w = pow(max0(dot(center_view_normal, tap_gb.xyz)), 16.0);
+            float weight = normal_w * exp2(-depth_delta * 1.44269504);
+
+            total += texelFetch(SSPT_COLOR_SAMPLER, p, 0).rgb * weight;
+            total_weight += weight;
+        }
+    }
+
+    if (total_weight > 1e-5) {
+        return total / total_weight;
+    }
+    return texelFetch(SSPT_COLOR_SAMPLER, center_texel, 0).rgb;
+}
+
+#ifdef DSSAO_ENABLED
+float upsample_dssao(float center_lin_z) {
+    ivec2 ao_size = textureSize(colortex6, 0);
+    vec2 half_res_pos = clamp(
+        gl_FragCoord.xy * (vec2(ao_size) / (view_res * taau_render_scale)) - 0.5,
+        vec2(0.0),
+        vec2(ao_size - 1)
+    );
+
+    ivec2 i = ivec2(floor(half_res_pos));
+    vec2 f = fract(half_res_pos);
+
+    ivec2 p10 = min(i + ivec2(1, 0), ao_size - 1);
+    ivec2 p01 = min(i + ivec2(0, 1), ao_size - 1);
+    ivec2 p11 = min(i + ivec2(1, 1), ao_size - 1);
+
+    float ao00 = texelFetch(colortex6, i, 0).x;
+    float ao10 = texelFetch(colortex6, p10, 0).x;
+    float ao01 = texelFetch(colortex6, p01, 0).x;
+    float ao11 = texelFetch(colortex6, p11, 0).x;
+
+    vec4 ao_depths = textureGather(
+        colortex14,
+        (vec2(i) + 1.0) / vec2(ao_size),
+        0
+    );
+
+    float dz00 = abs(screen_to_view_space_depth(
+        combined_projection_matrix_inverse, 1.0 - ao_depths.w
+    ) - center_lin_z);
+    float dz10 = abs(screen_to_view_space_depth(
+        combined_projection_matrix_inverse, 1.0 - ao_depths.z
+    ) - center_lin_z);
+    float dz01 = abs(screen_to_view_space_depth(
+        combined_projection_matrix_inverse, 1.0 - ao_depths.x
+    ) - center_lin_z);
+    float dz11 = abs(screen_to_view_space_depth(
+        combined_projection_matrix_inverse, 1.0 - ao_depths.y
+    ) - center_lin_z);
+
+    float w00 = exp2(-10.0 * dz00) * (1.0 - f.x) * (1.0 - f.y);
+    float w10 = exp2(-10.0 * dz10) * (f.x - f.x * f.y);
+    float w01 = exp2(-10.0 * dz01) * (f.y - f.x * f.y);
+    float w11 = exp2(-10.0 * dz11) * (f.x * f.y);
+    float weight_sum = w00 + w10 + w01 + w11;
+
+    if (weight_sum > eps) {
+        return clamp01((ao00 * w00 + ao10 * w10 + ao01 * w01 + ao11 * w11) / weight_sum);
+    }
+
+    float best_ao = ao00;
+    float best_dz = dz00;
+    if (dz10 < best_dz) { best_dz = dz10; best_ao = ao10; }
+    if (dz01 < best_dz) { best_dz = dz01; best_ao = ao01; }
+    if (dz11 < best_dz) { best_ao = ao11; }
+    return clamp01(best_ao);
+}
+#endif
+
 void main() {
     // Material color + diffuse weight, written at the TAAU-scaled resolution
     vec4 material = texelFetch(colortex20, ivec2(gl_FragCoord.xy), 0);
@@ -327,15 +425,54 @@ void main() {
     // emission; only the traced indirect term still needs to be added
     vec3 base_color = texture(colortex0, uv * taau_render_scale).rgb;
 
-#ifdef sspt_filter
-    // Five à-trous passes have already filtered colortex23.
-    vec4 sspt = texelFetch(colortex23, center_texel, 0);
-#else
-    // Filtering passes are disabled; colortex23 holds the raw accumulation.
-    vec4 sspt = texelFetch(colortex23, center_texel, 0);
-#endif
+    ivec2 gbuffer_texel = min(
+        ivec2(gl_FragCoord.xy),
+        ivec2(vec2(textureSize(colortex1, 0)) * taau_render_scale) - 1
+    );
+    vec4 gbuffer_0 = texelFetch(colortex1, gbuffer_texel, 0);
+    vec2 light_levels = unpack_unorm_2x8(gbuffer_0.w);
 
-    vec3 indirect = sspt.rgb;
+    ivec2 depth_texel = min(
+        ivec2(gl_FragCoord.xy),
+        ivec2(vec2(textureSize(combined_depth_tex, 0)) * taau_render_scale) - 1
+    );
+    float depth = texelFetch(combined_depth_tex, depth_texel, 0).x;
+    bool is_hand;
+    float depth_mc = depth;
+    fix_hand_depth(depth_mc, is_hand);
+    float center_lin_z = screen_to_view_space_depth(
+        combined_projection_matrix_inverse,
+        depth_mc
+    );
+
+    vec3 center_scene_normal = decode_unit_vector(unpack_unorm_2x8(gbuffer_0.z));
+#ifdef NORMAL_MAPPING
+#ifdef LOD_MOD_ACTIVE
+    bool is_lod = is_lod_terrain(
+        texelFetch(depthtex1, gbuffer_texel, 0).x,
+        texelFetch(lod_depth_tex_shading, gbuffer_texel, 0).x
+    );
+    if (!is_lod) {
+        center_scene_normal = decode_unit_vector(
+            texelFetch(colortex2, gbuffer_texel, 0).xy
+        );
+    }
+#else
+    center_scene_normal = decode_unit_vector(
+        texelFetch(colortex2, gbuffer_texel, 0).xy
+    );
+#endif
+#endif
+    vec3 center_view_normal = normalize_safe(mat3(gbufferModelView) * center_scene_normal);
+
+    vec3 indirect = upsample_sspt(center_texel, center_view_normal, center_lin_z);
+
+#ifdef DSSAO_ENABLED
+    if (!is_hand) {
+        float contact_ao = upsample_dssao(center_lin_z);
+        indirect *= sqrt(contact_ao);
+    }
+#endif
 
     // Emissive surfaces: albedo-derived hue times emission luma / pi,
     // matching the reference compositing step. The buffer is tau-normalised.
@@ -346,15 +483,6 @@ void main() {
 
     vec3 final_color = base_color
         + material.rgb * (indirect + self_emission);
-
-    vec2 light_levels = unpack_unorm_2x8(texelFetch(
-        colortex1,
-        min(
-            ivec2(gl_FragCoord.xy),
-            ivec2(vec2(textureSize(colortex1, 0)) * taau_render_scale) - 1
-        ),
-        0
-    ).w);
 
     fragment_color = purkinje_shift(
         final_color, light_levels, sun_dir, eye_skylight

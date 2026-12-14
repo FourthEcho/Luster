@@ -31,6 +31,9 @@ in vec2 uv;
 uniform sampler2D noisetex;
 
 uniform sampler2D colortex1;  // gbuffer 0
+#ifdef NORMAL_MAPPING
+uniform sampler2D colortex2;  // gbuffer 1 (normal-mapped normal)
+#endif
 uniform sampler2D colortex6;  // AO (ambient occlusion)
 uniform sampler2D colortex19; // emitter radiance + material roughness
 uniform sampler2D colortex20; // material albedo + diffuse weight
@@ -418,6 +421,7 @@ vec3 sample_sspt_skylight(vec3 ray_direction, float sky_lightmap) {
 vec3 trace_indirect(
     vec3 view_pos,
     vec3 scene_normal,
+    vec3 flat_normal_scene,
     vec2 dither,
     float sky_lightmap,
     bool hand,
@@ -425,7 +429,8 @@ vec3 trace_indirect(
     float initial_f0,
     out vec3 raw_emitter
 ) {
-    vec3 view_normal = mat3(gbufferModelView) * scene_normal;
+    vec3 view_normal = normalize_safe(mat3(gbufferModelView) * scene_normal);
+    vec3 flat_view_normal = normalize_safe(mat3(gbufferModelView) * flat_normal_scene);
 
     vec3 emission = vec3(0.0);
     vec3 bounce = vec3(0.0);
@@ -450,7 +455,7 @@ vec3 trace_indirect(
         float hit_sky_lightmap = sky_lightmap;
         float hit_roughness = initial_roughness;
         float hit_f0 = initial_f0;
-        vec3 ray_origin = view_pos + view_normal * 0.04;
+        vec3 ray_origin = view_pos + flat_view_normal * 0.04;
         vec2 ray_origin_screen = uv;
 
         for (int n = 0; n < sspt_bounces; ++n) {
@@ -496,15 +501,37 @@ vec3 trace_indirect(
                 vec4 hit_gbuffer = texelFetch(colortex1, hit_texel, 0);
 
                 vec3 hit_albedo;
+                vec3 hit_flat_normal_scene;
                 decode_gbuffer_0(
                     hit_gbuffer,
                     hit_albedo,
-                    hit_normal_scene
+                    hit_flat_normal_scene
                 );
+                hit_normal_scene = hit_flat_normal_scene;
+#ifdef NORMAL_MAPPING
+#ifdef LOD_MOD_ACTIVE
+                bool hit_is_lod = is_lod_terrain(
+                    texelFetch(depthtex1, hit_texel, 0).x,
+                    texelFetch(lod_depth_tex_shading, hit_texel, 0).x
+                );
+                if (!hit_is_lod) {
+                    hit_normal_scene = decode_unit_vector(
+                        texelFetch(colortex2, hit_texel, 0).xy
+                    );
+                }
+#else
+                hit_normal_scene = decode_unit_vector(
+                    texelFetch(colortex2, hit_texel, 0).xy
+                );
+#endif
+#endif
                 hit_sky_lightmap = unpack_unorm_2x8(hit_gbuffer.w).y;
 
                 hit_normal = normalize_safe(
                     mat3(gbufferModelView) * hit_normal_scene
+                );
+                vec3 hit_flat_normal = normalize_safe(
+                    mat3(gbufferModelView) * hit_flat_normal_scene
                 );
 
                 vec3 hit_view_pos = screen_to_view_space(
@@ -542,7 +569,7 @@ vec3 trace_indirect(
                     break;
                 }
 
-                ray_origin = hit_view_pos + hit_normal * 0.04;
+                ray_origin = hit_view_pos + hit_flat_normal * 0.04;
                 ray_origin_screen = hit_position.xy;
 
                 hit_roughness = clamp01(hit_emission_data.a);
@@ -630,17 +657,34 @@ void main() {
         true
     );
 
-    // Gbuffer unpack; the flat normal drives the ray lobe so foliage
-    // normal maps cannot steer rays into geometry
+    // Unpack gbuffer normals; normal-mapped normals drive the lobe and filter
+    // guide while flat normals keep ray origins slightly off the surface.
     vec4 gbuffer_data_0 = texelFetch(colortex1, gbuffer_texel, 0);
 
     vec3 flat_normal_scene;
     vec3 unused_albedo;
     decode_gbuffer_0(gbuffer_data_0, unused_albedo, flat_normal_scene);
 
+    vec3 scene_normal = flat_normal_scene;
+#ifdef NORMAL_MAPPING
+#ifdef LOD_MOD_ACTIVE
+    bool is_lod = is_lod_terrain(
+        texelFetch(depthtex1, gbuffer_texel, 0).x,
+        texelFetch(lod_depth_tex_shading, gbuffer_texel, 0).x
+    );
+    if (!is_lod) {
+        scene_normal = decode_unit_vector(
+            texelFetch(colortex2, gbuffer_texel, 0).xy
+        );
+    }
+#else
+    scene_normal = decode_unit_vector(
+        texelFetch(colortex2, gbuffer_texel, 0).xy
+    );
+#endif
+#endif
 
-
-    vec3 view_normal = mat3(gbufferModelView) * flat_normal_scene;
+    vec3 view_normal = normalize_safe(mat3(gbufferModelView) * scene_normal);
 
     // Filter side data: view-space normal and compressed view distance
     filter_gbuffer = vec4(
@@ -663,6 +707,7 @@ void main() {
     vec3 raw_emitter;
     vec3 indirect_light = trace_indirect(
         view_pos,
+        scene_normal,
         flat_normal_scene,
         dither,
         light_levels.y,
@@ -671,10 +716,6 @@ void main() {
         f0,
         raw_emitter
     );
-
-#ifdef WORLD_OVERWORLD
-    indirect_light += vec3(0.7, 0.7, 1.0) * (0.05 * MIN_AMBIENT_I);
-#endif
 
 
     // Blocklight gate for the SSPT GI injection, gated by the vanilla
