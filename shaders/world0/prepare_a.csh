@@ -395,6 +395,8 @@ void ap_march_and_store(
                     * (2.0 * isotropic_phase) * eye_skylight * ambient_color;
                 vec3 fog_source = fog_ambient;
 
+                float rain_attenuation = 1.0 - 0.9 * rainStrength;
+
                 // Mist-to-light transmittance only attenuates light that actually
                 // travelled through the mist; Rayleigh/Mie fog light is independent.
                 if (sun_active) {
@@ -404,7 +406,7 @@ void ap_march_and_store(
                         + fog_mist * fog_ph_sun.mist * mist_transmittance
                     );
                     fog_source += sun_color * t_sun * fog_direct_sun
-                        * sun_visibility * (1.0 + evening_glow);
+                        * sun_visibility * (1.0 + evening_glow) * rain_attenuation;
                 }
                 if (moon_active) {
                     vec3 fog_direct_moon = (
@@ -413,13 +415,13 @@ void ap_march_and_store(
                         + fog_mist * fog_ph_moon.mist * mist_transmittance
                     );
                     fog_source += moon_color * moon_transmittance * fog_direct_moon
-                        * moon_visibility;
+                        * moon_visibility * rain_attenuation;
                 }
 #else
                 const vec3 fog_source = vec3(0.0);
 #endif
 
-                vec3 source = source_sun + source_moon + fog_source;
+                vec3 source = (source_sun + source_moon) * (1.0 - 0.9 * rainStrength) + fog_source;
                 vec3 integrated_source
                     = (source - source * step_transmittance)
                         / max(extinction, vec3(AP_EXTINCTION_EPS));

@@ -648,8 +648,8 @@ void main() {
         // Read half-res light-shaft visibility and tint baked in composite0.
 #ifdef VL
         vec4 shaft = smooth_filter(colortex6, uv);
-        float shaft_scale = mix(0.25, 1.35, shaft.a);
-        aerial_perspective[0] *= shaft.rgb * shaft_scale;
+        float shaft_scale = mix(mix(0.25, 1.35, shaft.a), 1.0, rainStrength);
+        aerial_perspective[0] *= mix(shaft.rgb, vec3(1.0), rainStrength) * shaft_scale;
 #endif
 
         fragment_color = fragment_color * aerial_perspective[1]
