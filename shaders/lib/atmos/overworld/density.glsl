@@ -110,7 +110,6 @@ vec4 air_fog_density(vec3 world_pos) {
 
     float mist = mist_volume_density(world_pos);
 
-#ifdef AIR_FOG_CLOUDY_NOISE
     const vec3 wind = 0.0003 * vec3(1.0, 0.0, 0.7);
 
     float noise
@@ -118,7 +117,6 @@ vec4 air_fog_density(vec3 world_pos) {
               .w;
 
     rayleigh_mie.y *= 4.0 * sqr(noise);
-#endif
 
     float ozone = air_fog_ozone_ground_density();
 

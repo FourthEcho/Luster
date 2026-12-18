@@ -117,7 +117,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define SHADOW_SSRT
   #define SHADOW_PCF
   #define CONTACT_SHADOWS
-  #define SHADOW_COLOR
+  #define SHADOW_COLOR // Hardcoded colored shadows and light shafts; always active.
   #define SHADOW_VPS
   #define SHADOW_PENUMBRA_SCALE 1.0 // [0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
   const float SHADOW_COLOR_STRENGTH = 1.0; // Hardcoded colored-shadow tint strength.
@@ -125,7 +125,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
 //#define BLOCK_ENTITY_SHADOWS
   #define SSS_STEPS 12 // [4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24]
   const float SSS_SHEEN_INTENSITY = 1.00;
-  const int SHADOW_PCF_ITERATIONS = 24;
+  const int SHADOW_PCF_ITERATIONS = 12;
 
   const float SHADOW_DEPTH_SCALE = 0.2;
   const float SHADOW_DISTORTION = 0.85;
@@ -144,7 +144,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define sspt_lightmap_blend 1.0 //[0.0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
   #define sspt_emission_distance 8.0 //[2.0 4.0 6.0 8.0 10.0 12.0 14.0 16.0 18.0 20.0 22.0 24.0 26.0 28.0 30.0 32.0]
   #define sspt_filter
-  #define sspt_max_frames 512 // [16 32 64 128 192 256 384 512 768 1024]
+  #define sspt_max_frames 256 // [16 32 64 128 192 256 384 512 768 1024]
   #define sspt_filter_radius 1 // [1 2 3]
   #define sspt_filter_strictness 1.0 // [0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 1.1 1.2 1.3 1.4 1.5 1.6 1.7 1.8 1.9 2.0]
   #define sspt_filter_normal_exp 1.0 // [0.2 0.4 0.6 0.8 1.0 1.2 1.4 1.6 1.8 2.0]

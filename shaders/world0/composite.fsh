@@ -56,9 +56,7 @@ uniform sampler2D depthtex1;
 #ifdef SHADOW
 uniform sampler2D shadowtex0;
 uniform sampler2D shadowtex1;
-#ifdef SHADOW_COLOR
 uniform sampler2D shadowcolor0;
-#endif
 #endif
 #endif
 
@@ -145,75 +143,174 @@ mat2x3 resolve_fog(vec2 screen_uv, float depth) {
 
 #if defined AERIAL_PERSPECTIVE
 #include "/lib/light/pcss.glsl"
-vec4 fog_light_shaft(vec3 world_end_pos, float dither) {
+
+float shaft_shadow_bilinear(sampler2D depth_tex, vec2 shadow_uv_xy, float ref_z, float shadow_res) {
+    vec2 tex_coord = shadow_uv_xy * shadow_res - 0.5;
+    ivec2 base = ivec2(floor(tex_coord));
+    vec2 f = fract(tex_coord);
+    int max_idx = int(shadow_res) - 1;
+
+    ivec2 p00 = clamp(base, ivec2(0), ivec2(max_idx));
+    ivec2 p10 = clamp(base + ivec2(1, 0), ivec2(0), ivec2(max_idx));
+    ivec2 p01 = clamp(base + ivec2(0, 1), ivec2(0), ivec2(max_idx));
+    ivec2 p11 = clamp(base + ivec2(1, 1), ivec2(0), ivec2(max_idx));
+
+    float v00 = step(ref_z, texelFetch(depth_tex, p00, 0).x);
+    float v10 = step(ref_z, texelFetch(depth_tex, p10, 0).x);
+    float v01 = step(ref_z, texelFetch(depth_tex, p01, 0).x);
+    float v11 = step(ref_z, texelFetch(depth_tex, p11, 0).x);
+
+    return mix(mix(v00, v10, f.x), mix(v01, v11, f.x), f.y);
+}
+
+vec2 shaft_shadow_view_to_cloud_uv(vec3 shadow_view_pos) {
+    const float cloud_shadow_extent = 256.0 / (CLOUDS_SCALE / 10.0);
+    vec2 p = shadow_view_pos.xy / cloud_shadow_extent;
+    p /= 1.0 + length(p);
+    return p * 0.5 + 0.5;
+}
+
+vec3 fog_light_shaft(vec3 ray_start, vec3 ray_dir, float ray_length, float dither) {
 #if defined SHADOW
-    vec3 ray_start = gbufferModelViewInverse[3].xyz + cameraPosition;
-    vec3 ray = world_end_pos - ray_start;
-    float ray_length = length(ray);
     if (ray_length <= eps) {
-        return vec4(1.0);
+        return vec3(0.0);
     }
-    vec3 ray_dir = ray * rcp(ray_length);
 
-    // Concentrate all steps inside the shadow map's effective range.
-    float shadow_range = min(ray_length, shadowDistance * 1.414);
-    const int step_count = 16;
-    float step_length = shadow_range * rcp(float(step_count));
-    vec3 world_step = ray_dir * step_length;
-    vec3 sample_pos = ray_start + world_step * dither;
+    // Integrate shadowed direct sun/moon fog scattering only inside the
+    // shadow map's effective range; prepare_a.csh smoothly fades unshadowed
+    // direct fog scattering back in across the same boundary.
+    const float shadow_end = shadowDistance * 1.414;
+    const float shadow_fade_len = shadowDistance * 0.25;
+    float shadow_range = min(ray_length, shadow_end);
+    int step_count = clamp(int(16.0 + 0.25 * shadow_range), 16, 32);
 
-    vec3 shadow_pos = transform(shadowModelView, sample_pos - cameraPosition);
-    shadow_pos = project_ortho(shadowProjection, shadow_pos);
-    vec3 shadow_step = diagonal(shadowProjection).xyz * (mat3(shadowModelView) * world_step);
+    vec3 shadow_view_start = transform(shadowModelView, ray_start - cameraPosition);
+    vec3 shadow_view_dir = mat3(shadowModelView) * ray_dir;
+    vec3 shadow_clip_start = project_ortho(shadowProjection, shadow_view_start);
+    vec3 shadow_clip_dir = diagonal(shadowProjection).xyz * shadow_view_dir;
 
-    vec3 weighted_light = vec3(0.0);
-    float weighted_vis = 0.0;
-    float total_weight = 0.0;
+    float shadow_res = float(shadowMapResolution) * MC_SHADOW_QUALITY;
+    vec2 cloud_shadow_scale = vec2(512.0) / vec2(textureSize(colortex8, 0));
 
-    for (int i = 0; i < step_count; ++i, sample_pos += world_step, shadow_pos += shadow_step) {
+    // Match the 4-order phase function used in world0/prepare_a.csh.
+    float nu = dot(ray_dir, light_dir);
+    vec3 rayleigh_ph = rayleigh_phase(nu) * (1.0 + 0.5 + 0.25 + 0.125);
+    float mie_ph = 0.0;
+    float mist_ph = 0.0;
+    float amount = 1.0;
+    float mie_anisotropy = 1.0;
+    float mist_anisotropy = 1.0;
+    float angular_radius
+        = (sunAngle < 0.5 ? SUN_ANGULAR_RADIUS : MOON_ANGULAR_RADIUS) * degree;
+    for (int i = 0; i < 4; ++i) {
+        mie_ph += amount * nvidia_phase_area(
+            nu,
+            AIR_FOG_MIE_ANISOTROPY * mie_anisotropy,
+            1.0,
+            angular_radius
+        );
+        float g_mist = AIR_FOG_MIST_ANISOTROPY * mist_anisotropy;
+        float mist_order = mix(
+            cornette_shanks_phase(nu, g_mist),
+            henyey_greenstein_phase(nu, -g_mist * rcp_pi),
+            AIR_FOG_MIST_ANISOTROPY * 0.25
+        );
+        mist_ph += amount * mist_order;
+        amount *= 0.5;
+        mie_anisotropy *= 0.7;
+        mist_anisotropy *= 0.5;
+    }
+
+    vec3 throughput = vec3(1.0);
+    vec3 scattering = vec3(0.0);
+    float t_prev = 0.0;
+
+    float cloud_sun_fade = smoothstep(0.05, 0.15, light_dir.y);
+
+    for (int i = 0; i < step_count; ++i) {
+        // Near-biased quadratic spacing concentrates samples close to the camera
+        // and matches prepare_a.csh's squared slice distribution.
+        float u_next = float(i + 1) * rcp(float(step_count));
+        float t_next = shadow_range * (u_next * u_next);
+        float dt = t_next - t_prev;
+        float t = mix(t_prev, t_next, dither);
+        t_prev = t_next;
+
+        vec3 sample_pos = ray_start + ray_dir * t;
+        vec3 shadow_view_pos = shadow_view_start + shadow_view_dir * t;
+        vec3 shadow_pos = shadow_clip_start + shadow_clip_dir * t;
+
         vec4 d = air_fog_density(sample_pos);
-        float weight = max(dot(d.xyz, vec3(0.25, 1.0, 1.0)), 1e-4);
+        vec3 fog_rlh = fog_params.rayleigh_scattering_coeff * d.x;
+        vec3 fog_mie = fog_params.mie_scattering_coeff * d.y;
+        vec3 fog_mist = fog_params.mist_scattering_coeff * d.z;
+        vec3 extinction = fog_rlh
+            + fog_params.mie_extinction_coeff * d.y
+            + fog_params.mist_extinction_coeff * d.z
+            + fog_params.ozone_extinction_coeff * d.w;
 
+        vec3 step_transmittance = exp2(-extinction * (dt * 1.44269504));
+        vec3 step_transmitted_fraction
+            = (1.0 - step_transmittance) / max(extinction, vec3(1e-15));
+        vec3 visible_scattering = step_transmitted_fraction * throughput;
+
+        vec3 shadow_vis = vec3(1.0);
         vec3 shadow_uv = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
-
-        if (clamp01(shadow_uv) != shadow_uv) {
-            weighted_light += weight;
-            weighted_vis += weight;
-            total_weight += weight;
-            continue;
+        if (clamp01(shadow_uv) == shadow_uv) {
+            float vis = shaft_shadow_bilinear(shadowtex1, shadow_uv.xy, shadow_uv.z, shadow_res);
+            float vis0 = shaft_shadow_bilinear(shadowtex0, shadow_uv.xy, shadow_uv.z, shadow_res);
+            vec3 color = clamp01(texture(shadowcolor0, shadow_uv.xy).rgb * 4.0);
+            float color_weight = clamp01(vis - vis0) * step(eps, max_of(color));
+            vec3 shaft_tint = mix(vec3(1.0), color, color_weight);
+            shadow_vis = shaft_tint * vis;
         }
 
-        ivec2 shadow_texel = ivec2(
-            shadow_uv.xy * float(shadowMapResolution) * MC_SHADOW_QUALITY
-        );
-        float depth1 = texelFetch(shadowtex1, shadow_texel, 0).x;
-        float vis = step(shadow_uv.z, depth1);
-
-#ifdef SHADOW_COLOR
-        float depth0 = texelFetch(shadowtex0, shadow_texel, 0).x;
-        vec3 color = clamp01(texelFetch(shadowcolor0, shadow_texel, 0).rgb * 4.0);
-        float color_weight = step(depth0, shadow_uv.z) * step(eps, max_of(color));
-        vec3 shaft_tint = mix(vec3(1.0), color, color_weight);
-        weighted_light += shaft_tint * (vis * weight);
-#else
-        weighted_light += vec3(vis * weight);
+#ifdef CLOUD_SHADOWS
+        if (cloud_sun_fade > 0.0) {
+            vec2 cloud_uv = shaft_shadow_view_to_cloud_uv(shadow_view_pos) * cloud_shadow_scale;
+            if (clamp01(cloud_uv) == cloud_uv) {
+                float altitude_fraction = linear_step(
+                    SEA_LEVEL + CLOUDS_CUMULUS_ALTITUDE,
+                    SEA_LEVEL + CLOUDS_CUMULUS_ALTITUDE + CLOUDS_CUMULUS_DEPTH,
+                    sample_pos.y
+                );
+                float cloud_fade = cloud_sun_fade * clamp01(1.0 - altitude_fraction);
+                float cloud_shadow = texture(colortex8, cloud_uv).x;
+                cloud_shadow = mix(1.0, cloud_shadow, cloud_fade);
+                const float cloud_shadows_intensity = 0.8;
+                shadow_vis *= mix(1.0, cloud_shadow, cloud_shadows_intensity);
+            }
+        }
 #endif
-        weighted_vis += vis * weight;
-        total_weight += weight;
+
+        float shaft_weight = 1.0 - smoothstep(
+            shadow_end - shadow_fade_len,
+            shadow_end,
+            t
+        );
+        vec3 direct_coeff = fog_rlh * rayleigh_ph
+            + fog_mie * mie_ph
+            + fog_mist * mist_ph;
+        scattering += visible_scattering * direct_coeff * shadow_vis * shaft_weight;
+        throughput *= step_transmittance;
     }
 
-    float inv_weight = rcp(max(total_weight, eps));
-    vec3 shadow_color = weighted_light * inv_weight;
-    float shadow_vis = weighted_vis * inv_weight;
+    // Match prepare_a.csh attenuation terms.
+    float sun_visibility = smoothstep(-0.05, 0.15, sun_dir.y);
+    float light_visibility = sunAngle < 0.5 ? sun_visibility : (1.0 - sun_visibility);
+    float evening_glow = sunAngle < 0.5
+        ? 0.75 * linear_step(0.05, 1.0, exp(-300.0 * sqr(sun_dir.y + 0.02)))
+        : 0.0;
+    float rain_attenuation = 1.0 - 0.9 * rainStrength;
+    float blindness_attenuation = clamp01(1.0 - blindness - darknessFactor);
 
-    // Blend unshadowed tail beyond shadowDistance smoothly.
-    float shadow_fraction = shadow_range * rcp(ray_length);
-    return vec4(
-        mix(vec3(1.0), shadow_color, shadow_fraction),
-        mix(1.0, shadow_vis, shadow_fraction)
+    return max(
+        scattering * light_color * light_visibility
+            * (1.0 + evening_glow) * rain_attenuation * blindness_attenuation,
+        vec3(0.0)
     );
 #else
-    return vec4(1.0);
+    return vec3(0.0);
 #endif
 }
 #endif
@@ -630,19 +727,22 @@ void main() {
         case 0:
 #if defined WORLD_OVERWORLD
 #if defined AERIAL_PERSPECTIVE
-            mat2x3 fog = depth0 >= 1.0
-                ? resolve_fog(uv, length(view_pos))
-                : mat2x3(vec3(0.0), vec3(1.0));
-            vec4 shaft = depth0 < 1.0
-                ? fog_light_shaft(world_end_pos, dither)
-                : vec4(1.0);
+            mat2x3 fog = mat2x3(vec3(0.0), vec3(1.0));
+            vec3 shaft_ray = world_end_pos - world_start_pos;
+            float shaft_ray_len = length(shaft_ray);
+            vec3 shaft_ray_dir = shaft_ray_len > eps ? shaft_ray * rcp(shaft_ray_len) : vec3(0.0, 1.0, 0.0);
+            if (depth0 == 1.0) {
+                float vol_dist = ap_lookup_fog_distance(uv);
+                shaft_ray_len = vol_dist > 0.0
+                    ? min(vol_dist, shadowDistance * 1.414)
+                    : (shadowDistance * 1.414);
+            }
+            fog[0] = fog_light_shaft(world_start_pos, shaft_ray_dir, shaft_ray_len, dither);
 #else
             mat2x3 fog = resolve_fog(uv, length(view_pos));
-            vec4 shaft = vec4(1.0);
 #endif
 #elif defined WORLD_NETHER
             mat2x3 fog = mat2x3(vec3(0.0), vec3(1.0));
-            vec4 shaft = vec4(1.0);
 #elif defined WORLD_END
             mat2x3 fog = raymarch_end_fog(
                 world_start_pos,
@@ -650,14 +750,13 @@ void main() {
                 depth0 == 1.0,
                 dither
             );
-            vec4 shaft = vec4(1.0);
 #endif
 
             fog_scattering = fog[0];
 #if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
-            fog_transmittance = shaft;
+            fog_transmittance = vec4(1.0);
 #else
-            fog_transmittance = vec4(fog[1], shaft.a);
+            fog_transmittance = vec4(fog[1], 1.0);
 #endif
 
             break;

@@ -158,10 +158,12 @@ const ivec2[9] blur_kernel_offsets_3x3 = ivec2[9](
     ivec2(1, 1)
 );
 
-const int shadow_pcf_steps_min = 8;
+const int shadow_pcf_steps_min = 6;
 const float shadow_pcf_steps_scale = 1.0;
 const float shadow_blocker_search_radius = 0.5;
 const float shadow_softness = 1.0;
+const int shadow_blocker_search_steps = 3;
+const float shadow_blocker_max_depth = 0.1;
 
 const int shadow_map_res = int(float(shadowMapResolution) * MC_SHADOW_QUALITY);
 const float shadow_map_pixel_size = rcp(float(shadow_map_res));
@@ -185,14 +187,18 @@ vec2 blocker_search(
     bool has_sss,
     out vec3 sss_tint
 ) {
-    int step_count = has_sss ? SSS_STEPS : 8;
+    int step_count = has_sss ? SSS_STEPS : shadow_blocker_search_steps;
 
     vec3 shadow_view_pos = transform(shadowModelView, scene_pos);
     vec3 shadow_clip_pos = project_ortho(shadowProjection, shadow_view_pos);
     float ref_z = shadow_clip_pos.z * (SHADOW_DEPTH_SCALE * 0.5) + 0.5;
 
+    float distortion_factor = get_distortion_factor(shadow_clip_pos.xy);
     float radius = shadow_blocker_search_radius * shadowProjection[0].x
         * (0.5 + 0.5 * linear_step(0.2, 0.4, light_dir.y));
+    radius = max(radius, 4.0 * shadow_map_pixel_size * distortion_factor);
+
+    float min_blocker_depth = max(ref_z - shadow_blocker_max_depth, 0.0);
 
     float depth_sum = 0.0;
     float weight_sum = 0.0;
@@ -212,6 +218,7 @@ vec2 blocker_search(
         );
         float depth = texelFetch(shadowtex0, texel, 0).x;
         float weight = step(depth, ref_z);
+        depth = max(depth, min_blocker_depth);
 
         depth_sum += weight * depth;
         weight_sum += weight;
@@ -272,7 +279,7 @@ vec3 shadow_basic(vec3 shadow_screen_pos) {
 }
 
 #ifdef SHADOW_COLOR
-vec3 shadow_sample_color_bilinear(
+vec4 shadow_sample_color_bilinear(
     vec3 shadow_screen_pos_translucent,
     vec2 uv_translucent
 ) {
@@ -293,20 +300,28 @@ vec3 shadow_sample_color_bilinear(
     vec4 trans_depth = textureGather(shadowtex0, gather_uv, 0).wzxy;
     vec4 trans_occ = step(shadow_screen_pos_translucent.z, trans_depth);
 
-    vec3 c00 = trans_occ.x >= solid_occ.x
-        ? vec3(1.0)
-        : texelFetch(shadowcolor0, base_texel + ivec2(0, 0), 0).rgb * 4.0;
-    vec3 c10 = trans_occ.y >= solid_occ.y
-        ? vec3(1.0)
-        : texelFetch(shadowcolor0, base_texel + ivec2(1, 0), 0).rgb * 4.0;
-    vec3 c01 = trans_occ.z >= solid_occ.z
-        ? vec3(1.0)
-        : texelFetch(shadowcolor0, base_texel + ivec2(0, 1), 0).rgb * 4.0;
-    vec3 c11 = trans_occ.w >= solid_occ.w
-        ? vec3(1.0)
-        : texelFetch(shadowcolor0, base_texel + ivec2(1, 1), 0).rgb * 4.0;
+    vec3 tint00 = texelFetch(shadowcolor0, base_texel + ivec2(0, 0), 0).rgb * 4.0;
+    vec3 tint10 = texelFetch(shadowcolor0, base_texel + ivec2(1, 0), 0).rgb * 4.0;
+    vec3 tint01 = texelFetch(shadowcolor0, base_texel + ivec2(0, 1), 0).rgb * 4.0;
+    vec3 tint11 = texelFetch(shadowcolor0, base_texel + ivec2(1, 1), 0).rgb * 4.0;
 
-    return mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+    vec3 c00 = vec3(trans_occ.x)
+        + (solid_occ.x - trans_occ.x) * tint00;
+    vec3 c10 = vec3(trans_occ.y)
+        + (solid_occ.y - trans_occ.y) * tint10;
+    vec3 c01 = vec3(trans_occ.z)
+        + (solid_occ.z - trans_occ.z) * tint01;
+    vec3 c11 = vec3(trans_occ.w)
+        + (solid_occ.w - trans_occ.w) * tint11;
+
+    vec3 combined = mix(mix(c00, c10, f.x), mix(c01, c11, f.x), f.y);
+    float solid = mix(
+        mix(solid_occ.x, solid_occ.y, f.x),
+        mix(solid_occ.z, solid_occ.w, f.x),
+        f.y
+    );
+
+    return vec4(clamp01(combined), solid);
 }
 #endif
 
@@ -334,8 +349,12 @@ vec3 shadow_pcf(
 
     float shadow = 0.0;
 
+#ifdef SHADOW_COLOR
     vec3 color_sum = vec3(0.0);
+    float color_solid_sum = 0.0;
     vec3 color_min = vec3(1.0);
+    bool has_translucent = false;
+#endif
 
     // perform first 4 iterations and filter shadow color
     for (int i = 0; i < 4; ++i) {
@@ -353,18 +372,25 @@ vec3 shadow_pcf(
         uv_t /= get_distortion_factor(uv_t);
         uv_t = uv_t * 0.5 + 0.5;
 
-        vec3 sample_color = shadow_sample_color_bilinear(
+        vec4 sample_color = shadow_sample_color_bilinear(
             shadow_screen_pos_translucent,
             uv_t
         );
-        color_sum += sample_color;
-        color_min = min(color_min, sample_color);
+        float sample_solid = sample_color.a;
+        color_sum += sample_color.rgb;
+        color_solid_sum += sample_solid;
+
+        if (max_of(vec3(sample_solid) - sample_color.rgb) > eps) {
+            has_translucent = true;
+            if (sample_solid > eps) {
+                color_min = min(
+                    color_min,
+                    sample_color.rgb * rcp(sample_solid)
+                );
+            }
+        }
 #endif
     }
-
-#ifdef SHADOW_COLOR
-    bool has_translucent = min_of(color_min) < 1.0 - eps;
-#endif
 
     // exit early if outside shadow (and no translucent color in probe) or fully occluded
     if (shadow > 4.0 - eps) {
@@ -396,12 +422,22 @@ vec3 shadow_pcf(
             uv_t /= get_distortion_factor(uv_t);
             uv_t = uv_t * 0.5 + 0.5;
 
-            vec3 sample_color = shadow_sample_color_bilinear(
+            vec4 sample_color = shadow_sample_color_bilinear(
                 shadow_screen_pos_translucent,
                 uv_t
             );
-            color_sum += sample_color;
-            color_min = min(color_min, sample_color);
+            float sample_solid = sample_color.a;
+            color_sum += sample_color.rgb;
+            color_solid_sum += sample_solid;
+
+            if (max_of(vec3(sample_solid) - sample_color.rgb) > eps) {
+                if (sample_solid > eps) {
+                    color_min = min(
+                        color_min,
+                        sample_color.rgb * rcp(sample_solid)
+                    );
+                }
+            }
         }
 #endif
     }
@@ -420,10 +456,11 @@ vec3 shadow_pcf(
 
 #ifdef SHADOW_COLOR
     float color_edge_weight = clamp01(abs(raw_shadow - sharpened_shadow));
+    vec3 color_factor = color_sum * rcp(max(color_solid_sum, eps));
     vec3 color = has_translucent
-        ? mix(color_sum * rcp_steps, color_min, sqrt(color_edge_weight))
+        ? mix(color_factor, color_min, sqrt(color_edge_weight))
         : vec3(1.0);
-    return sharpened_shadow * color;
+    return sharpened_shadow * clamp01(color);
 #else
     return vec3(sharpened_shadow);
 #endif

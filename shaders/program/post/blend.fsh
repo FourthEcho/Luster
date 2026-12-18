@@ -194,6 +194,55 @@ float ap_lookup_fog_distance(vec2 screen_uv) {
 
     return -1.0;
 }
+
+vec3 sample_shaft_bilateral(sampler2D shaft_tex, vec2 screen_uv, float center_depth) {
+    vec2 low_res = vec2(textureSize(shaft_tex, 0));
+    vec2 inv_low_res = rcp(low_res);
+    vec2 tex_coord = screen_uv * low_res - 0.5;
+    vec2 base = floor(tex_coord);
+    vec2 f = fract(tex_coord);
+
+    bool center_is_sky = center_depth >= 0.99999;
+    float center_lin = center_is_sky
+        ? far
+        : screen_to_view_space_depth(gbufferProjectionInverse, center_depth);
+
+    vec3 sum = vec3(0.0);
+    float weight_sum = 0.0;
+
+    for (int y = 0; y <= 1; ++y) {
+        for (int x = 0; x <= 1; ++x) {
+            vec2 sample_uv = clamp(
+                (base + vec2(float(x), float(y)) + 0.5) * inv_low_res,
+                vec2(0.0),
+                vec2(1.0)
+            );
+            vec3 sample_col = texture(shaft_tex, sample_uv).rgb;
+            float sample_depth = texture(depthtex0, sample_uv).x;
+            bool sample_is_sky = sample_depth >= 0.99999;
+
+            float bilinear_w = (x == 0 ? (1.0 - f.x) : f.x)
+                * (y == 0 ? (1.0 - f.y) : f.y);
+            float depth_w;
+            if (center_is_sky || sample_is_sky) {
+                depth_w = (center_is_sky == sample_is_sky) ? 1.0 : 0.05;
+            } else {
+                float sample_lin = screen_to_view_space_depth(
+                    gbufferProjectionInverse,
+                    sample_depth
+                );
+                float rel_diff = abs(sample_lin - center_lin) / max(center_lin, 1.0);
+                depth_w = exp(-rel_diff * 8.0);
+            }
+
+            float w = bilinear_w * depth_w;
+            sum += sample_col * w;
+            weight_sum += w;
+        }
+    }
+
+    return weight_sum > eps ? (sum / weight_sum) : texture(shaft_tex, screen_uv).rgb;
+}
 #endif
 
 #ifdef LOD_MOD_ACTIVE
@@ -645,11 +694,10 @@ void main() {
             ap_lookup_fog_distance(uv)
         );
 
-        // Read half-res light-shaft visibility and tint baked in composite0.
+        // Add half-res shadowed direct light-shaft scattering baked in composite0.
 #ifdef VL
-        vec4 shaft = smooth_filter(colortex6, uv);
-        float shaft_scale = mix(mix(0.25, 1.35, shaft.a), 1.0, rainStrength);
-        aerial_perspective[0] *= mix(shaft.rgb, vec3(1.0), rainStrength) * shaft_scale;
+        vec3 shaft_scattering = sample_shaft_bilateral(colortex7, uv, front_depth);
+        aerial_perspective[0] += shaft_scattering;
 #endif
 
         fragment_color = fragment_color * aerial_perspective[1]
@@ -670,7 +718,8 @@ void main() {
 #ifdef VL
     else {
         // Sky with AP + VL: apply biome fog parameters without double-scattering
-        // the physical atmosphere already rendered into the sky pass.
+        // the physical atmosphere already rendered into the sky pass, then add
+        // near-field shadowed light shafts computed for sky pixels.
         mat2x3 analytic_fog = air_fog_analytic(
             cameraPosition,
             front_position_world,
@@ -678,8 +727,9 @@ void main() {
             eye_skylight,
             1.0
         );
+        vec3 shaft_scattering = sample_shaft_bilateral(colortex7, uv, front_depth);
 
-        fragment_color = fragment_color * analytic_fog[1] + analytic_fog[0];
+        fragment_color = fragment_color * analytic_fog[1] + analytic_fog[0] + shaft_scattering;
         fog_transmittance = analytic_fog[1];
     }
 #endif

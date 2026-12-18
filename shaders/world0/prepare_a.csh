@@ -397,6 +397,17 @@ void ap_march_and_store(
 
                 float rain_attenuation = 1.0 - 0.9 * rainStrength;
 
+                // Crossfade direct fog scattering from the per-pixel shadow
+                // raymarch (inside shadowDistance) into the unshadowed froxel
+                // bake (beyond shadowDistance) so nothing is double-counted.
+                const float shadow_end = shadowDistance * 1.414;
+                const float shadow_fade_len = shadowDistance * 0.25;
+                float direct_weight = smoothstep(
+                    shadow_end - shadow_fade_len,
+                    shadow_end,
+                    t
+                );
+
                 // Mist-to-light transmittance only attenuates light that actually
                 // travelled through the mist; Rayleigh/Mie fog light is independent.
                 if (sun_active) {
@@ -406,7 +417,8 @@ void ap_march_and_store(
                         + fog_mist * fog_ph_sun.mist * mist_transmittance
                     );
                     fog_source += sun_color * t_sun * fog_direct_sun
-                        * sun_visibility * (1.0 + evening_glow) * rain_attenuation;
+                        * sun_visibility * (1.0 + evening_glow)
+                        * rain_attenuation * direct_weight;
                 }
                 if (moon_active) {
                     vec3 fog_direct_moon = (
@@ -415,7 +427,7 @@ void ap_march_and_store(
                         + fog_mist * fog_ph_moon.mist * mist_transmittance
                     );
                     fog_source += moon_color * moon_transmittance * fog_direct_moon
-                        * moon_visibility * rain_attenuation;
+                        * moon_visibility * rain_attenuation * direct_weight;
                 }
 #else
                 const vec3 fog_source = vec3(0.0);
