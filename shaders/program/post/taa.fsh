@@ -84,15 +84,24 @@ vec3 max_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
 // current and previous frames Improves the appearance of emissive objects
 vec3 reinhard(vec3 rgb) { return rgb / (rgb + 1.0); }
 
-vec3 reinhard_inverse(vec3 rgb) { return rgb / (1.0 - rgb); }
+vec3 reinhard_inverse(vec3 rgb) { return rgb / max(1.0 - rgb, vec3(1e-5)); }
 
 // Estimates the closest fragment in a 5x5 radius with 5 samples in a cross
 // pattern Improves reprojection for objects in motion
 vec3 get_closest_fragment(sampler2D depth_sampler, ivec2 texel0) {
-    ivec2 texel1 = texel0 + ivec2(-2, -2);
-    ivec2 texel2 = texel0 + ivec2(2, -2);
-    ivec2 texel3 = texel0 + ivec2(-2, 2);
-    ivec2 texel4 = texel0 + ivec2(2, 2);
+    ivec2 source_size = textureSize(depth_sampler, 0);
+    ivec2 active_size = clamp(
+        ivec2(ceil(vec2(source_size) * taau_render_scale - 0.5)),
+        ivec2(1),
+        source_size
+    );
+    ivec2 max_texel = active_size - ivec2(1);
+
+    texel0 = clamp(texel0, ivec2(0), max_texel);
+    ivec2 texel1 = clamp(texel0 + ivec2(-2, -2), ivec2(0), max_texel);
+    ivec2 texel2 = clamp(texel0 + ivec2(2, -2), ivec2(0), max_texel);
+    ivec2 texel3 = clamp(texel0 + ivec2(-2, 2), ivec2(0), max_texel);
+    ivec2 texel4 = clamp(texel0 + ivec2(2, 2), ivec2(0), max_texel);
 
     float depth0 = texelFetch(depth_sampler, texel0, 0).x;
     float depth1 = texelFetch(depth_sampler, texel1, 0).x;
@@ -272,11 +281,16 @@ void main() {
         = closest.xy - reproject_scene_space(closest_scene, hand, is_lod).xy;
     vec2 previous_uv = uv - velocity;
 
-    vec3 history_color
-        = catmull_rom_filter_fast_rgb(colortex5, previous_uv, 0.6);
+    vec2 clamped_previous_uv = clamp01(previous_uv);
+    vec3 history_color = catmull_rom_filter(colortex5, clamped_previous_uv).rgb;
     history_color = max0(history_color); // Eliminate NaNs in the history
 
-    float pixel_age = texelFetch(colortex5, ivec2(previous_uv * view_res), 0).a;
+    ivec2 age_texel = clamp(
+        ivec2(previous_uv * view_res),
+        ivec2(0),
+        textureSize(colortex5, 0) - ivec2(1)
+    );
+    float pixel_age = texelFetch(colortex5, age_texel, 0).a;
     pixel_age
         = max0(pixel_age * float(clamp01(previous_uv) == previous_uv) + 1.0);
 
@@ -292,7 +306,8 @@ void main() {
         taau_min_sample_weight,
         distance_factor
     );
-    float alpha = max(1.0 / pixel_age, blend_weight);
+    float inv_age = 1.0 / max(pixel_age, 1.0);
+    float alpha = max(inv_age * inv_age, blend_weight);
 
     // Temporal upscaling
     vec2 pos = clamp01(uv + 0.5 * taa_offset * rcp(taau_render_scale))
@@ -329,6 +344,14 @@ void main() {
     );
     alpha *= 1.0
         - clamp(TAAU_FLICKER_REDUCTION, 0.0, 1.0) * flicker_reduction;
+
+    float luma_rejection = clamp(TAAU_LUMA_REJECTION, 0.0, 4.0);
+    if (luma_rejection > 0.0) {
+        float hist_luma = max(dot(history_color, luminance_weights), 1e-4);
+        float rel_diff = length(history_color - current_color) / hist_luma;
+        float luma_diff = rel_diff * rel_diff * luma_rejection;
+        alpha /= 1.0 + luma_diff * clamp(TAAU_FLICKER_REDUCTION, 0.0, 1.0);
+    }
 
     // Offcenter rejection from Jessie, which is originally by Zombye
     // Reduces blur in motion

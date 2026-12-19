@@ -35,7 +35,7 @@ vec2 get_directional_lightmaps(
     vec3 blocklight_dir = position_gradient * blocklight_gradient;
     float blocklight_dir_len_sq = length_squared(blocklight_dir);
 
-    if (max(light_levels.x, 0.0) > 1e-3
+    if (light_levels.x > 1e-3
         && length_squared(blocklight_gradient) > 1e-12
         && blocklight_dir_len_sq > 1e-12) {
         blocklight_dir *= inversesqrt(blocklight_dir_len_sq);
@@ -46,14 +46,14 @@ vec2 get_directional_lightmaps(
           + (1.0 - DIRECTIONAL_LIGHTMAPS_INTENSITY);
 
         lightmap_mul.x = directional_blocklight
-            * inversesqrt(sqrt(max(light_levels.x, 0.0)) + eps);
+            * inversesqrt(sqrt(light_levels.x) + eps);
     }
 
     // Skylight
     vec3 skylight_dir = position_gradient * skylight_gradient;
     float skylight_dir_len_sq = length_squared(skylight_dir);
 
-    if (max(light_levels.y, 0.0) > 1e-3
+    if (light_levels.y > 1e-3
         && length_squared(skylight_gradient) > 1e-12
         && skylight_dir_len_sq > 1e-12) {
         skylight_dir *= inversesqrt(skylight_dir_len_sq);
@@ -64,7 +64,7 @@ vec2 get_directional_lightmaps(
           + (1.0 - DIRECTIONAL_LIGHTMAPS_INTENSITY);
 
         lightmap_mul.y = directional_skylight
-            * inversesqrt(sqrt(max(light_levels.y, 0.0)) + eps);
+            * inversesqrt(sqrt(light_levels.y) + eps);
     }
 
     return lightmap_mul;

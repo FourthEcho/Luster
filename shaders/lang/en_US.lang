@@ -834,7 +834,7 @@ screen.tonemap_comparison = Tonemap Comparison
 option.TONEMAP_SPLIT = Split Position
 
 # Color Grading
-screen.CGRADE=Color Grading
+screen.CGRADE=Color-Grading
 screen.GRADING_BASIC=Basic
 screen.GRADING_LGG=Lift, Gamma & Gain
 screen.GRADING_CURVE=Perceptual Curve
@@ -925,6 +925,8 @@ option.TAAU_CONFIDENCE_REJECTION=Confidence Rejection
 option.TAAU_CONFIDENCE_REJECTION.comment=Controls how strongly reconstruction confidence reduces the current-frame contribution. Higher values favor history more when reconstruction confidence is low.
 option.TAAU_FLICKER_REDUCTION=Flicker Reduction
 option.TAAU_FLICKER_REDUCTION.comment=Reduces current-frame contribution when history is safely inside the neighborhood bounds. Higher values reduce flicker but can increase ghosting.
+option.TAAU_LUMA_REJECTION=Luma Rejection
+option.TAAU_LUMA_REJECTION.comment=Reduces current-frame contribution during sharp frame-to-frame luminance spikes. Helps calm shimmering foliage and thin specular edges.
 option.TAA_OFFCENTER_REJECTION=Off-Center Rejection
 option.TAA_OFFCENTER_REJECTION.comment=Reduces history influence when reprojection lands between pixel centers. Higher values improve motion response but can increase shimmer.
 screen.crepuscular_rays = Crepuscular Rays

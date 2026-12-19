@@ -212,17 +212,6 @@ vec3 oklab_to_rgb(vec3 lab) {
     ));
 }
 
-vec2 rotate_2d(vec2 value, float angle) {
-    float cs = cos(angle);
-    float sn = sin(angle);
-    return vec2(cs * value.x - sn * value.y, sn * value.x + cs * value.y);
-}
-
-vec2 hue_vector(float degrees, float saturation) {
-    float angle = radians(degrees);
-    return vec2(cos(angle), sin(angle)) * saturation;
-}
-
 vec3 grade_linear_input(vec3 color) {
     color *= GRADE_BRIGHTNESS;
 
@@ -234,32 +223,7 @@ vec3 grade_linear_input(vec3 color) {
     float temperature = clamp((6500.0 - GRADE_WHITE_BALANCE) / 2500.0, -1.0, 1.0);
     color *= vec3(1.0 + 0.08 * temperature, 1.0 + 0.005 * temperature, 1.0 - 0.10 * temperature);
 
-    vec3 lift = vec3(GRADE_LIFT_R, GRADE_LIFT_G, GRADE_LIFT_B);
-    vec3 gamma = max(vec3(GRADE_GAMMA_R, GRADE_GAMMA_G, GRADE_GAMMA_B), vec3(0.05));
-    vec3 gain = vec3(GRADE_GAIN_R, GRADE_GAIN_G, GRADE_GAIN_B);
-    color = max0(color + lift);
-    color = pow(color, 1.0 / gamma) * gain;
-
     return max0(color);
-}
-
-vec3 rgb_to_hsv(vec3 c) {
-    vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
-    vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
-    vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
-    float d = q.x - min(q.w, q.y);
-    float e = 1e-10;
-    return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + e)), d / (q.x + e), q.x);
-}
-
-vec3 hsv_to_rgb(vec3 c) {
-    vec3 p = abs(fract(c.xxx + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
-    return c.z * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
-}
-
-float hue_mask(float hue, float center, float width) {
-    float delta = abs(fract(hue - center + 0.5) - 0.5);
-    return 1.0 - smoothstep(width, width + 0.06, delta);
 }
 
 vec3 grade_display_output(vec3 color) {
@@ -267,30 +231,9 @@ vec3 grade_display_output(vec3 color) {
     float chroma = length(lab.yz);
     float vibranceMask = 1.0 - clamp(chroma * 3.5, 0.0, 1.0);
     lab.yz *= max(GRADE_SATURATION + GRADE_VIBRANCE * vibranceMask, 0.0);
-    lab.x = clamp((lab.x - GRADE_OKLAB_PIVOT) * GRADE_OKLAB_CONTRAST + GRADE_OKLAB_PIVOT, 0.0, 1.0);
-
-    float shadows = 1.0 - smoothstep(GRADE_SHADOW_LOW, GRADE_SHADOW_HIGH, lab.x);
-    float highlights = smoothstep(GRADE_HIGHLIGHT_LOW, GRADE_HIGHLIGHT_HIGH, lab.x);
-    float mids = clamp(1.0 - shadows - highlights, 0.0, 1.0);
-
-    if (chroma > 1e-6) {
-        lab.yz = rotate_2d(lab.yz, radians(GRADE_SHADOW_HUE) * shadows * GRADE_SHADOW_STRENGTH);
-        lab.yz = rotate_2d(lab.yz, radians(GRADE_MID_HUE) * mids * GRADE_MID_STRENGTH);
-        lab.yz = rotate_2d(lab.yz, radians(GRADE_HIGHLIGHT_HUE) * highlights * GRADE_HIGHLIGHT_STRENGTH);
-    }
-    lab.yz += hue_vector(GRADE_SHADOW_TINT_HUE, GRADE_SHADOW_TINT_SAT * shadows) * sqrt(max(lab.x, 0.0));
-    lab.yz += hue_vector(GRADE_HIGHLIGHT_TINT_HUE, GRADE_HIGHLIGHT_TINT_SAT * highlights) * sqrt(max(lab.x, 0.0));
+    lab.x = clamp(lab.x, 0.0, 1.0);
 
     vec3 graded = oklab_to_rgb(lab);
-    vec3 hsv = rgb_to_hsv(clamp01(graded));
-    float orange = hue_mask(hsv.x, 30.0 / 360.0, 20.0 / 360.0);
-    float teal = hue_mask(hsv.x, 210.0 / 360.0, 24.0 / 360.0);
-    float green = hue_mask(hsv.x, 115.0 / 360.0, 44.0 / 360.0);
-    hsv.y = clamp01(hsv.y * (1.0 + GRADE_ORANGE_SAT_BOOST * orange));
-    hsv.y = clamp01(hsv.y * (1.0 + GRADE_TEAL_SAT_BOOST * teal));
-    hsv.y = clamp01(hsv.y * (1.0 + GRADE_GREEN_SAT_BOOST * green));
-    hsv.x = fract(hsv.x + GRADE_GREEN_HUE_SHIFT / 360.0 * green);
-    graded = mix(graded, hsv_to_rgb(hsv), clamp01(GRADE_SELECTIVE_BLEND));
 
     float whiteScale = max(1.0 - GRADE_BLACK_POINT - GRADE_WHITE_POINT, 1e-4);
     graded = (graded - GRADE_BLACK_POINT) / whiteScale;

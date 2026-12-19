@@ -35,7 +35,7 @@ vec2 get_directional_lightmaps(
     vec3 blocklight_dir = position_gradient * blocklight_gradient;
     float blocklight_dir_len_sq = length_squared(blocklight_dir);
 
-    if (max(light_levels.x, 0.0) > 1e-3
+    if (light_levels.x > 1e-3
         && length_squared(blocklight_gradient) > 1e-12
         && blocklight_dir_len_sq > 1e-12) {
         blocklight_dir *= inversesqrt(blocklight_dir_len_sq);
@@ -46,14 +46,14 @@ vec2 get_directional_lightmaps(
           + (1.0 - DIRECTIONAL_LIGHTMAPS_INTENSITY);
 
         lightmap_mul.x = directional_blocklight
-            * inversesqrt(sqrt(max(light_levels.x, 0.0)) + eps);
+            * inversesqrt(sqrt(light_levels.x) + eps);
     }
 
     // Skylight
     vec3 skylight_dir = position_gradient * skylight_gradient;
     float skylight_dir_len_sq = length_squared(skylight_dir);
 
-    if (max(light_levels.y, 0.0) > 1e-3
+    if (light_levels.y > 1e-3
         && length_squared(skylight_gradient) > 1e-12
         && skylight_dir_len_sq > 1e-12) {
         skylight_dir *= inversesqrt(skylight_dir_len_sq);
@@ -64,7 +64,7 @@ vec2 get_directional_lightmaps(
           + (1.0 - DIRECTIONAL_LIGHTMAPS_INTENSITY);
 
         lightmap_mul.y = directional_skylight
-            * inversesqrt(sqrt(max(light_levels.y, 0.0)) + eps);
+            * inversesqrt(sqrt(light_levels.y) + eps);
     }
 
     return lightmap_mul;
@@ -89,14 +89,9 @@ layout(
 /* RENDERTARGETS: 1,2 */
 #endif
 
-// Standalone boolean check so Iris discovers this option in the settings UI.
-#ifdef POM_DEPTH_WRITE
-#define POM_DEPTH_WRITE_OPTION_ENABLED
-#endif
-
 // POM only moves the traced surface farther from the camera; depth_greater
 // accurately describes the conservative depth range for this fragment shader.
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE
 layout (depth_greater) out float gl_FragDepth;
 #endif
 
@@ -262,11 +257,12 @@ vec3 get_slope_normal(
     mat2 uv_gradient,
     float height
 ) {
-    vec2 texel_size = rcp(atlas_tile_scale * vec2(textureSize(normals, 0)));
+    vec2 tile_tex_size = atlas_tile_scale * vec2(textureSize(normals, 0));
+    vec2 texel_size = rcp(tile_tex_size);
 
     // Snap to the texel grid and step towards the viewer to find slopes too
     // steep to be represented by the normal map
-    vec2 coord_snapped = floor(local_coord / texel_size) * texel_size;
+    vec2 coord_snapped = floor(local_coord * tile_tex_size) * texel_size;
     vec2 coord_offset = local_coord - coord_snapped - 0.5 * texel_size;
     vec2 step_sign = sign(tangent_dir.xy);
 
@@ -288,6 +284,14 @@ vec3 get_slope_normal(
 
     float s = step(abs(tangent_dir.y), abs(tangent_dir.x));
     return vec3(vec2(1.0 - s, s) * step_sign, 0.0);
+}
+
+float linearize_perspective_depth(float depth, mat4 projection_mat) {
+    return projection_mat[3].z / (projection_mat[2].z + depth * 2.0 - 1.0);
+}
+
+float delinearize_perspective_depth(float depth, mat4 projection_mat) {
+    return (-projection_mat[2].z * depth + projection_mat[3].z) * 0.5 / depth + 0.5;
 }
 
 bool get_parallax_shadow(
@@ -508,7 +512,7 @@ void main() {
         return;
     }
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE
     // Default depth, only overwritten when POM is applied
     gl_FragDepth = gl_FragCoord.z;
 #endif
@@ -564,15 +568,17 @@ void main() {
     }
 #endif
 
-#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
-    if (has_pom) {
-        // Move the fragment to the surface height traced by POM, so that it
-        // is occluded by geometry in front of it
-        vec3 depth_view_pos = scene_to_view_space(scene_pos);
-        depth_view_pos.z
-            += pom_depth * rcp(max(tangent_dir.z, eps)) * POM_DEPTH
-                * (1.0 - parallax_fade) * normalize(depth_view_pos).z;
-        gl_FragDepth = view_to_screen_space(gbufferProjection, depth_view_pos, false).z;
+#if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE
+    if (has_pom && pom_depth > 0.0) {
+        // Move the fragment to the surface height traced by POM using Kappa's
+        // perspective depth linearization so it is occluded by geometry in front
+        float f = max(tangent_dir.z, 0.00001);
+        float pom_dist = pom_depth * rcp(f);
+        float depth = linearize_perspective_depth(gl_FragCoord.z, gbufferProjection);
+        gl_FragDepth = delinearize_perspective_depth(
+            depth + pom_dist * POM_DEPTH * (1.0 - parallax_fade),
+            gbufferProjection
+        );
     }
 #endif
 

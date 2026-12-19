@@ -186,8 +186,9 @@ vec3 fog_light_shaft(vec3 ray_start, vec3 ray_dir, float ray_length, float dithe
     float amount = 1.0;
     float mie_anisotropy = 1.0;
     float mist_anisotropy = 1.0;
-    float angular_radius
-        = (sunAngle < 0.5 ? SUN_ANGULAR_RADIUS : MOON_ANGULAR_RADIUS) * degree;
+    float angular_radius = sunAngle < 0.5
+        ? SUN_ANGULAR_RADIUS * degree
+        : max(MOON_ANGULAR_RADIUS * degree * 4.0, 0.10);
     for (int i = 0; i < 4; ++i) {
         mie_ph += amount * nvidia_phase_area(
             nu,

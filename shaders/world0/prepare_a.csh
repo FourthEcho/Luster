@@ -311,7 +311,7 @@ void ap_march_and_store(
         float nu_moon = dot(world_direction, moon_dir);
         rayleigh_ph_moon = rayleigh_phase(nu_moon);
         mie_ph_moon = ap_mie_phase_moon(nu_moon);
-        // Broaden the moon's fog lobe so the 32x32 screen-space LUT can resolve it;
+        // Broaden the moon's fog lobe so the 96x96 screen-space LUT can resolve it;
         // a razor-thin lobe aliases into camera-moving bands. The sky lobe is unchanged.
         fog_ph_moon = ap_fog_phase(
             nu_moon,
@@ -396,6 +396,7 @@ void ap_march_and_store(
                 vec3 fog_source = fog_ambient;
 
                 float rain_attenuation = 1.0 - 0.9 * rainStrength;
+                float blindness_attenuation = clamp01(1.0 - blindness - darknessFactor);
 
                 // Crossfade direct fog scattering from the per-pixel shadow
                 // raymarch (inside shadowDistance) into the unshadowed froxel
@@ -418,7 +419,7 @@ void ap_march_and_store(
                     );
                     fog_source += sun_color * t_sun * fog_direct_sun
                         * sun_visibility * (1.0 + evening_glow)
-                        * rain_attenuation * direct_weight;
+                        * rain_attenuation * blindness_attenuation * direct_weight;
                 }
                 if (moon_active) {
                     vec3 fog_direct_moon = (
@@ -427,7 +428,8 @@ void ap_march_and_store(
                         + fog_mist * fog_ph_moon.mist * mist_transmittance
                     );
                     fog_source += moon_color * moon_transmittance * fog_direct_moon
-                        * moon_visibility * rain_attenuation * direct_weight;
+                        * moon_visibility * rain_attenuation
+                        * blindness_attenuation * direct_weight;
                 }
 #else
                 const vec3 fog_source = vec3(0.0);

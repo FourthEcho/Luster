@@ -1300,7 +1300,7 @@ float clouds_cirrus_density(vec2 coord, float altitude_fraction) {
 
     density_cirrocumulus = max0(density_cirrocumulus);
 
-    density_cirrocumulus = 0.25 * pow4(max0(density_cirrocumulus))
+    density_cirrocumulus = 0.25 * pow4(density_cirrocumulus)
         * height_shaping * CLOUDS_CIRROCUMULUS_DENSITY;
 
     return density_cirrus + density_cirrocumulus;
@@ -1676,7 +1676,6 @@ float clouds_cumulus_congestus_density(vec3 pos) {
 
     // Adjust density so that the clouds are wispy at the bottom and hard at the
     // top
-    density = max0(density);
     density = lift(clamp01(density), mix(2.0, 10.0, altitude_fraction));
     density *= sqr(linear_step(0.0, 0.5, altitude_fraction));
 

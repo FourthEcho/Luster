@@ -407,7 +407,7 @@ vec3 shadow_pcf(
         raw_shadow
     );
 
-    float color_edge_weight = clamp01(abs(raw_shadow - sharpened_shadow));
+    float color_edge_weight = abs(raw_shadow - sharpened_shadow);
     vec3 color_factor = color_sum * rcp(max(color_solid_sum, eps));
     vec3 color = has_translucent
         ? mix(color_factor, color_min, sqrt(color_edge_weight))

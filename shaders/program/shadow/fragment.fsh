@@ -34,12 +34,27 @@ flat in vec3 tint;
 in vec3 scene_pos;
 #endif
 
+#if defined POM && defined POM_DEPTH_WRITE \
+    && (defined PROGRAM_SHADOW_SOLID || defined PROGRAM_SHADOW_CUTOUT) \
+    && !defined COLORWHEEL
+    #define SHADOW_POM_DEPTH_WRITE
+    layout (depth_greater) out float gl_FragDepth;
+    in vec2 atlas_tile_coord;
+    in vec3 shadow_tangent_dir;
+    in float shadow_view_dist;
+    flat in vec2 atlas_tile_offset;
+    flat in vec2 atlas_tile_scale;
+#endif
+
 // ------------
 //   Uniforms
 // ------------
 
 uniform sampler2D tex;
 uniform sampler2D noisetex;
+#ifdef SHADOW_POM_DEPTH_WRITE
+uniform sampler2D normals;
+#endif
 
 uniform sampler2D shadowtex1;
 
@@ -71,6 +86,55 @@ uniform vec3 light_dir;
 
 #include "/lib/vertex/displacement.glsl"
 #include "/lib/util/color.glsl"
+
+#ifdef SHADOW_POM_DEPTH_WRITE
+vec2 shadow_get_uv_from_local_coord(vec2 local_coord) {
+    return atlas_tile_offset + atlas_tile_scale * fract(local_coord);
+}
+
+float shadow_get_depth_value(vec2 local_coord, mat2 uv_gradient) {
+    vec2 tile_uv = shadow_get_uv_from_local_coord(local_coord);
+    return 1.0 - textureGrad(normals, tile_uv, uv_gradient[0], uv_gradient[1]).w;
+}
+
+vec2 shadow_get_parallax_uv(
+    vec3 tangent_dir,
+    mat2 uv_gradient,
+    float parallax_fade,
+    out float pom_depth
+) {
+    const float depth_step = rcp(float(POM_SAMPLES));
+
+    float depth_value = shadow_get_depth_value(atlas_tile_coord, uv_gradient);
+    if (depth_value < rcp(255.0)) {
+        pom_depth = 0.0;
+        return uv;
+    }
+
+    vec3 ray_step = vec3(
+        tangent_dir.xy * rcp(-tangent_dir.z) * POM_DEPTH * (1.0 - parallax_fade),
+        1.0
+    ) * depth_step;
+    vec3 pos = vec3(atlas_tile_coord, depth_step);
+
+    float prev_depth_value = depth_value;
+    for (int i = 0; i < POM_SAMPLES; ++i) {
+        prev_depth_value = depth_value;
+        depth_value = shadow_get_depth_value(pos.xy, uv_gradient);
+        if (depth_value < pos.z + rcp(255.0) || i == POM_SAMPLES - 1) {
+            break;
+        }
+        pos += ray_step;
+    }
+
+    float prev_trace_depth = pos.z - depth_step;
+    float t = (prev_depth_value - prev_trace_depth)
+        / max(prev_depth_value - depth_value + pos.z - prev_trace_depth, eps);
+    pom_depth = prev_trace_depth + clamp01(t) * depth_step;
+
+    return shadow_get_uv_from_local_coord(pos.xy);
+}
+#endif
 
 const float air_n = 1.000293; // for 0°C and 1 atm
 const float water_n = 1.333; // for 20°C
@@ -158,6 +222,10 @@ float get_water_caustics() {
 }
 
 void main() {
+#ifdef SHADOW_POM_DEPTH_WRITE
+    gl_FragDepth = gl_FragCoord.z;
+    mat2 uv_gradient = mat2(dFdx(uv), dFdy(uv));
+#endif
 #ifndef COLORWHEEL
     if (material_mask == 1) { // Water
 #if defined PROGRAM_SHADOW_WATER || defined PROGRAM_SHADOW_FALLBACK
@@ -175,10 +243,42 @@ void main() {
         // 0 is treated as opaque by shadow_basic and goes to shadowtex1
         shadowcolor0_out = vec3(rcp(255.0));
     } else {
+#ifdef SHADOW_POM_DEPTH_WRITE
+        vec3 tangent_dir = normalize(shadow_tangent_dir);
+        bool has_pom = shadow_view_dist < POM_DISTANCE
+            && material_mask != MATERIAL_LAVA
+            && tangent_dir.z > 0.00001;
+        float pom_depth = 0.0;
+        vec4 base_color;
+        if (has_pom) {
+            float parallax_fade
+                = linear_step(0.75 * POM_DISTANCE, POM_DISTANCE, shadow_view_dist);
+            vec2 parallax_uv = shadow_get_parallax_uv(
+                tangent_dir,
+                uv_gradient,
+                parallax_fade,
+                pom_depth
+            );
+            base_color = textureGrad(tex, parallax_uv, uv_gradient[0], uv_gradient[1]);
+        } else {
+            base_color = textureLod(tex, uv, 0);
+        }
+        if (base_color.a < 0.1) {
+            discard;
+        }
+        if (has_pom && pom_depth > 0.0) {
+            float pom_dist = pom_depth * rcp(max(tangent_dir.z, 0.00001));
+            float shadow_depth_range = max(-2.0 * shadowProjectionInverse[2][2], eps);
+            float depth_offset
+                = min(pom_dist * POM_DEPTH, POM_DEPTH) * SHADOW_DEPTH_SCALE;
+            gl_FragDepth = gl_FragCoord.z + depth_offset / shadow_depth_range;
+        }
+#else
         vec4 base_color = textureLod(tex, uv, 0);
         if (base_color.a < 0.1) {
             discard;
         }
+#endif
 
         shadowcolor0_out = mix(vec3(1.0), base_color.rgb * tint, base_color.a);
         shadowcolor0_out

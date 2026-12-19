@@ -838,7 +838,7 @@ vec3 cas_filter(sampler2D sampler, ivec2 texel, const float sharpness) {
     max_color += max_of(max_color, a, c, g, i);
 
     // Smooth minimum distance to the signal limit divided by smooth max
-    vec3 w = clamp01(min(min_color, 2.0 - max_color) / max_color);
+    vec3 w = clamp01(min(min_color, 2.0 - max_color) / max(max_color, vec3(1e-5)));
     w = 1.0 - sqr(1.0 - w); // Shaping amount of sharpening
     w *= -1.0 / mix(8.0, 5.0, sharpness);
 
@@ -847,7 +847,8 @@ vec3 cas_filter(sampler2D sampler, ivec2 texel, const float sharpness) {
     // w 1 w
     // 0 w 0
     vec3 weight_sum = 1.0 + 4.0 * w;
-    return clamp01((b + d + f + h) * w + e) / weight_sum;
+    vec3 sharpened = ((b + d + f + h) * w + e) / weight_sum;
+    return any(lessThan(sharpened, vec3(0.0))) ? clamp01(e) : clamp01(sharpened);
 }
 
 void main() {
@@ -855,8 +856,11 @@ void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
 
     if (abs(MC_RENDER_QUALITY - 1.0) < 0.01) {
-        fragment_color
-            = cas_filter(colortex0, texel, CAS_STRENGTH * 2.0 - 1.0);
+        if (CAS_STRENGTH > 0.0) {
+            fragment_color = cas_filter(colortex0, texel, clamp01(CAS_STRENGTH));
+        } else {
+            fragment_color = display_eotf(texelFetch(colortex0, texel, 0).rgb);
+        }
     } else {
         fragment_color = catmull_rom_filter_fast_rgb(colortex0, uv, 0.6);
         fragment_color = display_eotf(fragment_color);

@@ -94,6 +94,19 @@ void main() {
     max_color += max_of(max_color, a, c, g, i);
     max_color *= 0.5;
 
+    // Variance clipping bounds tightened against soft min/max in YCoCg space
+    vec3 mean = (a + b + c + d + e + f + g + h + i) * (1.0 / 9.0);
+    vec3 moment2 = (
+        a * a + b * b + c * c +
+        d * d + e * e + f * f +
+        g * g + h * h + i * i
+    ) * (1.0 / 9.0);
+    vec3 stddev = sqrt(max(moment2 - mean * mean, vec3(0.0)));
+    const float gamma = 1.25;
+
+    min_color = max(min_color, mean - gamma * stddev);
+    max_color = min(max_color, mean + gamma * stddev);
+
     min_color = min_color * 0.5 + 0.5;
     max_color = max_color * 0.5 + 0.5;
 }
