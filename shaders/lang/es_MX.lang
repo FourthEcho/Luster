@@ -74,8 +74,6 @@ value.INFO.3=§dpor FourthEcho
 
 # World settings
 
-option.SLANTED_RAIN=Lluvia inclinada
-option.SLANTED_RAIN.comment=Partículas de lluvia inclinadas. Hace que el clima lluvioso sea un poco más atmosférico.
 option.RAIN_OPACITY=Opacidad de la lluvia
 option.RAIN_OPACITY.comment=Ajusta la opacidad de las partículas de lluvia.
 option.SEA_LEVEL=Nivel del mar
@@ -95,8 +93,6 @@ option.WEATHER_WIND_VARIATION_SPEED=Velocidad de la variación del viento
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING=Iluminación en mano
-option.HANDHELD_LIGHTING.comment=Los items en la mano proyectan luz en el mundo. Si se activa la iluminación de colores, la iluminación en la mano se coloreará como las propias luces.
 option.HANDHELD_LIGHTING_INTENSITY=Intensidad de la iluminación en la mano
 option.HANDHELD_LIGHTING_INTENSITY.comment=Ajusta el brillo de las fuentes de luz en la mano.
 option.CLOUD_SHADOWS=Sombras de las nubes
@@ -109,9 +105,6 @@ option.SSS_SHEEN.comment=El efecto de "brillo" especular en plantas y hojas ayud
 option.SSS_INTENSITY=Intensidad SSS
 option.SSS_INTENSITY.comment=Ajusta el brillo de la dispersión del subsuelo (SSS)
 
-option.SHADOW=Mapeo de sombras
-option.SHADOW_PCF=Filtrado de sombras
-option.SHADOW_SSRT=Sombras distantes
 option.SHADOW_SSRT_STEPS=Pasos de sombras SSRT
 option.SHADOW_VPS=Sombras de penumbra variables
 option.SHADOW_VPS.comment=Las sombras se vuelven más suaves a medida que se alejan de su lanzador
@@ -120,9 +113,6 @@ option.shadowDistance=Distancia de la sombra
 option.sunPathRotation=Rotación de la trayectoria del sol
 option.SHADOW_PENUMBRA_SCALE=Suavidad de las sombras
 option.SHADOW_PENUMBRA_SCALE.comment=Ajusta la suavidad de las sombras
-option.ENTITY_SHADOWS=Sombras de entidad
-option.ENTITY_SHADOWS.comment=Si las entidades pueden proyectar sombras.\nDeshabilite esto para mejorar el rendimiento en bases de supervivencia con granjas grandes
-option.BLOCK_ENTITY_SHADOWS=Sombras de entidades de bloque
 option.SSS_STEPS=Pasos de SSS
 option.SSS_STEPS.comment=Aumenta para reducir el ruido en el follaje y otros materiales con SSS, a costa del rendimiento.
 option.SSS_SHEEN_INTENSITY=Intensidad del brillo SSS
@@ -148,8 +138,6 @@ option.MOON_I=Intensidad de la luz lunar
 option.SKYLIGHT_I=Intensidad del tragaluz
 option.BOUNCED_LIGHT_I=Intensidad de la luz solar rebotada
 option.BOUNCED_LIGHT_I.comment=Rebote analítico de iluminación indirecta\nDesactivado cuando SSPT está activado.
-option.LIGHTNING_FLASH=Destello del rayo
-option.NETHER_USE_BIOME_COLOR=Usar color del bioma
 option.NETHER_I=Intensidad ambiental
 option.NETHER_S=Saturación ambiental
 option.NETHER_R=§c▍ §fRojo
@@ -201,12 +189,8 @@ option.GALAXY=Galaxia
 option.GALAXY.comment=Imagen de una galaxia en el cielo nocturno
 option.LIGHTNING_FLASH_INTENSITY=Intensidad del relámpago
 option.RAINBOWS=Arcoiris
-option.ATMOSPHERE_SATURATION_BOOST=Aumento de la saturación atmosférica
-option.ATMOSPHERE_SATURATION_BOOST.comment=Aumenta la saturación del color del cielo y de la luz solar según la hora del día.
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Aumento de la intensidad de la saturación de la atmósfera
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=Ajusta la intensidad del aumento de saturación de la atmósfera
-option.ATMOSPHERE_RAIN_DESATURATION=Desaturación atmosférica de la lluvia
-option.ATMOSPHERE_RAIN_DESATURATION.comment=Desatura la atmósfera durante la lluvia para que parezca más fría.
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Intensidad de desaturación
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Ajusta la intensidad de la desaturación atmosférica durante la lluvia.
 
@@ -743,12 +727,8 @@ option.RANDOM_WEATHER_VARIATION.comment=Introduce variaciones naturales en las c
 option.BIOME_WEATHER_VARIATION.comment=Hace que los patrones climáticos respondan al clima del bioma actual.
 option.WIND_INTENSITY_OVERRIDE=intensidad
 option.WIND_INTENSITY_OVERRIDE.comment=Establece la intensidad del viento de referencia cuando la variación aleatoria está desactivada. Las condiciones climáticas y el sesgo de viento aún pueden afectar la fuerza del viento final.
-option.SHADOW.comment=Habilita el mapeo de sombras para la escena.
-option.SHADOW_PCF.comment=Utiliza un filtrado porcentual más cercano para suavizar los bordes del mapa de sombras.
-option.SHADOW_SSRT.comment=Extiende las sombras más allá de la distancia del mapa de sombras mediante el trazado de rayos en el espacio de la pantalla.
 option.SHADOW_SOFTNESS=Suavidad de las sombras
 option.SHADOW_SOFTNESS.comment=Ajusta la suavidad general de las sombras filtradas.
-option.BLOCK_ENTITY_SHADOWS.comment=Permite bloquear entidades, como cofres y letreros, para proyectar sombras.
 screen.sss=Dispersión del subsuelo
 screen.sspt_filter_settings=SVGF Filter
 option.sspt_res_scale=Res de iluminación indirecta
@@ -796,11 +776,9 @@ option.sspt_filter_normal_exp.comment=Exponente del peso de parada del borde de 
 option.SKYLIGHT_R=§c▍ §fRojo
 option.SKYLIGHT_G=§a▍ §fVerde
 option.SKYLIGHT_B=§9▍ §fAzul
-option.NETHER_USE_BIOME_COLOR.comment=Utiliza el color del bioma al calcular la iluminación inferior.
 option.BLOCKLIGHT_TEMPERATURE=Temperatura del bloque de luz
 option.BLOCKLIGHT_TEMPERATURE.comment=Temperatura de color de la luz de bloque. Los valores más bajos son más cálidos (luz de las velas), los valores más altos son más fríos (luz del día).
 option.LIGHTNING_FLASH_INTENSITY.comment=Ajusta el brillo de la iluminación de las nubes durante los relámpagos.
-option.LIGHTNING_FLASH.comment=Agrega destellos de luz a las nubes durante las tormentas.
 option.TRANSMITTANCE_STEPS=Pasos de transmitancia
 option.TRANSMITTANCE_STEPS.comment=Número de pasos de integración utilizados para elaborar la tabla de búsqueda de transmitancia atmosférica. Cuanto más alto es más suave cerca del horizonte a costa del tiempo de recarga.
 option.MULTISCATTER_STEPS=Pasos de multidispersión

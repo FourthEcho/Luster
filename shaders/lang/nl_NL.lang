@@ -72,8 +72,6 @@ value.INFO.3=§ddoor FourthEcho
 
 # World settings
 
-option.SLANTED_RAIN=Schuine Regen
-option.SLANTED_RAIN.comment=Schuin vallende regendruppels. Dit ziet er vaak intenser en sfeervoller uit.
 option.RAIN_OPACITY=Regen Ondoorzichtigheid
 option.RAIN_OPACITY.comment=De ondoorzichtigheid van regendruppels.
 option.SEA_LEVEL=Zeeniveau
@@ -93,8 +91,6 @@ option.WEATHER_WIND_VARIATION_SPEED=Winderigheidsvariatie-snelheid
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING=Vastgehouden Belichting
-option.HANDHELD_LIGHTING.comment=Voorwerpen die je vasthoud werpen licht op de omgeving. Dit heeft kleur als Gekleurde Lichtbronnen aanstaat.
 option.HANDHELD_LIGHTING_INTENSITY=Vastgehouden Belichting Felheid
 option.HANDHELD_LIGHTING_INTENSITY.comment=Wijzigt de felheid van vastgehouden belichting.
 option.CLOUD_SHADOWS=Wolkschaduwen
@@ -106,10 +102,6 @@ option.SSS_SHEEN=SSS Glans
 option.SSS_SHEEN.comment=Creëert een glans-effect op planten en bladeren. Dit helpt planten om minder ruw tegen het glimmende gras op te laten vallen.
 option.SSS_INTENSITY.comment=Wijzigt de felheid van 'Subsurface Scattering (SSS)'.
 
-option.SHADOW=Shaduw Mapping
-option.SHADOW_PCF=Schaduw Filtering
-option.SHADOW_SSRT=Verre Schaduwen
-option.SHADOW_SSRT.comment=Schaduwen buiten de shaduw-afstand door middel van 'screen-space raytracing' dat alleen rekening houdt met terrein op het scherm. Werkt erg goed samen met LOD mods zoals Voxy en Distant Horizons.
 option.SHADOW_SSRT_STEPS=SSRT Schaduw Stappen
 option.SHADOW_VPS=Bijschaduwen
 option.SHADOW_VPS.comment=Schaduwen krijgen zachtere randen naarmate de oppervlakte verder van het schaduw-werpende voorwerp is.
@@ -118,10 +110,6 @@ option.shadowDistance=Schaduw Afstand
 option.sunPathRotation=Zonnepad Links/rechts Rotatie
 option.SHADOW_PENUMBRA_SCALE=Shaduw Zachtheid
 option.SHADOW_PENUMBRA_SCALE.comment=Wijzigt de initiële zachtheid van schaduwen en verandert hoe snel schaduwen zachter worden door Bijschaduwen.
-option.ENTITY_SHADOWS=Entiteit Schaduwen
-option.ENTITY_SHADOWS.comment=Of entiteiten schaduwen kunnen werpen.\nSchakel dit uit om de prestaties in overlevingsbasissen met grote boerderijen te verbeteren
-option.BLOCK_ENTITY_SHADOWS=Blok Entiteit Schaduwen
-option.BLOCK_ENTITY_SHADOWS.comment=Blok entiteiten zoals kisten en banieren werpen schaduwen.
 option.SSS_STEPS=SSS Stappen
 option.SSS_STEPS.comment=Hogere waarden verminderen ruis maar verslechteren de prestaties.
 option.SSS_SHEEN_INTENSITY=SSS glansintensiteit
@@ -147,8 +135,6 @@ option.MOON_I=Maanlicht Intensiteit
 option.SKYLIGHT_I=Luchtlicht Intensiteit
 option.BOUNCED_LIGHT_I=Gestuiterd Zonlicht Intensiteit
 option.BOUNCED_LIGHT_I.comment=Analytische indirecte lichtweerkaatsing\nUitgeschakeld wanneer SSPT is ingeschakeld.
-option.LIGHTNING_FLASH=Bliksemflits
-option.NETHER_USE_BIOME_COLOR=Gebruik Bioomkleur
 option.NETHER_I=Omgevingsintensiteit
 option.NETHER_S=Omgevingsverzadiging
 option.NETHER_R=§c▍ §fRood
@@ -195,8 +181,6 @@ value.shadowDistance.4096.0=256 stukjes
 
 option.SUN_ANGULAR_RADIUS=Zon Radius
 option.MOON_ANGULAR_RADIUS=Maan Radius
-option.ATMOSPHERE_SATURATION_BOOST=Atmosfeer Verzadigings Boost
-option.ATMOSPHERE_SATURATION_BOOST.comment=Verhoogt de verzadiging van de lucht en zonlicht gebaseert op de tijd van de dag.
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Atmosfeer Verzadiging Boost Intensiteit
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=verandert de intensiteit van Atmosfeer Verzadiging Boost.
 option.GALAXY=Sterrenstelsel
@@ -734,8 +718,6 @@ option.BIOME_WEATHER_VARIATION.comment=Zorgt ervoor dat weerpatronen reageren op
 option.WIND_INTENSITY_OVERRIDE=Intensiteit
 option.WIND_INTENSITY_OVERRIDE.comment=Stelt de basislijnwindintensiteit in wanneer Willekeurige Variatie is uitgeschakeld. Weersomstandigheden en winderigheid kunnen nog steeds van invloed zijn op de uiteindelijke windsterkte.
 option.SSS_INTENSITY=SSS-intensiteit
-option.SHADOW.comment=Schakelt schaduwmapping voor de scène in.
-option.SHADOW_PCF.comment=Maakt gebruik van filtering met een percentage dichterbij om de randen van de schaduwkaart te verzachten.
 option.SHADOW_SOFTNESS=Schaduwzachtheid
 option.SHADOW_SOFTNESS.comment=Past de algehele zachtheid van gefilterde schaduwen aan.
 screen.sss=Ondergrondse verstrooiing
@@ -785,11 +767,9 @@ option.sspt_filter_normal_exp.comment=Exponent van het normaal gebaseerde randre
 option.SKYLIGHT_R=§c▍ §fRood
 option.SKYLIGHT_G=§a▍ §fGroen
 option.SKYLIGHT_B=§9▍ §fBlauw
-option.NETHER_USE_BIOME_COLOR.comment=Gebruikt de bioomkleur bij het berekenen van Nether-verlichting.
 option.BLOCKLIGHT_TEMPERATURE=Bloklichttemperatuur
 option.BLOCKLIGHT_TEMPERATURE.comment=Kleurtemperatuur van bloklicht. Lagere waarden zijn warmer (kaarslicht), hogere waarden zijn koeler (daglicht).
 option.LIGHTNING_FLASH_INTENSITY.comment=Past de helderheid van de wolkenverlichting aan tijdens bliksemflitsen.
-option.LIGHTNING_FLASH.comment=Voegt lichtflitsen toe aan de wolken tijdens onweersbuien.
 option.TRANSMITTANCE_STEPS=Transmissiestappen
 option.TRANSMITTANCE_STEPS.comment=Aantal integratiestappen dat is gebruikt om de opzoektabel voor atmosferische transmissie te maken. Hoger is vloeiender aan de horizon, wat ten koste gaat van de herlaadtijd.
 option.MULTISCATTER_STEPS=Multiscatter-stappen
@@ -813,8 +793,6 @@ option.OZONE_COLOR_G.comment=Ozonabsorptiesterkte in het groene kanaal.
 option.OZONE_COLOR_B=§9▍ §fBlauw
 option.OZONE_COLOR_B.comment=Ozonabsorptiesterkte in het blauwe kanaal.
 option.RAINBOWS.comment=Geeft regenbogen weer wanneer de weers- en zonlichtomstandigheden dit toelaten.
-option.ATMOSPHERE_RAIN_DESATURATION=Atmosfeer Regendesaturatie
-option.ATMOSPHERE_RAIN_DESATURATION.comment=Desatureert de atmosfeer tijdens regen, waardoor er kouder ogende regen ontstaat
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Desaturatie-intensiteit
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Pas de intensiteit van de desaturatie van atmosfeerregen aan
 suffix.CLOUDS_CUMULUS_DEPTH=m

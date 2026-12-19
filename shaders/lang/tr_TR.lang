@@ -64,8 +64,6 @@ value.INFO.3=§dFourthEcho
 
 # World settings
 
-option.SLANTED_RAIN=Eğik Yağmur
-option.SLANTED_RAIN.comment=Eğik yağmur parçacıkları. Yağmurlu havayı biraz daha atmosferik yapar
 option.RAIN_OPACITY=Yağmur Opaklığı
 option.RAIN_OPACITY.comment=Yağmur parçacıklarının opaklığını ayarlar
 option.SEA_LEVEL=Deniz Seviyesi
@@ -85,8 +83,6 @@ option.WEATHER_WIND_VARIATION_SPEED=Rüzgar Değişim Hızı
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING=El Aydınlatması
-option.HANDHELD_LIGHTING.comment=Elde tutulan eşyalar dünyaya ışık saçar. Renkli aydınlatma açıksa el ışığı, ışıkların kendisi gibi rengi olur
 option.HANDHELD_LIGHTING_INTENSITY=El Aydınlatması Yoğunluğu
 option.HANDHELD_LIGHTING_INTENSITY.comment=Elde tutulan ışık kaynaklarının parlaklığını ayarlar
 option.CLOUD_SHADOWS=Bulut Gölgeleri
@@ -99,9 +95,6 @@ option.SSS_SHEEN.comment=Bitkiler ve yapraklar üzerinde speküler "parlaklık" 
 option.SSS_INTENSITY=SSS Yoğunluğu
 option.SSS_INTENSITY.comment=Yüzey altı saçılımının (SSS) parlaklığını ayarlar
 
-option.SHADOW=Gölge Haritalama
-option.SHADOW_PCF=Gölge Haritası Filtreleme
-option.SHADOW_SSRT=SSRT Uzak Gölgeler
 option.SHADOW_SSRT_STEPS=SSRT Gölge Adımları
 option.SHADOW_VPS=Değişken Yarıgölge Gölgeleri
 option.SHADOW_VPS.comment=Gölgeler, kaynaklarından uzaklaştıkça yumuşar
@@ -110,9 +103,6 @@ option.shadowDistance=Gölge Mesafesi
 option.sunPathRotation=Güneş Rotasyonu
 option.SHADOW_PENUMBRA_SCALE=Gölge Yumuşaklığı
 option.SHADOW_PENUMBRA_SCALE.comment=Gölgelerin yumuşaklığını ayarlar
-option.ENTITY_SHADOWS=Varlık Gölgeleri
-option.ENTITY_SHADOWS.comment=Varlıkların gölge düşürüp düşürmeyeceği.\nBüyük çiftliklerin bulunduğu hayatta kalma üslerinde performansı artırmak için bunu kapatın
-option.BLOCK_ENTITY_SHADOWS=Blok Varlık Gölgeleri
 option.SSS_STEPS=SSS Seviyesi
 option.SSS_STEPS.comment=Yapraklarda ve SSS kullanan diğer malzemelerde gürültüyü azaltmak için artırın; performansı kötü etkiler.
 
@@ -136,8 +126,6 @@ option.MOON_I=Ay Işığı Yoğunluğu
 option.SKYLIGHT_I=Gökyüzü Işığı Yoğunluğu
 option.BOUNCED_LIGHT_I=Yansıyan Güneş Işığı Yoğunluğu
 option.BOUNCED_LIGHT_I.comment=Analitik dolaylı ışık sekmesi\nSSPT etkinleştirildiğinde devre dışı bırakılır.
-option.LIGHTNING_FLASH=Yıldırım Çakması
-option.NETHER_USE_BIOME_COLOR=Biyom Rengini Kullan
 option.NETHER_I=Ortam Yoğunluğu
 option.NETHER_S=Ortam Doygunluğu
 option.NETHER_R=§c▍ §fKırmızı
@@ -188,12 +176,8 @@ option.MOON_ANGULAR_RADIUS=Ay Açısal Yarıçapı
 option.GALAXY=Galaksi
 option.GALAXY.comment=Gece gökyüzündeki galaksi görüntüsü
 option.RAINBOWS=Gökkuşakları
-option.ATMOSPHERE_SATURATION_BOOST=Atmosfer Doygunluk Artışı
-option.ATMOSPHERE_SATURATION_BOOST.comment=Günün saatine bağlı olarak gökyüzünün ve güneş ışığı renginin doygunluğunu artırır
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Doygunluk Artışı Yoğunluğu
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=Atmosfer Doygunluk Artışının yoğunluğunu ayarlar
-option.ATMOSPHERE_RAIN_DESATURATION=Atmosfer Yağmur Doygunluk Azaltma
-option.ATMOSPHERE_RAIN_DESATURATION.comment=Yağmur sırasında atmosferin doygunluğunu azaltır ve yağmurun daha soğuk görünmesini sağlar
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Doygunluk Azaltma Yoğunluğu
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Atmosfer Yağmur Doygunluk Azaltmanın yoğunluğunu ayarlar
 
@@ -598,18 +582,12 @@ option.RANDOM_WEATHER_VARIATION.comment=Yerel hava koşullarına doğal çeşitl
 option.BIOME_WEATHER_VARIATION.comment=Hava durumu modellerinin mevcut biyomun iklimine yanıt vermesini sağlar.
 option.WIND_INTENSITY_OVERRIDE=Yoğunluk
 option.WIND_INTENSITY_OVERRIDE.comment=Rastgele Değişim devre dışı bırakıldığında temel rüzgar yoğunluğunu ayarlar. Hava koşulları ve Rüzgârlılık Eğilimi hâlâ nihai rüzgâr gücünü etkileyebilir.
-option.SHADOW.comment=Sahne için gölge eşlemeyi etkinleştirir.
-option.SHADOW_PCF.comment=Gölge haritasının kenarlarını yumuşatmak için yüzdeye yakın filtrelemeyi kullanır.
-option.SHADOW_SSRT.comment=Ekran alanı ışın izlemeyi kullanarak gölgelemeyi gölge haritası mesafesinin ötesine genişletir.
 option.SHADOW_SOFTNESS=Gölge Yumuşaklığı
 option.SHADOW_SOFTNESS.comment=Filtrelenen gölgelerin genel yumuşaklığını ayarlar.
-option.BLOCK_ENTITY_SHADOWS.comment=Sandıklar ve işaretler gibi blok nesnelerinin gölge oluşturmasına olanak tanır.
 option.SSS_SHEEN_INTENSITY=SSS Sheen Intensity
 option.SSS_SHEEN_INTENSITY.comment=Bitkiler ve yapraklar üzerindeki aynasal parlaklık etkisinin gücünü ayarlar.
-option.NETHER_USE_BIOME_COLOR.comment=Nether aydınlatmasını hesaplarken biyom rengini kullanır.
 option.LIGHTNING_FLASH_INTENSITY=Yıldırım Flaş Yoğunluğu
 option.LIGHTNING_FLASH_INTENSITY.comment=Şimşek çakması sırasında bulut aydınlatmasının parlaklığını ayarlar.
-option.LIGHTNING_FLASH.comment=Gök gürültülü fırtınalar sırasında bulutlara ışık parlamaları ekler.
 option.RAINBOWS.comment=Hava ve güneş ışığı koşulları görünmelerine izin verdiğinde gökkuşağını görüntüler.
 option.CLOUDS_NOCTILUCENT.comment=Yüksek irtifadaki gece parlayan bulutları etkinleştirir.
 option.POM.comment=Desteklenen kaynak paketi dokuları için paralaks tıkanma eşlemesini etkinleştirir.

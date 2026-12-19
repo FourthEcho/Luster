@@ -53,13 +53,9 @@ uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 
 #ifndef WORLD_NETHER
-#ifdef SHADOW
 uniform sampler2D shadowtex0;
 uniform sampler2D shadowtex1;
-#ifdef SHADOW_COLOR
 uniform sampler2D shadowcolor0;
-#endif
-#endif
 #endif
 
 uniform mat4 gbufferModelView;
@@ -240,7 +236,6 @@ mat2x3 raymarch_end_fog(
          ++i, world_pos += world_step, shadow_pos += shadow_step) {
         vec3 shadow_screen_pos = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
 
-#ifdef SHADOW
         ivec2 shadow_texel = ivec2(
             shadow_screen_pos.xy * shadowMapResolution * MC_SHADOW_QUALITY
         );
@@ -251,9 +246,6 @@ mat2x3 raymarch_end_fog(
                 * shadow_screen_pos.z,
             depth1
         );
-#else
-#define shadow 1.0
-#endif
 
         float density = end_fog_density(world_pos) * END_FOG_INTENSITY * step_length;
 
@@ -283,11 +275,9 @@ mat2x3 raymarch_end_fog(
             scattering_amount *= 0.5;
         }
 
-#ifdef END_GLOW
         // Emission
         scattering
             += 4.0 * end_fog_emission(world_pos) * step_length * transmittance;
-#endif
 
         transmittance *= step_transmittance;
     }
@@ -384,7 +374,7 @@ mat2x3 raymarch_water_fog(
              caustics_pos += caustics_step) {
         vec3 shadow_screen_pos = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
 
-#if defined SHADOW && (defined WORLD_OVERWORLD || defined WORLD_END)
+#if defined WORLD_OVERWORLD || defined WORLD_END
         ivec2 shadow_texel = ivec2(
             shadow_screen_pos.xy * shadowMapResolution * MC_SHADOW_QUALITY
         );

@@ -21,19 +21,11 @@
         -1 : "off",
         0 : "ONE ONE_MINUS_SRC_ALPHA ONE ONE_MINUS_SRC_ALPHA"
     },
-#ifdef TAA
     "taaOffset": "{ 
-#ifdef TAAU
         return taa_offset;
-#else
-        return taa_offset * 0.66;
-#endif
     }",
     "useViewportDims": true,
-#endif
-#if defined TAA && defined TAAU
     "renderScale": [RESOLUTION_SCALE, RESOLUTION_SCALE],
-#endif
     "uniforms": [
         "gbufferModelView",
         "gbufferModelViewInverse",

@@ -502,13 +502,11 @@ void main() {
     );
 #endif
 
-#if defined TAA && defined TAAU
     vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
     if (clamp01(coord) != coord) {
         discard;
         return;
     }
-#endif
 
 #if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE_OPTION_ENABLED
     // Default depth, only overwritten when POM is applied

@@ -54,17 +54,11 @@ vec3 screen_to_view_space(
 ) {
     vec3 ndc_pos = 2.0 * screen_pos - 1.0;
 
-#ifdef TAA
-#ifdef TAAU
     vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
-#else
-    vec2 jitter_offset = taa_offset * 0.66;
-#endif
 
     if (handle_jitter) {
         ndc_pos.xy -= jitter_offset;
     }
-#endif
 
     return project_and_divide(projection_matrix_inverse, ndc_pos);
 }
@@ -76,17 +70,11 @@ vec3 view_to_screen_space(
 ) {
     vec3 ndc_pos = project_and_divide(projection_matrix, view_pos);
 
-#ifdef TAA
-#ifdef TAAU
     vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
-#else
-    vec2 jitter_offset = taa_offset * 0.66;
-#endif
 
     if (handle_jitter) {
         ndc_pos.xy += jitter_offset;
     }
-#endif
 
     return ndc_pos * 0.5 + 0.5;
 }

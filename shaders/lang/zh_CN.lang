@@ -74,8 +74,6 @@ value.INFO.3=§d作者: FourthEcho
 
 # World settings
 
-option.SLANTED_RAIN=风吹斜的雨
-option.SLANTED_RAIN.comment=倾斜的降雨粒子. 使雨天更具氛围.
 option.RAIN_OPACITY=雨水不透明度
 option.RAIN_OPACITY.comment=调节雨水粒子的不透明度.
 option.SEA_LEVEL=海平面
@@ -95,8 +93,6 @@ option.WEATHER_WIND_VARIATION_SPEED=风度偏差变化速度
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING=手持光源
-option.HANDHELD_LIGHTING.comment=可在世界投射光线的手持光源物品. 如果启用了彩色光源, 则手持光源也会投射近似于它们照明颜色的光照.
 option.HANDHELD_LIGHTING_INTENSITY=手持光源强度
 option.HANDHELD_LIGHTING_INTENSITY.comment=调节手持光源的亮度.
 option.CLOUD_SHADOWS=云影
@@ -109,9 +105,6 @@ option.SSS_SHEEN.comment=在植物和树叶上的高光光泽效果, 有助于�
 option.SSS_INTENSITY=次表面散射强度
 option.SSS_INTENSITY.comment=调节次表面散射(SSS)亮度.
 
-option.SHADOW=阴影图
-option.SHADOW_PCF=阴影过滤
-option.SHADOW_SSRT=远处阴影
 option.SHADOW_SSRT_STEPS=SSRT 阴影步数
 option.SHADOW_VPS=可变半阴影
 option.SHADOW_VPS.comment=阴影距离投射点越远越柔和.
@@ -120,9 +113,6 @@ option.shadowDistance=阴影距离
 option.sunPathRotation=日月斜角
 option.SHADOW_PENUMBRA_SCALE=阴影柔化
 option.SHADOW_PENUMBRA_SCALE.comment=调节阴影柔和程度.
-option.ENTITY_SHADOWS=实体阴影
-option.ENTITY_SHADOWS.comment=实体是否可以投射阴影。\n禁用此功能可以提高大型农场生存基地的性能
-option.BLOCK_ENTITY_SHADOWS=方块实体阴影
 option.SSS_STEPS=次表面散射步数
 option.SSS_STEPS.comment=增加以减少草丛和其他具有次表面散射(SSS)材质的噪点, 但会牺牲性能.
 option.SSS_SHEEN_INTENSITY=次表面散射光泽强度
@@ -148,8 +138,6 @@ option.MOON_I=月光强度
 option.SKYLIGHT_I=天空光强度
 option.BOUNCED_LIGHT_I=阳光反射强度
 option.BOUNCED_LIGHT_I.comment=解析式间接光照反弹\n启用 SSPT 时禁用。
-option.LIGHTNING_FLASH=闪电
-option.NETHER_USE_BIOME_COLOR=群系颜色
 option.NETHER_I=环境光强度
 option.NETHER_S=环境光饱和度
 option.NETHER_R=§c▍§f红色
@@ -196,8 +184,6 @@ value.shadowDistance.4096.0=256 区块
 
 option.SUN_ANGULAR_RADIUS=太阳角半径
 option.MOON_ANGULAR_RADIUS=月亮角半径
-option.ATMOSPHERE_SATURATION_BOOST=大气饱和度增益
-option.ATMOSPHERE_SATURATION_BOOST.comment=根据一天中的时间不同增加天空和阳光颜色的饱和度.
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=大气饱和度增益强度
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=调节大气饱和度增益选项效果的强度.
 option.GALAXY=星系
@@ -582,8 +568,6 @@ option.BOX_LINE_WIDTH=框线宽度
 # Additional Comments
 
 # Lighting settings
-option.SHADOW_SSRT.comment=远处物体的阴影是否使用屏幕空间光线追踪 (SSRT).
-option.BLOCK_ENTITY_SHADOWS.comment=决定方块实体是否能投射阴影. 在生存世界中有大量箱子时请禁用本选项来提升性能.
 
 # Box
 option.BOX_LINE_WIDTH.comment=选择框的框线宽度.
@@ -739,8 +723,6 @@ option.RANDOM_WEATHER_VARIATION.comment=将自然变化引入当地天气条件�
 option.BIOME_WEATHER_VARIATION.comment=使天气模式对当前生物群落的气候做出反应。
 option.WIND_INTENSITY_OVERRIDE=强度
 option.WIND_INTENSITY_OVERRIDE.comment=设置禁用“随机变化”时的基线风强度。天气条件和风度偏差仍然会影响最终的风力。
-option.SHADOW.comment=为场景启用阴影贴图。
-option.SHADOW_PCF.comment=使用百分比接近过滤来柔化阴影贴图边缘。
 option.SHADOW_SOFTNESS=阴影柔和度
 option.SHADOW_SOFTNESS.comment=调整过滤阴影的整体柔和度。
 screen.sss=次表面散射
@@ -790,11 +772,9 @@ option.sspt_filter_normal_exp.comment=基于法线的边缘停止权重的指数
 option.SKYLIGHT_R=§c▍§f红色
 option.SKYLIGHT_G=§a▍§f绿色
 option.SKYLIGHT_B=§9▍§f蓝色
-option.NETHER_USE_BIOME_COLOR.comment=计算下界光照时使用生物群系颜色。
 option.BLOCKLIGHT_TEMPERATURE=挡光温度
 option.BLOCKLIGHT_TEMPERATURE.comment=街区灯的色温。较低的值较暖（烛光），较高的值较冷（日光）。
 option.LIGHTNING_FLASH_INTENSITY.comment=调整闪电期间云照明的亮度。
-option.LIGHTNING_FLASH.comment=在雷暴期间向云层添加闪光。
 option.TRANSMITTANCE_STEPS=透射步长
 option.TRANSMITTANCE_STEPS.comment=用于烘焙大气透射率查找表的积分步骤数。地平线附近越高，越平滑，但代价是重新加载时间。
 option.MULTISCATTER_STEPS=多重分散步骤
@@ -818,8 +798,6 @@ option.OZONE_COLOR_G.comment=绿色通道中的臭氧吸收强度。
 option.OZONE_COLOR_B=§9▍§f蓝色
 option.OZONE_COLOR_B.comment=蓝色通道中的臭氧吸收强度。
 option.RAINBOWS.comment=当天气和阳光条件允许时，会出现彩虹。
-option.ATMOSPHERE_RAIN_DESATURATION=大气降水饱和度
-option.ATMOSPHERE_RAIN_DESATURATION.comment=下雨时降低大气饱和度，使雨看起来更冷
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=去饱和强度
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=调整大气雨去饱和度的强度
 suffix.CLOUDS_CUMULUS_DEPTH=米

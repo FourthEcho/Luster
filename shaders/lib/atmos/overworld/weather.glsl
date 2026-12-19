@@ -407,7 +407,6 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
     params.mie_extinction_coeff = vec3(mie)
         * vec3(AIR_FOG_MIE_R, AIR_FOG_MIE_G, AIR_FOG_MIE_B);
 
-#ifdef DESERT_SANDSTORM
     const float desert_sandstorm_density = 0.2;
     const float desert_sandstorm_scattering = desert_sandstorm_density * 0.5;
     const vec3 desert_sandstorm_extinction
@@ -417,7 +416,6 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
         += desert_sandstorm * desert_sandstorm_scattering;
     params.mie_extinction_coeff
         += desert_sandstorm * desert_sandstorm_extinction;
-#endif
 
     float mist_time = 1.0 * time_sunrise
         + 0.06 * time_noon

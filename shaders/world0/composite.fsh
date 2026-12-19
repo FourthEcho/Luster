@@ -53,11 +53,9 @@ uniform sampler2D depthtex0;
 uniform sampler2D depthtex1;
 
 #ifndef WORLD_NETHER
-#ifdef SHADOW
 uniform sampler2D shadowtex0;
 uniform sampler2D shadowtex1;
 uniform sampler2D shadowcolor0;
-#endif
 #endif
 
 uniform mat4 gbufferModelView;
@@ -131,17 +129,6 @@ float ap_lookup_fog_distance(vec2 screen_uv) {
     return -1.0;
 }
 
-mat2x3 resolve_fog(vec2 screen_uv, float depth) {
-#if defined AERIAL_PERSPECTIVE
-    return atmosphere_aerial_perspective(
-        screen_uv, depth, ap_lookup_fog_distance(screen_uv)
-    );
-#else
-    return mat2x3(vec3(0.0), vec3(1.0));
-#endif
-}
-
-#if defined AERIAL_PERSPECTIVE
 #include "/lib/light/pcss.glsl"
 
 float shaft_shadow_bilinear(sampler2D depth_tex, vec2 shadow_uv_xy, float ref_z, float shadow_res) {
@@ -171,7 +158,6 @@ vec2 shaft_shadow_view_to_cloud_uv(vec3 shadow_view_pos) {
 }
 
 vec3 fog_light_shaft(vec3 ray_start, vec3 ray_dir, float ray_length, float dither) {
-#if defined SHADOW
     if (ray_length <= eps) {
         return vec3(0.0);
     }
@@ -309,11 +295,7 @@ vec3 fog_light_shaft(vec3 ray_start, vec3 ray_dir, float ray_length, float dithe
             * (1.0 + evening_glow) * rain_attenuation * blindness_attenuation,
         vec3(0.0)
     );
-#else
-    return vec3(0.0);
-#endif
 }
-#endif
 #endif
 
 #if defined WORLD_END
@@ -454,7 +436,6 @@ mat2x3 raymarch_end_fog(
          ++i, world_pos += world_step, shadow_pos += shadow_step) {
         vec3 shadow_screen_pos = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
 
-#ifdef SHADOW
         ivec2 shadow_texel = ivec2(
             shadow_screen_pos.xy * shadowMapResolution * MC_SHADOW_QUALITY
         );
@@ -465,9 +446,6 @@ mat2x3 raymarch_end_fog(
                 * shadow_screen_pos.z,
             depth1
         );
-#else
-#define shadow 1.0
-#endif
 
         float density = end_fog_density(world_pos) * END_FOG_INTENSITY * step_length;
 
@@ -497,11 +475,9 @@ mat2x3 raymarch_end_fog(
             scattering_amount *= 0.5;
         }
 
-#ifdef END_GLOW
         // Emission
         scattering
             += 4.0 * end_fog_emission(world_pos) * step_length * transmittance;
-#endif
 
         transmittance *= step_transmittance;
     }
@@ -598,7 +574,7 @@ mat2x3 raymarch_water_fog(
              caustics_pos += caustics_step) {
         vec3 shadow_screen_pos = distort_shadow_space(shadow_pos) * 0.5 + 0.5;
 
-#if defined SHADOW && (defined WORLD_OVERWORLD || defined WORLD_END)
+#if defined WORLD_OVERWORLD || defined WORLD_END
         ivec2 shadow_texel = ivec2(
             shadow_screen_pos.xy * shadowMapResolution * MC_SHADOW_QUALITY
         );
@@ -726,7 +702,6 @@ void main() {
     switch (isEyeInWater) {
         case 0:
 #if defined WORLD_OVERWORLD
-#if defined AERIAL_PERSPECTIVE
             mat2x3 fog = mat2x3(vec3(0.0), vec3(1.0));
             vec3 shaft_ray = world_end_pos - world_start_pos;
             float shaft_ray_len = length(shaft_ray);
@@ -738,9 +713,6 @@ void main() {
                     : (shadowDistance * 1.414);
             }
             fog[0] = fog_light_shaft(world_start_pos, shaft_ray_dir, shaft_ray_len, dither);
-#else
-            mat2x3 fog = resolve_fog(uv, length(view_pos));
-#endif
 #elif defined WORLD_NETHER
             mat2x3 fog = mat2x3(vec3(0.0), vec3(1.0));
 #elif defined WORLD_END
@@ -753,7 +725,7 @@ void main() {
 #endif
 
             fog_scattering = fog[0];
-#if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
+#if defined WORLD_OVERWORLD
             fog_transmittance = vec4(1.0);
 #else
             fog_transmittance = vec4(fog[1], 1.0);

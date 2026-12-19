@@ -112,15 +112,9 @@ void basic_main() {
 
 
     tint = vaColor;
-    #ifdef TAA
     clip_pos.xy = clip_pos.xy * taau_render_scale
         + clip_pos.w * (taau_render_scale - 1.0);
-#ifdef TAAU
     clip_pos.xy += taa_offset * clip_pos.w;
-#else
-    clip_pos.xy += taa_offset * clip_pos.w * 0.66;
-#endif
-#endif
 
     gl_Position = clip_pos;
 }
@@ -163,15 +157,9 @@ void glint_main() {
     vec4 clip_pos = project(gl_ProjectionMatrix, view_pos);
 
 
-    #ifdef TAA
     clip_pos.xy = clip_pos.xy * taau_render_scale
         + clip_pos.w * (taau_render_scale - 1.0);
-#ifdef TAAU
     clip_pos.xy += taa_offset * clip_pos.w;
-#else
-    clip_pos.xy += taa_offset * clip_pos.w * 0.66;
-#endif
-#endif
 
     gl_Position = clip_pos;
 }
@@ -188,15 +176,9 @@ void damaged_main() {
     vec4 clip_pos = project(gl_ProjectionMatrix, view_pos);
 
 
-    #ifdef TAA
     clip_pos.xy = clip_pos.xy * taau_render_scale
         + clip_pos.w * (taau_render_scale - 1.0);
-#ifdef TAAU
     clip_pos.xy += taa_offset * clip_pos.w;
-#else
-    clip_pos.xy += taa_offset * clip_pos.w * 0.66;
-#endif
-#endif
 
     gl_Position = clip_pos;
 }

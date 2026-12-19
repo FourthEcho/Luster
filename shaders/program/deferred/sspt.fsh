@@ -179,15 +179,9 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
     float end_rcp_w = rcp(end_clip.w);
     vec3 start_ndc = start_clip.xyz * start_rcp_w;
     vec3 end_ndc = end_clip.xyz * end_rcp_w;
-#ifdef TAA
-#ifdef TAAU
     vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
-#else
-    vec2 jitter_offset = taa_offset * 0.66;
-#endif
     start_ndc.xy += jitter_offset;
     end_ndc.xy += jitter_offset;
-#endif
     vec3 screen_position = start_ndc * 0.5 + 0.5;
     vec3 end_screen_position = end_ndc * 0.5 + 0.5;
 
@@ -285,20 +279,12 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
     float ray_depth_step = abs(step_vector.z);
     ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
 
-#ifdef TAA
-#ifdef TAAU
     vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
-#else
-    vec2 jitter_offset = taa_offset * 0.66;
-#endif
-#endif
 
     for (int i = 0; i < max_steps; ++i) {
         if (sample_clip.w <= eps) break;
         vec3 ndc_pos = sample_clip.xyz * rcp(sample_clip.w);
-#ifdef TAA
         ndc_pos.xy += jitter_offset;
-#endif
         vec3 screen_pos = ndc_pos * 0.5 + 0.5;
         if (clamp01(screen_pos.xy) != screen_pos.xy) break;
 

@@ -38,10 +38,8 @@ flat in float histogram_selected_bin;
 uniform sampler2D colortex0; // Scene color
 uniform sampler2D colortex5; // Scene history
 
-#ifdef TAAU
 uniform sampler2D colortex1; // TAA min color
 uniform sampler2D colortex2; // TAA max color
-#endif
 
 uniform sampler2D depthtex0;
 
@@ -252,7 +250,6 @@ void main() {
 
 
 
-#ifdef TAA
 #ifndef LOD_MOD_ACTIVE
     vec3 closest = get_closest_fragment(depthtex0, texel);
 
@@ -289,40 +286,14 @@ void main() {
 
     // Dynamic blend weight lending equal weight to all frames in the history,
     // drastically reducing time taken to converge when upscaling
-#ifdef TAAU
     float taau_min_sample_weight = clamp(TAAU_MIN_SAMPLE_WEIGHT, 0.0, 0.25);
     float blend_weight = mix(
         taau_min_sample_weight * 3.5,
         taau_min_sample_weight,
         distance_factor
     );
-#else
-    const float native_sample_weight = 0.10;
-    float blend_weight = mix(
-        native_sample_weight * 3.5,
-        native_sample_weight,
-        distance_factor
-    );
-#endif
     float alpha = max(1.0 / pixel_age, blend_weight);
 
-#ifndef TAAU
-    // Native resolution TAA
-    vec3 current_color = texelFetch(colortex0, texel, 0).rgb;
-
-    // "Tonemapping" before applying TAA in order to perform the AA in SDR
-    // This improves the result because the differences between the luminances
-    // are closer to how they will be in the final output
-    current_color = reinhard(current_color);
-    history_color = reinhard(history_color);
-
-    history_color = neighborhood_clipping(
-        texel,
-        current_color,
-        history_color,
-        distance_factor
-    );
-#else
     // Temporal upscaling
     vec2 pos = clamp01(uv + 0.5 * taa_offset * rcp(taau_render_scale))
         * taau_render_scale;
@@ -358,7 +329,6 @@ void main() {
     );
     alpha *= 1.0
         - clamp(TAAU_FLICKER_REDUCTION, 0.0, 1.0) * flicker_reduction;
-#endif
 
     // Offcenter rejection from Jessie, which is originally by Zombye
     // Reduces blur in motion
@@ -376,9 +346,6 @@ void main() {
     current_color = reinhard_inverse(current_color);
 
     result = vec4(current_color, pixel_age * offcenter_rejection);
-#else // TAA disabled
-    result = texelFetch(colortex0, texel, 0);
-#endif
 
     // Store exposure in the alpha component of the bottom left texel of the
     // history buffer

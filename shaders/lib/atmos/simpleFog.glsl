@@ -161,7 +161,6 @@ vec3 biome_water_coeff(vec3 biome_water_color) {
     const vec3 forest_absorption_coeff
         = -density_scale * log(vec3(0.1245, 0.1797, 0.7108));
 
-#ifdef BIOME_WATER_COLOR
     vec3 biome_absorption_coeff = -density_scale * log(biome_water_color + eps)
         - forest_absorption_coeff;
 
@@ -169,9 +168,6 @@ vec3 biome_water_coeff(vec3 biome_water_color) {
         base_absorption_coeff
         + biome_absorption_coeff * biome_color_contribution
     );
-#else
-    return base_absorption_coeff;
-#endif
 }
 
 // Simple water fog applied behind water or when volumetric fog is disabled

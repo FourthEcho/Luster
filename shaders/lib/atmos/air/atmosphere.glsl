@@ -274,7 +274,6 @@ vec3 atmosphere_scattering(
 }
 
 mat2x3 atmosphere_aerial_perspective(vec2 screen_uv, float depth) {
-#if defined AERIAL_PERSPECTIVE
     float slice = clamp(depth / AERIAL_PERSPECTIVE_MAX_DISTANCE, 0.0, 1.0);
     float w = sqrt(slice);
 
@@ -294,9 +293,6 @@ mat2x3 atmosphere_aerial_perspective(vec2 screen_uv, float depth) {
     // Fade to zero near the camera to hide the coarse first slice.
     float fade = clamp(slice * float(AERIAL_PERSPECTIVE_SLICES) * 2.0, 0.0, 1.0);
     return mat2x3(ap.rgb * fade, vec3(1.0 - ap.a * fade));
-#else
-    return mat2x3(vec3(0.0), vec3(1.0));
-#endif
 }
 
 // Callers with the fog-volume distance along the view ray clamp the lookup

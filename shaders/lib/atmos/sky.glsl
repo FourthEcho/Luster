@@ -95,17 +95,8 @@ vec3 draw_stars(vec3 ray_dir, float galaxy_luminance) {
 #if !defined INCLUDE_MISC_LIGHTNING_FLASH
 #define INCLUDE_MISC_LIGHTNING_FLASH
 
-#ifdef LIGHTNING_FLASH
-#if defined IS_IRIS
 uniform float lightning_flash_iris;
 #define LIGHTNING_FLASH_UNIFORM lightning_flash_iris
-#else
-uniform float lightning_flash_of;
-#define LIGHTNING_FLASH_UNIFORM lightning_flash_of
-#endif
-#else
-#define LIGHTNING_FLASH_UNIFORM 0.0
-#endif
 
 const float lightning_flash_intensity = LIGHTNING_FLASH_INTENSITY;
 
@@ -346,7 +337,6 @@ vec3 draw_sky(
 ) {
     vec3 sky = vec3(0.0);
 
-#if defined SHADOW
     // Trick to make stars rotate with sun and moon
     mat3 rot = (sunAngle < 0.5)
         ? mat3(shadowModelViewInverse)
@@ -357,9 +347,6 @@ vec3 draw_sky(
           );
 
     vec3 celestial_dir = ray_dir * rot;
-#else
-    vec3 celestial_dir = ray_dir;
-#endif
 
     // Galaxy
 
@@ -377,12 +364,10 @@ vec3 draw_sky(
         = texelFetch(colortex0, ivec2(gl_FragCoord.xy), 0).rgb;
     sky += skytextured_output;
 
-#ifdef STARS
     // Stars
     float stars_visibility
         = clamp01(1.0 - dot(skytextured_output, vec3(0.33) * 256.0));
     sky += draw_stars(celestial_dir, galaxy_luminance) * stars_visibility;
-#endif
 
     // Shader sun
     sky += draw_sun(ray_dir);
@@ -568,9 +553,7 @@ vec3 draw_sky(vec3 ray_dir) {
 #if defined PROGRAM_DEFERRED4
     // Sun
 
-#ifdef END_SUN_EFFECT
     sky += draw_sun(ray_dir);
-#endif
 
     // Stars
 

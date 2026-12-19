@@ -20,18 +20,6 @@
 #include "/lib/util/math.glsl"
 #include "/lib/light/emitter.glsl"
 
-#ifdef SHADOW
-#undef SHADOW
-#endif
-
-#ifdef HANDHELD_LIGHTING
-#undef HANDHELD_LIGHTING
-#endif
-
-#ifdef SHADOW_SSRT
-#undef SHADOW_SSRT
-#endif
-
 vec3 ambient_color;
 vec3 light_color;
 
@@ -54,87 +42,6 @@ OverworldFogParameters fog_params;
 #include "/lib/light/colors.glsl"
 #include "/lib/light/emitter.glsl"
 #include "/lib/util/math.glsl"
-
-#ifdef HANDHELD_LIGHTING
-#ifndef INCLUDE_LIGHTING_HANDHELD_LIGHTING
-#define INCLUDE_LIGHTING_HANDHELD_LIGHTING
-
-#ifdef IS_IRIS
-uniform vec3 relativeEyePosition;
-#endif
-
-uniform int heldItemId;
-uniform int heldItemId2;
-uniform int heldBlockLightValue;
-uniform int heldBlockLightValue2;
-
-
-float luminance(vec3 color) {
-    return dot(color, vec3(0.2125, 0.7154, 0.0721));
-}
-
-vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
-    int emitter_index = held_item_id - 10032;
-
-    if (held_item_id < 10032) {
-        emitter_index = -1;
-        if (held_item_id == 1000 || held_item_id == 1) emitter_index = 0;
-        if (held_item_id == 1001 || held_item_id == 10002
-            || held_item_id == 2) emitter_index = 1;
-        if (held_item_id == 1002 || held_item_id == 3) emitter_index = 2;
-        if (held_item_id == 1003 || held_item_id == 4) emitter_index = 2;
-        if (held_item_id == 1020 || held_item_id == 10) emitter_index = 4;
-        if (held_item_id == 1021 || held_item_id == 11) emitter_index = 11;
-        if (held_item_id == 1022 || held_item_id == 12) emitter_index = 6;
-        if (held_item_id == 1023 || held_item_id == 13) emitter_index = 6;
-        if (held_item_id == 1024 || held_item_id == 14) emitter_index = 28;
-    }
-
-    if (emitter_index < 0 || emitter_index >= 48) {
-        return vec3(0.0);
-    }
-
-    vec3 emitter_color = get_emitter_color(emitter_index);
-    float brightness = get_emitter_brightness(emitter_index + 32)
-        * rcp(200.0);
-
-    float light_value = float(held_item_light_value);
-    if (light_value <= 0.0) {
-        light_value = clamp(max_of(emitter_color), 0.0, 15.0);
-    }
-
-    if (light_value <= 0.0) {
-        return vec3(0.0);
-    }
-
-    return emitter_color * brightness * EMISSION_STRENGTH
-        * (light_value * rcp(15.0));
-}
-
-float get_handheld_light_falloff(vec3 scene_pos, float ao) {
-    float falloff = lift(rcp(dot(scene_pos, scene_pos) + 1.0), 3.0);
-    return falloff * mix(ao, 1.0, falloff * falloff)
-        * HANDHELD_LIGHTING_INTENSITY;
-}
-
-vec3 get_handheld_lighting(vec3 scene_pos, float ao) {
-#ifdef IS_IRIS
-    // Center light on player rather than camera
-    scene_pos += relativeEyePosition;
-#endif
-
-    vec3 light_color =
-        get_handheld_light_color(heldItemId, heldBlockLightValue)
-        + get_handheld_light_color(heldItemId2, heldBlockLightValue2);
-
-    float falloff = get_handheld_light_falloff(scene_pos, ao);
-
-    return light_color * falloff;
-}
-
-#endif // INCLUDE_LIGHTING_HANDHELD_LIGHTING
-
-#endif // HANDHELD_LIGHTING
 
 #endif // INCLUDE_LIGHTING_HANDHELD
 #if !defined INCLUDE_LIGHTING_SSS
@@ -273,9 +180,6 @@ vec3 get_block_lighting(
         * (blocklight_scale * blocklight_color);
     lighting += mc_blocklight;
 
-#ifdef HANDHELD_LIGHTING
-    lighting += get_handheld_lighting(scene_pos, ao);
-#endif
 
     return lighting;
 }
@@ -358,50 +262,6 @@ vec3 get_diffuse_lighting(
 
     // Sunlight/moonlight
 
-#if defined SHADOW || defined SHADOW_SSRT
-    vec3 diffuse = vec3(
-        pi * max0(NoL) * diffuse_hammon(
-            material.roughness,
-            material.f0.x,
-            NoL,
-            NoV,
-            NoH,
-            LoV
-        ) * (1.0 - 0.5 * material.sss_amount)
-    );
-
-    vec3 bounced = vec3(0.0);
-#if !defined SSPT_ACTIVE
-    bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
-        * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
-#endif
-
-    vec3 sss = sss_approx(
-                   material.albedo,
-                   material.sss_amount,
-                   material.sheen_amount,
-                   mix(sss_depth, 0.0, shadow_distance_fade),
-                   LoV,
-                   shadows.x
-               )
-        * float(!sss_blocked);
-
-    // Adjust SSS outside of shadow distance
-    sss *= mix(
-        1.0,
-        (ao + pi * ambient_sss) * (clamp01(NoL) * 0.8 + 0.2),
-        clamp01(shadow_distance_fade)
-    );
-
-#ifdef SHADOW_VPS
-    // Add SSS and diffuse
-    lighting += diffuse * shadows + bounced + sss;
-#else
-    // Blend SSS and diffuse
-    lighting += mix(diffuse, sss, material.sss_amount) * shadows + bounced;
-#endif
-#else
-    // Simple shading for when shadows are disabled
     vec3 sss = 0.08 * sss_scale * pi
         + 0.5 * material.sheen_amount * rcp(material.albedo + eps)
             * henyey_greenstein_phase(-LoV, 0.5)
@@ -423,8 +283,6 @@ vec3 get_diffuse_lighting(
     diffuse *= pow4(light_levels.y) * (dampen(light_dir.y) * 0.5 + 0.5);
 
     lighting += diffuse;
-#endif
-
     lighting *= light_color;
 
 #ifdef CLOUD_SHADOWS

@@ -48,7 +48,6 @@ void main() {
 
     vec3 view_pos = transform(gl_ModelViewMatrix, gl_Vertex.xyz);
 
-#ifdef SLANTED_RAIN
     const float rain_tilt_amount = 0.25;
     const float rain_tilt_angle = 30.0 * degree;
     const vec2 rain_tilt_offset
@@ -61,19 +60,12 @@ void main() {
     scene_pos.xz -= rain_tilt_offset * tilt_wave * scene_pos.y;
 
     view_pos = transform(gbufferModelView, scene_pos);
-#endif
 
     vec4 clip_pos = project(gl_ProjectionMatrix, view_pos);
 
-#ifdef TAA
     clip_pos.xy = clip_pos.xy * taau_render_scale
         + clip_pos.w * (taau_render_scale - 1.0);
-#ifdef TAAU
     clip_pos.xy += taa_offset * clip_pos.w;
-#else
-    clip_pos.xy += taa_offset * clip_pos.w * 0.66;
-#endif
-#endif
 
     gl_Position = clip_pos;
 }

@@ -63,7 +63,6 @@ uniform sampler2D colortex8; // Cloud shadow map
 
 uniform sampler2D depthtex0;
 
-#ifdef SHADOW
 #ifdef WORLD_OVERWORLD
 uniform sampler2D shadowtex0;
 uniform sampler2DShadow shadowtex1;
@@ -72,7 +71,6 @@ uniform sampler2DShadow shadowtex1;
 #ifdef WORLD_END
 uniform sampler2D shadowtex0;
 uniform sampler2DShadow shadowtex1;
-#endif
 #endif
 
 uniform mat4 gbufferModelView;
@@ -138,10 +136,6 @@ uniform vec4 entityColor;
 
 #define TEMPORAL_REPROJECTION
 
-#ifdef SHADOW_COLOR
-#undef SHADOW_COLOR
-#endif
-
 #if defined PROGRAM_GBUFFERS_TEXTURED \
     || defined PROGRAM_GBUFFERS_PARTICLES_TRANSLUCENT
 #define NO_NORMAL
@@ -160,13 +154,10 @@ uniform vec4 entityColor;
 #include "/lib/light/emitter.glsl"
 #include "/lib/util/math.glsl"
 
-#ifdef HANDHELD_LIGHTING
 #ifndef INCLUDE_LIGHTING_HANDHELD_LIGHTING
 #define INCLUDE_LIGHTING_HANDHELD_LIGHTING
 
-#ifdef IS_IRIS
 uniform vec3 relativeEyePosition;
-#endif
 
 uniform int heldItemId;
 uniform int heldItemId2;
@@ -223,10 +214,8 @@ float get_handheld_light_falloff(vec3 scene_pos, float ao) {
 }
 
 vec3 get_handheld_lighting(vec3 scene_pos, float ao) {
-#ifdef IS_IRIS
     // Center light on player rather than camera
     scene_pos += relativeEyePosition;
-#endif
 
     vec3 light_color =
         get_handheld_light_color(heldItemId, heldBlockLightValue)
@@ -238,8 +227,6 @@ vec3 get_handheld_lighting(vec3 scene_pos, float ao) {
 }
 
 #endif // INCLUDE_LIGHTING_HANDHELD_LIGHTING
-
-#endif // HANDHELD_LIGHTING
 
 #endif // INCLUDE_LIGHTING_HANDHELD
 #if !defined INCLUDE_LIGHTING_SSS
@@ -378,9 +365,7 @@ vec3 get_block_lighting(
         * (blocklight_scale * blocklight_color);
     lighting += mc_blocklight;
 
-#ifdef HANDHELD_LIGHTING
     lighting += get_handheld_lighting(scene_pos, ao);
-#endif
 
     return lighting;
 }
@@ -462,7 +447,6 @@ vec3 get_diffuse_lighting(
 
     // Sunlight/moonlight
 
-#if defined SHADOW || defined SHADOW_SSRT
     vec3 diffuse = vec3(
         pi * max0(NoL) * diffuse_hammon(
             material.roughness,
@@ -504,31 +488,6 @@ vec3 get_diffuse_lighting(
     // Blend SSS and diffuse
     lighting += mix(diffuse, sss, material.sss_amount) * shadows + bounced;
 #endif
-#else
-    // Simple shading for when shadows are disabled
-    vec3 sss = 0.08 * sss_scale * pi
-        + 0.5 * material.sheen_amount * rcp(material.albedo + eps)
-            * henyey_greenstein_phase(-LoV, 0.5)
-            * linear_step(-0.8, -0.2, -LoV);
-
-    vec3 diffuse
-        = vec3(
-            pi * max0(NoL) * diffuse_hammon(
-                material.roughness,
-                material.f0.x,
-                NoL,
-                NoV,
-                NoH,
-                LoV
-            )
-        ) * (shadows * 0.8 + 0.2);
-    diffuse = diffuse + max0(sss * lift(material.sss_amount, 5.0));
-    diffuse *= 1.0 * (0.9 + 0.1 * normal.x) * (0.8 + 0.2 * abs(flat_normal.y));
-    diffuse *= pow4(light_levels.y) * (dampen(light_dir.y) * 0.5 + 0.5);
-
-    lighting += diffuse;
-#endif
-
     lighting *= light_color;
 
 #ifdef CLOUD_SHADOWS
@@ -591,11 +550,9 @@ void main() {
 
     vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
 
-#if defined TAA && defined TAAU
     if (clamp01(coord) != coord) {
         discard;
     }
-#endif
 
     // Overdraw fade
 

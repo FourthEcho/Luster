@@ -53,9 +53,7 @@ uniform sampler2D colortex11; // clouds history
 uniform sampler2D colortex12; // clouds data
 uniform sampler2D colortex13; // rendered translucent layer
 
-#ifdef SHADOW
 uniform sampler2D shadowtex1;
-#endif
 
 #ifdef DISTANT_HORIZONS
 uniform sampler2D colortex1; // distant water gbuffer
@@ -130,17 +128,8 @@ uniform float time_midnight;
 #if !defined INCLUDE_MISC_LIGHTNING_FLASH
 #define INCLUDE_MISC_LIGHTNING_FLASH
 
-#ifdef LIGHTNING_FLASH
-#if defined IS_IRIS
 uniform float lightning_flash_iris;
 #define LIGHTNING_FLASH_UNIFORM lightning_flash_iris
-#else
-uniform float lightning_flash_of;
-#define LIGHTNING_FLASH_UNIFORM lightning_flash_of
-#endif
-#else
-#define LIGHTNING_FLASH_UNIFORM 0.0
-#endif
 
 const float lightning_flash_intensity = LIGHTNING_FLASH_INTENSITY;
 
@@ -167,7 +156,7 @@ uniform mat4 shadowModelViewInverse;
 #endif
 #endif
 
-#if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
+#if defined WORLD_OVERWORLD
 // Distance to the fog volume boundary. The froxel bake clamps segments to the
 // same ground/top limits, so the lookup must match.
 float ap_lookup_fog_distance(vec2 screen_uv) {
@@ -684,7 +673,7 @@ void main() {
 
     // Blend fog
 
-#if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
+#if defined WORLD_OVERWORLD
     if (!is_sky && isEyeInWater != 1) {
         // The froxel volume bakes both physical aerial perspective and the
         // volumetric fog, so it owns the full fog composite.
@@ -713,11 +702,11 @@ void main() {
         fragment_color = fragment_color * fog_transmittance + fog_scattering;
 #endif
 
-#if defined WORLD_OVERWORLD && defined AERIAL_PERSPECTIVE
+#if defined WORLD_OVERWORLD
     }
 #ifdef VL
     else {
-        // Sky with AP + VL: apply biome fog parameters without double-scattering
+        // Sky: apply biome fog parameters without double-scattering
         // the physical atmosphere already rendered into the sky pass, then add
         // near-field shadowed light shafts computed for sky pixels.
         mat2x3 analytic_fog = air_fog_analytic(

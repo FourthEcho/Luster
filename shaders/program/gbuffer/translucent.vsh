@@ -218,15 +218,9 @@ void main() {
     vec4 position_clip = project(gl_ProjectionMatrix, position_view);
 
 
-    #ifdef TAA
     position_clip.xy = position_clip.xy * taau_render_scale
         + position_clip.w * (taau_render_scale - 1.0);
-#ifdef TAAU
     position_clip.xy += taa_offset * position_clip.w;
-#else
-    position_clip.xy += taa_offset * position_clip.w * 0.66;
-#endif
-#endif
 
     gl_Position = position_clip;
 }

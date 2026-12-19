@@ -56,12 +56,10 @@ float fixup_translucent(float alpha) {
 }
 
 void basic_main() {
-#if defined TAA && defined TAAU
     vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
     if (clamp01(coord) != coord) {
         discard;
     }
-#endif
 
     // I have yet to see anything render something transparent but we assume it
     // can happen.
@@ -136,12 +134,10 @@ const float lod_bias = log2(taau_render_scale);
 #include "/lib/util/color.glsl"
 
 void glint_main() {
-#if defined TAA && defined TAAU
     vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
     if (clamp01(coord) != coord) {
         discard;
     }
-#endif
 
 #if defined COLORWHEEL
 	vec4 color = texture(gtexture, uv, lod_bias);
@@ -195,12 +191,10 @@ const float lod_bias = log2(taau_render_scale);
 #include "/lib/util/color.glsl"
 
 void damaged_main() {
-#if defined TAA && defined TAAU
     vec2 coord = gl_FragCoord.xy * view_pixel_size * rcp(taau_render_scale);
     if (clamp01(coord) != coord) {
         discard;
     }
-#endif
 
     damage_overlay = texture(gtexture, uv, lod_bias);
 
