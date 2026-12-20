@@ -30,9 +30,7 @@ layout(
 flat in vec2 light_levels;
 flat in vec4 tint;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform vec2 view_res;
 uniform vec2 view_pixel_size;
@@ -120,9 +118,7 @@ layout(location = 0) out vec4 frag_color;
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D gtexture;
 
@@ -177,9 +173,7 @@ layout(location = 0) out vec4 damage_overlay;
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D gtexture;
 

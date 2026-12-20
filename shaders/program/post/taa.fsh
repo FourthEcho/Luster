@@ -31,9 +31,7 @@ flat in vec4[HISTOGRAM_BINS / 4] histogram_pdf;
 flat in float histogram_selected_bin;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D colortex0; // Scene color
 uniform sampler2D colortex5; // Scene history
@@ -256,7 +254,6 @@ void draw_histogram(ivec2 texel) {
 void main() {
     ivec2 output_texel = ivec2(gl_FragCoord.xy);
     ivec2 texel = ivec2(gl_FragCoord.xy * taau_render_scale);
-
 
 
 #ifndef LOD_MOD_ACTIVE

@@ -36,9 +36,7 @@ layout(location = 3) out vec4 sspt_normal_history; // scene-space normal, valid 
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D colortex1;  // gbuffer 0
 uniform sampler2D colortex21; // sspt raw radiance
@@ -204,9 +202,7 @@ float relative_variance(vec2 moments) {
     return sqrt(max0(moments.y - sqr(moments.x))) / max(moments.x, 1e-8);
 }
 
-// ------------
-//   Main
-// ------------
+/* ------ main ------ */
 
 void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);

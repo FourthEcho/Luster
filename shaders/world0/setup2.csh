@@ -24,35 +24,33 @@
 #include "/lib/atmos/air/constants.glsl"
 #include "/lib/util/math.glsl"
 
-layout(local_size_x = 1, local_size_y = 1, local_size_z = 64) in;
+layout(local_size_x = 1, local_size_y = 1, local_size_z = 32) in;
 const ivec3 workGroups = ivec3(32, 32, 1);
 
 layout(rgba16f) writeonly uniform image2D atmosphere_multiple_scattering_lut;
 uniform sampler2D atmosphere_transmittance_lut_sampler;
 
-const ivec2 MULTI_SCATTER_LUT_RES = ivec2(32, 32);
-// Must match image.atmosphere_transmittance_lut in shaders.properties.
-const ivec2 MULTI_SCATTER_TRANSMITTANCE_RES = ivec2(512, 128);
+const ivec2 MULTI_SCATTER_LUT_RES = ATMOS_MULTI_SCATTER_LUT_RES;
+const ivec2 MULTI_SCATTER_TRANSMITTANCE_RES = ATMOS_TRANSMITTANCE_LUT_RES;
 const int MULTI_SCATTER_INTEGRATION_STEPS = MULTISCATTER_STEPS;
-// Must match local_size_z above.
-const int MULTI_SCATTER_DIRECTION_COUNT = 64;
-const int MULTI_SCATTER_DIRECTION_SQRT_COUNT = 8;
+// The 32-lane workgroup reduces 25 active 5x5 sphere directions.
+const int MULTI_SCATTER_DIRECTION_COUNT = 25;
+const int MULTI_SCATTER_DIRECTION_SQRT_COUNT = 5;
 // Extinction becomes tiny at the top of the atmosphere, so the global eps
 // (1e-6) is far too coarse for the analytic step integral.
 const float MULTI_SCATTER_EXTINCTION_EPS = 1e-15;
 // Offset the LUT's ground row by 1% of the atmosphere thickness, matching
 // Hillaire's reference. This avoids integrating the ground singularity.
-const float MULTI_SCATTER_ALTITUDE_OFFSET = 0.01;
+const float MULTI_SCATTER_ALTITUDE_OFFSET = ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET;
 // World-space offset used to avoid self-shadowing at the planet surface.
 const float MULTI_SCATTER_SURFACE_OFFSET = ATMOS_SURFACE_OFFSET;
 
-const float MULTI_SCATTER_PLANET_RADIUS = 6371e3;
-const float MULTI_SCATTER_INNER_RADIUS = MULTI_SCATTER_PLANET_RADIUS - 1e3;
-const float MULTI_SCATTER_ATMOSPHERE_RADIUS
-    = MULTI_SCATTER_PLANET_RADIUS + 110e3;
-const float MULTI_SCATTER_RAYLEIGH_SCALE_HEIGHT = 8.4e3;
-const float MULTI_SCATTER_MIE_SCALE_HEIGHT = 1.25e3;
-const float MULTI_SCATTER_MIE_ALBEDO = 0.9;
+const float MULTI_SCATTER_PLANET_RADIUS = ATMOS_PLANET_RADIUS;
+const float MULTI_SCATTER_INNER_RADIUS = ATMOS_INNER_RADIUS;
+const float MULTI_SCATTER_ATMOSPHERE_RADIUS = ATMOS_OUTER_RADIUS;
+const float MULTI_SCATTER_RAYLEIGH_SCALE_HEIGHT = ATMOS_RAYLEIGH_SCALE_HEIGHT;
+const float MULTI_SCATTER_MIE_SCALE_HEIGHT = ATMOS_MIE_SCALE_HEIGHT;
+const float MULTI_SCATTER_MIE_ALBEDO = ATMOS_MIE_ALBEDO;
 // Neutral average surface reflectance. This keeps rays below the geometric
 // horizon from becoming mathematically black while avoiding a strong terrain
 // color tint in the atmosphere LUT.
@@ -60,19 +58,12 @@ const float MULTI_SCATTER_MIE_ALBEDO = 0.9;
 // instead of a single grey scalar.
 const vec3 MULTI_SCATTER_GROUND_ALBEDO = vec3(0.19, 0.18, 0.17);
 
-const vec3 MULTI_SCATTER_RAYLEIGH_COEFFICIENT
-    = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)
-        * rec709_to_rec2020;
-const vec3 MULTI_SCATTER_MIE_COEFFICIENT
-    = vec3(1.666442358e-06, 1.812685127e-06, 1.958927896e-06)
-        * rec709_to_rec2020;
-const vec3 MULTI_SCATTER_OZONE_COEFFICIENT
-    = vec3(8.304280072e-07, 1.314911970e-06, 5.440679729e-08)
-        * rec709_to_rec2020
-        * vec3(OZONE_COLOR_R, OZONE_COLOR_G, OZONE_COLOR_B);
+const vec3 MULTI_SCATTER_RAYLEIGH_COEFFICIENT = ATMOS_RAYLEIGH_COEFFICIENT;
+const vec3 MULTI_SCATTER_MIE_COEFFICIENT = ATMOS_MIE_COEFFICIENT;
+const vec3 MULTI_SCATTER_OZONE_COEFFICIENT = ATMOS_OZONE_COEFFICIENT;
 
-shared vec3 luminance_shared[MULTI_SCATTER_DIRECTION_COUNT];
-shared vec3 multi_scattering_shared[MULTI_SCATTER_DIRECTION_COUNT];
+shared vec3 luminance_shared[32];
+shared vec3 multi_scattering_shared[32];
 
 float multi_scatter_ozone_density(float altitude_km) {
     return atmos_ozone_density(altitude_km);
@@ -106,46 +97,11 @@ vec3 multi_scatter_extinction(vec3 density) {
 }
 
 vec3 multi_scatter_transmittance_to_sun(vec3 position, vec3 sun_dir) {
-    float r = length(position);
-    float mu = dot(position / r, sun_dir);
-
-    // Planet occlusion: rays through the solid planet carry no light.
-    if (intersect_sphere(mu, r, MULTI_SCATTER_PLANET_RADIUS).x >= 0.0) {
-        return vec3(0.0);
-    }
-
-    const float H = sqrt(
-        max(
-            MULTI_SCATTER_ATMOSPHERE_RADIUS * MULTI_SCATTER_ATMOSPHERE_RADIUS
-                - MULTI_SCATTER_INNER_RADIUS * MULTI_SCATTER_INNER_RADIUS,
-            0.0
-        )
-    );
-    float rho = sqrt(
-        max(
-            r * r - MULTI_SCATTER_INNER_RADIUS * MULTI_SCATTER_INNER_RADIUS,
-            0.0
-        )
-    );
-
-    float d = intersect_sphere(mu, r, MULTI_SCATTER_ATMOSPHERE_RADIUS).y;
-    float d_min = MULTI_SCATTER_ATMOSPHERE_RADIUS - r;
-    float d_max = rho + H;
-
-    float u_mu = get_uv_from_unit_range(
-        clamp((d - d_min) / max(d_max - d_min, eps), 0.0, 1.0),
-        MULTI_SCATTER_TRANSMITTANCE_RES.x
-    );
-    float u_r = get_uv_from_unit_range(
-        clamp(rho / max(H, eps), 0.0, 1.0),
-        MULTI_SCATTER_TRANSMITTANCE_RES.y
-    );
-
-    return textureLod(
+    return atmos_sample_transmittance(
         atmosphere_transmittance_lut_sampler,
-        vec2(u_mu, u_r),
-        0.0
-    ).rgb;
+        position,
+        sun_dir
+    );
 }
 
 float multi_scatter_earth_shadow(vec3 position, vec3 sun_dir) {
@@ -210,10 +166,9 @@ vec3 multi_scatter_integrate(
     float previous_distance = 0.0;
 
     for (int i = 0; i < MULTI_SCATTER_INTEGRATION_STEPS; ++i) {
-        // Sample at 0.3 of each segment, matching Hillaire's reference. The
-        // first segment is therefore shorter than the rest.
+        // Midpoint sample each equal-length integration segment.
         float distance_along_ray = t_max
-            * (float(i) + 0.3) / float(MULTI_SCATTER_INTEGRATION_STEPS);
+            * (float(i) + 0.5) / float(MULTI_SCATTER_INTEGRATION_STEPS);
         float step_length = distance_along_ray - previous_distance;
         previous_distance = distance_along_ray;
 
@@ -304,15 +259,18 @@ void main() {
     vec3 sun_direction
         = vec3(0.0, mu_s, sqrt(max(0.0, 1.0 - mu_s * mu_s)));
     vec3 world_position = vec3(0.0, radius, 0.0);
-    vec3 world_direction = multi_scatter_sphere_direction(int(i));
 
-    vec3 multi_scattering;
-    vec3 luminance = multi_scatter_integrate(
-        world_position,
-        world_direction,
-        sun_direction,
-        multi_scattering
-    );
+    vec3 multi_scattering = vec3(0.0);
+    vec3 luminance = vec3(0.0);
+    if (i < uint(MULTI_SCATTER_DIRECTION_COUNT)) {
+        vec3 world_direction = multi_scatter_sphere_direction(int(i));
+        luminance = multi_scatter_integrate(
+            world_position,
+            world_direction,
+            sun_direction,
+            multi_scattering
+        );
+    }
 
 #ifdef GL_KHR_shader_subgroup_arithmetic
     vec3 subgroup_luminance = subgroupAdd(luminance);
@@ -348,7 +306,6 @@ void main() {
     } \
     barrier();
 
-    MULTI_SCATTER_REDUCE(32u)
     MULTI_SCATTER_REDUCE(16u)
     MULTI_SCATTER_REDUCE(8u)
     MULTI_SCATTER_REDUCE(4u)

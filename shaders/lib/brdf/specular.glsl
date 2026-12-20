@@ -169,9 +169,7 @@ bool raymarch_depth_buffer(
 #include "/lib/atmos/overworld/analytic.glsl"
 #endif
 
-// ----------------------
-//   Specular Highlight
-// ----------------------
+/* ------ specular highlight ------ */
 
 // GGX spherical area light approximation from Horizon: Zero Dawn
 // https://www.guerrilla-games.com/read/decima-engine-advances-in-lighting-and-aa
@@ -278,9 +276,7 @@ vec3 get_specular_highlight(
     return min((NoL * d * v) * fresnel * albedo_tint, vec3(specular_max_value));
 }
 
-// ------------------------
-//   Specular Reflections
-// ------------------------
+/* ------ specular reflections ------ */
 
 // Samples the GGX distribution of visible normals
 // Base technique: https://jcgt.org/published/0007/04/01/paper.pdf
@@ -375,10 +371,10 @@ vec3 trace_specular_ray(
 
         vec3 reflection = textureLod(colortex5, hit_uv_prev, mip_level).rgb;
 
-        vec3 fog_scattering_previous = texture(colortex7, hit_uv_prev).rgb;
-
 #if defined WORLD_OVERWORLD
 #ifdef VL
+        vec3 fog_scattering_previous = texture(colortex7, hit_uv_prev).rgb;
+        reflection = max0(reflection - fog_scattering_previous);
         float fog_shadow = hit ? 1.0 - sqr(max0(dot(light_dir, ray_dir))) : 1.0;
 #else
         const float fog_shadow = 1.0;
@@ -393,7 +389,6 @@ vec3 trace_specular_ray(
             fog_shadow
         );
 
-        reflection = max0(reflection - fog_scattering_previous);
         reflection = reflection * analytic_fog[1] + analytic_fog[0];
 #endif
 

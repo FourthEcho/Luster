@@ -27,9 +27,7 @@ layout(location = 0) out vec4 filter_result; // filtered radiance, variance
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform float near;
 uniform float far;
@@ -64,9 +62,7 @@ uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #include "/lib/util/lodMod.glsl"
 #include "/lib/util/math.glsl"
@@ -305,9 +301,7 @@ vec4 atrous(ivec2 texel, const int size) {
 
 #if defined PROGRAM_SSPT_COMPOSITE
 
-// -------------
-//   Composite
-// -------------
+/* ------ composite ------ */
 
 vec3 upsample_sspt(
     ivec2 center_texel,

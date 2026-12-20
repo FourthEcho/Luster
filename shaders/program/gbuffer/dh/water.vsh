@@ -33,9 +33,7 @@ flat out vec3 ambient_color;
 flat out OverworldFogParameters fog_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D colortex4; // Sky map, lighting colors
 

@@ -21,9 +21,7 @@ layout(location = 0) out vec3 fragment_color;
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D colortex0; // Scene color
 
@@ -758,34 +756,6 @@ void debug_weather(inout vec3 color) {
     );
     text.char_pos.x = number_col;
     print_float(clouds_params.noctilucent_amount);
-    print_line();
-    print(
-        (_C,
-         _r,
-         _e,
-         _p,
-         _u,
-         _s,
-         _c,
-         _u,
-         _l,
-         _a,
-         _r,
-         _space,
-         _r,
-         _a,
-         _y,
-         _s,
-         _space,
-         _a,
-         _m,
-         _o,
-         _u,
-         _n,
-         _t)
-    );
-    text.char_pos.x = number_col;
-    print_float(clouds_params.crepuscular_rays_amount);
     print_line();
     end_text(color);
 }

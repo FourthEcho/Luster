@@ -32,9 +32,7 @@ float from_sub_uvs_to_unit(float u, float resolution) {
 #if !defined INCLUDE_UTILITY_FAST_MATH
 #define INCLUDE_UTILITY_FAST_MATH
 
-// -----------------------
-//   Trig approximations
-// -----------------------
+/* ------ trig approximations ------ */
 
 // Faster alternative to acos
 // Source: https://seblagarde.wordpress.com/2014/12/01/inverse-trigonometric-functions-gpu-optimization-for-amd-gcn-architecture/#more-3316
@@ -55,9 +53,7 @@ float fast_acos(float x) {
 
 vec2 fast_acos(vec2 v) { return vec2(fast_acos(v.x), fast_acos(v.y)); }
 
-// -------------------
-//   Power functions
-// -------------------
+/* ------ power functions ------ */
 
 float pow4(float x) { return sqr(sqr(x)); }
 
@@ -86,12 +82,9 @@ float pow32(float x) {
 }
 
 
-
 float pow1d5(float x) { return x * sqrt(x); }
 
-// ---------------------------
-//   Vector helper functions
-// ---------------------------
+/* ------ vector helper functions ------ */
 
 float rcp_length(vec2 v) { return inversesqrt(dot(v, v)); }
 
@@ -139,9 +132,7 @@ float length_knowing_direction(vec3 v, vec3 v_norm) {
     }
 }
 
-// ------------------------
-//   F16 helper functions
-// ------------------------
+/* ------ f16 helper functions ------ */
 
 #define rcp_f16(x) (f16(1.0) / (x))
 #define clamp01_f16(x) clamp(x, f16(0.0), f16(1.0))
@@ -152,7 +143,6 @@ float length_knowing_direction(vec3 v, vec3 v_norm) {
 
 #if !defined INCLUDE_UTILITY_GEOMETRY
 #define INCLUDE_UTILITY_GEOMETRY
-
 
 
 // Sphere/AABB intersection methods from https://www.scratchapixel.com
@@ -268,7 +258,6 @@ vec2 intersect_cylindrical_shell(
 
 #if !defined INCLUDE_UTIL_SLERP
 #define INCLUDE_UTIL_SLERP
-
 
 
 vec3 slerp(vec3 v0, vec3 v1, float t) {

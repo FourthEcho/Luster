@@ -35,15 +35,15 @@ vec3 air_fog_analytic_airmass(
     const vec2 mul = -rcp(air_fog_falloff_half_life);
     const vec2 add = -mul * air_fog_falloff_start;
 
-    vec2 a = ray_origin_world.y * mul + add;
-    vec2 p1 = exp2(ray_length * ray_direction_world.y * mul + a);
+    vec2 a = min(ray_origin_world.y * mul + add, vec2(0.0));
+    vec2 p1 = exp2(min(ray_length * ray_direction_world.y * mul + a, vec2(0.0)));
     vec2 p2 = exp2(a);
     vec2 denominator = log(2.0) * mul * ray_direction_world.y;
     vec2 integrated_rayleigh_mie;
     for (int i = 0; i < 2; ++i) {
         integrated_rayleigh_mie[i] = abs(denominator[i]) > 1e-5
             ? (p1[i] - p2[i]) / denominator[i]
-            : exp2(min(a[i], 0.0)) * ray_length;
+            : p2[i] * ray_length;
     }
 
     const int mist_integration_steps = 16;
@@ -111,15 +111,16 @@ mat2x3 air_fog_analytic(
 
     float LoV = dot(ray_direction_world, light_dir);
 
-    // Multiple scattering
-    vec3 scattering = vec3(0.0);
+    // Multiple scattering (normalized 4-octave phase sum)
+    const float phase_norm = rcp(1.0 + 0.5 + 0.25 + 0.125);
+    vec3 ambient_scattering
+        = (rayleigh_scattering + mie_scattering + mist_scattering)
+        * isotropic_phase * ambient_color;
+
+    vec3 direct_scattering = vec3(0.0);
     float scatter_amount = 1.0;
     float mie_anisotropy = 1.0;
     float mist_anisotropy = 1.0;
-
-    scattering += 2.0
-        * (rayleigh_scattering + mie_scattering + mist_scattering)
-        * isotropic_phase * ambient_color;
 
     float angular_radius
         = (sunAngle < 0.5) ? sun_angular_radius : moon_angular_radius;
@@ -138,7 +139,7 @@ mat2x3 air_fog_analytic(
             AIR_FOG_MIST_ANISOTROPY * 0.25
         );
 
-        scattering += scatter_amount
+        direct_scattering += scatter_amount
             * (rayleigh_scattering * rayleigh_phase(LoV)
                + mie_scattering * mie_phase
                + mist_scattering * mist_phase)
@@ -148,14 +149,13 @@ mat2x3 air_fog_analytic(
         mie_anisotropy *= 0.7;
         mist_anisotropy *= 0.5;
     }
+    direct_scattering *= phase_norm;
+
+    float evening_glow = atmos_evening_glow(sun_dir.y);
+    vec3 scattering = ambient_scattering + direct_scattering * (1.0 + evening_glow);
 
     scattering *= max(skylight, eye_skylight);
     scattering *= clamp01(1.0 - blindness - darknessFactor);
-
-    // Artistically brighten fog in the early morning and evening
-    float evening_glow
-        = 0.75 * linear_step(0.05, 1.0, exp(-300.0 * sqr(sun_dir.y + 0.02)));
-    scattering += scattering * evening_glow;
 
     return mat2x3(max0(scattering), max0(transmittance));
 }

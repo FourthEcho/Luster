@@ -35,9 +35,7 @@ layout(location = 2) out float combined_depth;
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -78,9 +76,7 @@ uniform vec2 clouds_offset;
 uniform bool daylight_cycle_enabled;
 uniform bool world_age_changed;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #define TEMPORAL_REPROJECTION
 
@@ -134,6 +130,7 @@ const ivec2[16] checkerboard_offsets_4x4 = ivec2[16](
 #include "/lib/util/math.glsl"
 #include "/lib/offset/random.glsl"
 #include "/lib/util/spaceConversion.glsl"
+#include "/lib/atmos/air/constants.glsl"
 
 vec4 min_of(vec4 a, vec4 b, vec4 c, vec4 d, vec4 e) {
     return min(a, min(b, min(c, min(d, e))));
@@ -172,7 +169,7 @@ float texture_min_4x4(sampler2D s, vec2 coord) {
 
 #if defined(WORLD_OVERWORLD)
 vec3 reproject_clouds(vec2 uv, float distance_to_cloud) {
-    const float planet_radius = 6371e3;
+    const float planet_radius = ATMOS_PLANET_RADIUS;
     const float clouds_cumulus_radius = planet_radius + CLOUDS_CUMULUS_ALTITUDE;
     const float clouds_altocumulus_radius
         = planet_radius + CLOUDS_ALTOCUMULUS_ALTITUDE;
@@ -238,7 +235,7 @@ vec3 reproject_clouds(vec2 uv, float distance_to_cloud) {
 }
 #else
 vec3 reproject_clouds(vec2 uv, float distance_to_cloud) {
-    const float planet_radius = 6371e3;
+    const float planet_radius = ATMOS_PLANET_RADIUS;
     const float clouds_cumulus_radius = planet_radius + CLOUDS_CUMULUS_ALTITUDE;
     const float clouds_altocumulus_radius
         = planet_radius + CLOUDS_ALTOCUMULUS_ALTITUDE;
@@ -312,9 +309,7 @@ void main() {
     bool is_hand;
     fix_hand_depth(depth, is_hand);
 
-    // -----------------------------------------
-    //   Combined depth buffer for LoD terrain
-    // -----------------------------------------
+    /* ------ combined depth buffer for lod terrain ------ */
 
 #ifdef LOD_MOD_ACTIVE
     // Check for LoD terrain
@@ -344,9 +339,7 @@ void main() {
     const bool is_lod = false;
 #endif
 
-    // --------------------
-    //   Clouds upscaling
-    // --------------------
+    /* ------ clouds upscaling ------ */
 
 #if !defined WORLD_OVERWORLD
     return;

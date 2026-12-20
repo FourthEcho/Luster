@@ -20,7 +20,7 @@
 
 #include "/lib/atmos/clouds/core.glsl"
 
-// ---- Noise textures (bound in shaders.properties) ---------------------------
+/* ------ noise textures (bound in shaders.properties) ------ */
 
 uniform sampler2D cloud_noise_sampler; // 2D Perlin-Worley (noise.dat, 256^2 R8)
 uniform sampler3D cloud_shape_sampler; // 3D shape noise (noiseShape.dat, 128^3)
@@ -31,7 +31,7 @@ uniform sampler3D cloud_curl_sampler; // 3D curl (.xyz) + swirley worley (.w) (c
 uniform sampler2D colortex18; // baked weather map
 #endif
 
-// ---- Geometry (driven by the cumulus settings) ----------------------------
+/* ------ geometry (driven by the cumulus settings) ------ */
 
 // Distance covered by the weather map on each axis
 #define CLOUDMAP0_DISTANCE 10e4
@@ -42,7 +42,7 @@ const float vol_cumulus_max = vol_cumulus_alt + vol_cumulus_depth;
 const float vol_cumulus_mid = vol_cumulus_alt + vol_cumulus_depth * 0.5;
 
 const float vol_raymarch_min = vol_cumulus_alt;
-const float vol_raymarch_max = vol_cumulus_max;
+const float vol_raymarch_max = vol_cumulus_max + 1200.0;
 const float vol_raymarch_mid = vol_cumulus_mid;
 
 const float vol_anvil_depth = vol_raymarch_max - vol_cumulus_alt;
@@ -56,7 +56,7 @@ const float vol_cumulus_scale
 // Wind direction used by the congestus shaping
 const vec3 vol_wind_dir = vec3(1.0, 0.3, 0.4);
 
-// ---- Small helpers -----------------------------------------------------------
+/* ------ small helpers ------ */
 
 float vol_curve_by_center(float x) {
     x = x - 0.5;
@@ -64,10 +64,10 @@ float vol_curve_by_center(float x) {
 }
 
 float vol_estimate_energy(float ratio) {
-    return ratio * rcp(1.0 - ratio);
+    return ratio * rcp(max(1.0 - ratio, 1e-4));
 }
 
-// ---- Time and wind ---------------------------------------------------------
+/* ------ time and wind ------ */
 
 // Cloud animation time; anchored to world time and scaled by the wind
 // speed setting (25 m/s reproduces the base 0.003 rate)
@@ -109,7 +109,7 @@ vec4 vol_read_weathermap(vec2 position) {
 }
 #endif
 
-// ---- Cloud shape -----------------------------------------------------------------
+/* ------ cloud shape ------ */
 
 // Erosion profiles
 vec4 vol_erosion_layer0(float elevation) {
@@ -225,10 +225,9 @@ float vol_cloud_shape(vec3 pos, out vec2 type_parameters) {
 
     type_parameters = vec2(0);
 
-    // vol_anvil_depth is vol_cumulus_depth, so both elevations share a value.
     float base_alt = clamp01((altitude - vol_cumulus_alt) * rcp(vol_cumulus_depth));
     float alt_remapped = base_alt;
-    float anvil_elevation = base_alt;
+    float anvil_elevation = clamp01((altitude - vol_cumulus_alt) * rcp(vol_anvil_depth));
 
     if (altitude < vol_cumulus_max) {
         float alpha_mix = mix(
@@ -397,7 +396,7 @@ float vol_sky_optical_depth(
     return od;
 }
 
-// ---- Phase functions ------------------------------------------------------------
+/* ------ phase functions ------ */
 
 float vol_mie_hg(float cos_theta, float g) {
     float mie = 1.0 + sqr(g) - 2.0 * g * cos_theta;
@@ -444,7 +443,7 @@ float vol_phase_sky(float cos_theta, vec3 asymmetry) {
     return 0.75 * x + 0.25 * y;
 }
 
-// ---- Per-sample lighting (8-octave multiscatter) ---------------------------
+/* ------ per-sample lighting (8-octave multiscatter) ------ */
 
 // Returns the raw scattering weights: x = direct light, y = skylight,
 // z = bounced light. The caller applies the light colors.
@@ -459,9 +458,8 @@ vec3 vol_cloud_scattering(
     float v_dot_up,
     vec2 type_parameters
 ) {
-    // Photon-style full cloud albedo for a bright white powder look. The
-    // cauliflower shape/erosion path is unchanged; only the lighting changes.
-    const float albedo = 1.0;
+    vec2 layer_params = vol_layer_params(0.0, type_parameters);
+    float albedo = layer_params.x;
 
     const mat2x3 phase_asymmetry = mat2x3(
         vec3(0.5, 0.35, 0.9),
@@ -472,52 +470,41 @@ vec3 vol_cloud_scattering(
         = vol_phase_first(cos_theta, vec2(2800.0, 0.35));
 
     vec3 step_scatter = vec3(0.0);
-
-    // Stratus-blended powder input, as in Photon's cumulus scattering.
-    float powder_effect = clouds_powder_effect(
-        density + density * clouds_params.l0_cumulus_stratus_blend, cos_theta
-    );
-    float scattering_falloff = 0.55 * mix(
-        lift(clamp01(vol_sigma * albedo * rcp(0.1)), 0.33),
-        1.0,
-        cos_theta * 0.5 + 0.5
-    );
-    float scatter_weight_direct = 1.0;
-    float scatter_weight_ambient = 1.0;
-    float extinct_scale = vol_sigma;
     float direct_shadow = 1.0 - 0.5 * clouds_params.l0_shadow;
 
     for (uint j = 0u; j < 8u; ++j) {
-        vec3 scattering = exp2(
-            -vec3(
-                light_optical_depth,
-                sky_optical_depth,
-                bounce_optical_depth
-            ) * (extinct_scale * 1.44269504)
-        );
+        float p = exp2(-float(j));
+        float td = vol_sigma * p;
+
+        float avg_transmittance = exp(-layer_params.y * density * p);
+        float energy_estimate
+            = 1.0 + vol_estimate_energy(albedo * (1.0 - avg_transmittance));
+
+        vec3 scattering = rcp(
+            1.0
+            + vec3(
+                  light_optical_depth,
+                  sky_optical_depth,
+                  bounce_optical_depth
+              ) * td
+        ) * energy_estimate;
         vec3 asymmetry = pow(
             phase_asymmetry[0],
-            vec3(1.0 + (light_optical_depth + density * step_length) * extinct_scale)
+            vec3(1.0 + (light_optical_depth + density * step_length) * td)
         );
         vec3 asymmetry_sky = pow(
             phase_asymmetry[1],
-            vec3(1.0 + (sky_optical_depth + density * step_length) * extinct_scale)
+            vec3(1.0 + (sky_optical_depth + density * step_length) * td)
         );
 
         step_scatter += scattering
             * vec3(
                 (j == 0u ? first_event_phase
                          : vol_phase_multi(cos_theta, asymmetry))
-                    * direct_shadow * scatter_weight_direct,
-                vol_phase_sky(v_dot_up, asymmetry_sky)
-                    * scatter_weight_ambient,
-                vol_phase_sky(-v_dot_up, asymmetry) * scatter_weight_ambient
-            );
-
-        scatter_weight_direct *= scattering_falloff * powder_effect;
-        scatter_weight_ambient *= 0.55 * max(powder_effect, 1.0);
-        extinct_scale *= 0.45;
-        powder_effect = mix(powder_effect, sqrt(powder_effect), 0.5);
+                    * direct_shadow,
+                vol_phase_sky(v_dot_up, asymmetry_sky),
+                vol_phase_sky(-v_dot_up, asymmetry)
+            ) * p;
     }
 
     return step_scatter * (albedo * (1.0 - step_transmittance));
@@ -537,8 +524,8 @@ CloudsResult vol_draw_volume_clouds(
     float distance_to_terrain,
     float dither
 ) {
-    const float max_ray_length = 2e4;
-    const float min_transmittance = 0.075;
+    const float max_ray_length = 10e4;
+    const float min_transmittance = 0.05;
     const vec3 sky_dir = vec3(0.0, 1.0, 0.0);
 
     // Early exit if coverage is 0
@@ -587,12 +574,16 @@ CloudsResult vol_draw_volume_clouds(
     );
     float base_step_length
         = vol_cumulus_depth * rcp(float(primary_steps_horizon));
+    float altitude_viewer = r - planet_radius;
+    float within = smoothstep(vol_raymarch_min - 75.0, vol_raymarch_min, altitude_viewer)
+        * (1.0 - smoothstep(vol_raymarch_max, vol_raymarch_max + 75.0, altitude_viewer));
     float step_coeff
         = 0.45 + clamp(
               ray_length * rcp(base_steps) * rcp(base_step_length) - 1.1,
               0.0,
               5.0
           ) * 0.5;
+    step_coeff = mix(step_coeff, 3.0, sqr(within));
     primary_steps = max(uint(base_steps * step_coeff), 1u);
 
     float step_length = ray_length * rcp(float(primary_steps));
@@ -608,11 +599,9 @@ CloudsResult vol_draw_volume_clouds(
     float distance_sum = 0.0;
     float distance_weight_sum = 0.0;
 
-    // ------------------
-    //   Lighting Setup
-    // ------------------
+    /* ------ lighting setup ------ */
 
-    bool moonlit = sun_dir.y < 0.0;
+    bool moonlit = sunAngle > 0.5;
     vec3 light_dir = moonlit ? moon_dir : sun_dir;
     float cos_theta = dot(ray_dir, light_dir);
     float v_dot_up = ray_dir.y;
@@ -630,27 +619,23 @@ CloudsResult vol_draw_volume_clouds(
     vec3 trans_3 = atmosphere_transmittance(vec3(0.0, altitude_steps.w, 0.0), light_dir);
 
     vec3 gradient_0 = moonlit
-        ? dot(trans_0, luminance_weights_rec2020) * moon_color
+        ? trans_0 * moon_color
         : atmosphere_post_processing(sunlight_color * trans_0) * sun_color;
     vec3 gradient_1 = moonlit
-        ? dot(trans_1, luminance_weights_rec2020) * moon_color
+        ? trans_1 * moon_color
         : atmosphere_post_processing(sunlight_color * trans_1) * sun_color;
     vec3 gradient_2 = moonlit
-        ? dot(trans_2, luminance_weights_rec2020) * moon_color
+        ? trans_2 * moon_color
         : atmosphere_post_processing(sunlight_color * trans_2) * sun_color;
     vec3 gradient_3 = moonlit
-        ? dot(trans_3, luminance_weights_rec2020) * moon_color
+        ? trans_3 * moon_color
         : atmosphere_post_processing(sunlight_color * trans_3) * sun_color;
 
     const float vol_sun_scale = 1.0;
-    // Photon applies sky_color directly to the sky-scatter term. Match its
-    // energy so clouds keep a blue ambient instead of reading gray.
+    // sky ambient scale (keeps blue undersides from reading gray)
     const float vol_sky_scale = 2.26;
 
-    // Photon-style ground bounce: planet albedo (0.4) times the light
-    // elevation over pi, tinted by the sun/moon light at the cloud base so the
-    // underside picks up the light hue instead of reading neutral gray. The
-    // other cloud layers already use this energy.
+    // ground bounce tinted by sun/moon light at cloud base
     float bounce_energy = 0.4 * max0(light_dir.y) * rcp_pi;
     vec3 bounce_light = gradient_0
         * (bounce_energy
@@ -659,9 +644,7 @@ CloudsResult vol_draw_volume_clouds(
     // The skylight input is sky radiance; sky_color is radiance * tau * 1.13
     const float vol_sky_scale_radiance = vol_sky_scale * pi * rcp(tau * 1.13);
 
-    // --------------------
-    //   Raymarching Loop
-    // --------------------
+    /* ------ raymarching loop ------ */
 
     vec2 type_parameters;
 
@@ -988,9 +971,7 @@ CloudsResult draw_altocumulus_clouds(
     float distance_to_terrain,
     float dither
 ) {
-    // ---------------------
-    //   Raymarching Setup
-    // ---------------------
+    /* ------ raymarching setup ------ */
 
 #if defined PROGRAM_DEFERRED0
     const uint primary_steps_horizon = CLOUDS_ALTOCUMULUS_PRIMARY_STEPS_H / 2;
@@ -1058,9 +1039,7 @@ CloudsResult draw_altocumulus_clouds(
     float distance_sum = 0.0;
     float distance_weight_sum = 0.0;
 
-    // ------------------
-    //   Lighting Setup
-    // ------------------
+    /* ------ lighting setup ------ */
 
     float high_coverage = linear_step(0.5, 0.6, clouds_params.l1_coverage.x);
 
@@ -1069,14 +1048,12 @@ CloudsResult draw_altocumulus_clouds(
         * (2.0 - 1.0 * clouds_params.l1_cumulus_stratus_blend);
     float scattering_coeff = extinction_coeff * mix(1.00, 0.75, rainStrength);
 
-    bool moonlit = sun_dir.y < -0.045;
+    bool moonlit = sunAngle > 0.5;
     vec3 light_dir = moonlit ? moon_dir : sun_dir;
     float cos_theta = dot(ray_dir, light_dir);
     float bounced_light = planet_albedo * light_dir.y * rcp_pi;
 
-    // --------------------
-    //   Raymarching Loop
-    // --------------------
+    /* ------ raymarching loop ------ */
 
     for (uint i = 0u; i < primary_steps; ++i) {
         if (transmittance < min_transmittance) {
@@ -1153,7 +1130,7 @@ CloudsResult draw_altocumulus_clouds(
     // Get main light color for this layer
     vec3 light_transmittance = atmosphere_transmittance(ray_origin, light_dir);
     vec3 light_color = moonlit
-        ? dot(light_transmittance, luminance_weights_rec2020) * moon_color
+        ? light_transmittance * moon_color
         : atmosphere_post_processing(sunlight_color * light_transmittance)
             * sun_color;
     light_color *= 1.0 + 0.4 * high_coverage * dampen(time_noon);
@@ -1417,9 +1394,7 @@ CloudsResult draw_cirrus_clouds(
         return clouds_not_hit;
     }
 
-    // ---------------
-    //   Ray Casting
-    // ---------------
+    /* ------ ray casting ------ */
 
     float r = length(air_viewer_pos);
 
@@ -1446,11 +1421,9 @@ CloudsResult draw_cirrus_clouds(
     float distance_to_sphere = (r < clouds_cirrus_radius) ? dists.y : dists.x;
     vec3 sphere_pos = air_viewer_pos + ray_dir * distance_to_sphere;
 
-    // ------------------
-    //   Cloud Lighting
-    // ------------------
+    /* ------ cloud lighting ------ */
 
-    bool moonlit = sun_dir.y < -0.049;
+    bool moonlit = sunAngle > 0.5;
     vec3 light_dir = moonlit ? moon_dir : sun_dir;
     float cos_theta = dot(ray_dir, light_dir);
 
@@ -1479,7 +1452,7 @@ CloudsResult draw_cirrus_clouds(
 
     vec3 light_transmittance = atmosphere_transmittance(sphere_pos, light_dir);
     vec3 light_color = moonlit
-        ? dot(light_transmittance, luminance_weights_rec2020) * moon_color
+        ? light_transmittance * moon_color
         : atmosphere_post_processing(sunlight_color * light_transmittance)
             * sun_color;
 
@@ -1528,10 +1501,11 @@ CloudsResult draw_cumulus_clouds(
     float distance_to_terrain,
     float dither
 ) {
+    const float outer_radius = planet_radius + vol_raymarch_max;
 #if defined PROGRAM_DEFERRED0
     return vol_draw_volume_clouds(
         clouds_cumulus_radius,
-        clouds_cumulus_top_radius,
+        outer_radius,
         clouds_params.l0_coverage,
         CLOUDS_CUMULUS_PRIMARY_STEPS_H / 2u,
         CLOUDS_CUMULUS_PRIMARY_STEPS_Z / 2u,
@@ -1546,7 +1520,7 @@ CloudsResult draw_cumulus_clouds(
 #else
     return vol_draw_volume_clouds(
         clouds_cumulus_radius,
-        clouds_cumulus_top_radius,
+        outer_radius,
         clouds_params.l0_coverage,
         CLOUDS_CUMULUS_PRIMARY_STEPS_H,
         CLOUDS_CUMULUS_PRIMARY_STEPS_Z,
@@ -1719,43 +1693,52 @@ vec2 clouds_cumulus_congestus_scattering(
 ) {
     vec2 scattering = vec2(0.0);
 
-    float scatter_amount = clouds_cumulus_congestus_scattering_coeff;
-    float extinct_amount = clouds_cumulus_congestus_extinction_coeff;
+    const float albedo = 0.88;
+    const float energy_ext = 20.0;
+    const mat2x3 phase_asymmetry = mat2x3(
+        vec3(0.5, 0.35, 0.9),
+        vec3(0.5, 0.35, 0.9)
+    );
 
-    float scattering_integral_times_density = (1.0 - step_transmittance)
-        / clouds_cumulus_congestus_extinction_coeff;
-
-    float powder_effect = clouds_powder_effect(2.0 * density, cos_theta);
-
-    float phase = clouds_phase_single(cos_theta);
-    vec3 phase_g = pow(vec3(0.6, 0.9, 0.3), vec3(1.0 + light_optical_depth));
+    float first_event_phase = vol_phase_first(cos_theta, vec2(2800.0, 0.35));
+    float base_ext = clouds_cumulus_congestus_extinction_coeff;
 
     for (uint i = 0u; i < 8u; ++i) {
-        scattering.x += scatter_amount
-            * exp(-extinct_amount * light_optical_depth * 0.33) * phase;
-        scattering.x += scatter_amount
-            * exp(-extinct_amount * ground_optical_depth * 0.33)
-            * isotropic_phase * bounced_light;
-        scattering.y += scatter_amount
-            * exp(-extinct_amount * sky_optical_depth * 0.33) * isotropic_phase;
+        float p = exp2(-float(i));
+        float td = base_ext * p;
 
-        scatter_amount *= 0.55
-            * mix(lift(
-                      clamp01(clouds_cumulus_congestus_scattering_coeff / 0.1),
-                      0.33
-                  ),
-                  1.0,
-                  cos_theta * 0.5 + 0.5)
-            * powder_effect;
-        extinct_amount *= 0.4;
-        phase_g *= 0.5;
+        float avg_transmittance = exp(-energy_ext * density * p);
+        float energy_estimate
+            = 1.0 + vol_estimate_energy(albedo * (1.0 - avg_transmittance));
 
-        powder_effect = mix(powder_effect, sqrt(powder_effect), 0.5);
+        vec3 ms = rcp(
+            1.0
+            + vec3(
+                  light_optical_depth * 0.33,
+                  sky_optical_depth * 0.33,
+                  ground_optical_depth * 0.33
+              ) * td
+        ) * energy_estimate * p;
 
-        phase = clouds_phase_multi(cos_theta, phase_g);
+        vec3 asymmetry = pow(
+            phase_asymmetry[0],
+            vec3(1.0 + light_optical_depth * td)
+        );
+        vec3 asymmetry_sky = pow(
+            phase_asymmetry[1],
+            vec3(1.0 + sky_optical_depth * td)
+        );
+
+        float direct_phase = (i == 0u)
+            ? first_event_phase
+            : vol_phase_multi(cos_theta, asymmetry);
+
+        scattering.x += ms.x * direct_phase;
+        scattering.x += ms.z * isotropic_phase * bounced_light;
+        scattering.y += ms.y * vol_phase_sky(0.0, asymmetry_sky);
     }
 
-    return scattering * scattering_integral_times_density;
+    return scattering * (albedo * (1.0 - step_transmittance));
 }
 
 CloudsResult draw_cumulus_congestus_clouds(
@@ -1765,9 +1748,7 @@ CloudsResult draw_cumulus_congestus_clouds(
     float distance_to_terrain,
     float dither
 ) {
-    // ---------------------
-    //   Raymarching Setup
-    // ---------------------
+    /* ------ raymarching setup ------ */
 
     uint primary_steps = uint(
         mix(float(CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_H), float(CLOUDS_CUMULUS_CONGESTUS_PRIMARY_STEPS_Z), abs(ray_dir.y))
@@ -1827,18 +1808,14 @@ CloudsResult draw_cumulus_congestus_clouds(
     float distance_sum = 0.0;
     float distance_weight_sum = 0.0;
 
-    // ------------------
-    //   Lighting Setup
-    // ------------------
+    /* ------ lighting setup ------ */
 
-    bool moonlit = sun_dir.y < -0.04;
+    bool moonlit = sunAngle > 0.5;
     vec3 light_dir = moonlit ? moon_dir : sun_dir;
     float cos_theta = dot(ray_dir, light_dir);
     float bounced_light = planet_albedo * light_dir.y * rcp_pi;
 
-    // --------------------
-    //   Raymarching Loop
-    // --------------------
+    /* ------ raymarching loop ------ */
 
     for (uint i = 0u; i < primary_steps; ++i) {
         if (transmittance < min_transmittance) {
@@ -1911,7 +1888,7 @@ CloudsResult draw_cumulus_congestus_clouds(
     // Get main light color for this layer
     vec3 light_transmittance = atmosphere_transmittance(ray_origin, light_dir);
     vec3 light_color = moonlit
-        ? dot(light_transmittance, luminance_weights_rec2020) * moon_color
+        ? light_transmittance * moon_color
         : atmosphere_post_processing(sunlight_color * light_transmittance)
             * sun_color;
 
@@ -2027,9 +2004,7 @@ vec4 draw_noctilucent_clouds(
         return vec4(0.0, 0.0, 0.0, 1.0);
     }
 
-    // ---------------
-    //   Ray Casting
-    // ---------------
+    /* ------ ray casting ------ */
 
     float r = length(air_viewer_pos);
 
@@ -2055,9 +2030,7 @@ vec4 draw_noctilucent_clouds(
     float distance_to_sphere = (r < clouds_cirrus_radius) ? dists.y : dists.x;
     vec3 sphere_pos = air_viewer_pos + ray_dir * distance_to_sphere;
 
-    // ------------------
-    //   Cloud Lighting
-    // ------------------
+    /* ------ cloud lighting ------ */
 
     float density = clouds_noctilucent_density(sphere_pos.xz, ray_dir);
     float transmittance = exp(-extinction_coeff * density);

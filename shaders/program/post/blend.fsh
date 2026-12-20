@@ -37,9 +37,7 @@ flat in vec3 light_color;
 flat in OverworldFogParameters fog_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -49,6 +47,8 @@ uniform sampler2D colortex4; // sky map
 uniform sampler2D colortex5; // scene history
 uniform sampler2D colortex6; // fog transmittance
 uniform sampler2D colortex7; // fog scattering
+uniform sampler3D fog_volume_integrated_light_sampler;
+uniform sampler3D fog_volume_integrated_transmittance_sampler;
 uniform sampler2D colortex11; // clouds history
 uniform sampler2D colortex12; // clouds data
 uniform sampler2D colortex13; // rendered translucent layer
@@ -117,9 +117,7 @@ uniform float time_noon;
 uniform float time_sunset;
 uniform float time_midnight;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #define SSRT_LOD
 #define TEMPORAL_REPROJECTION
@@ -157,80 +155,21 @@ uniform mat4 shadowModelViewInverse;
 #endif
 
 #if defined WORLD_OVERWORLD
-// Distance to the fog volume boundary. The froxel bake clamps segments to the
-// same ground/top limits, so the lookup must match.
-float ap_lookup_fog_distance(vec2 screen_uv) {
-    vec2 ndc = screen_uv * 2.0 - 1.0;
-    vec4 view_pos = gbufferProjectionInverse * vec4(ndc, 1.0, 1.0);
-    vec3 world_dir = normalize(
-        mat3(gbufferModelViewInverse) * normalize(view_pos.xyz / view_pos.w)
-    );
-
-    float camera_radius = planet_radius + max(eyeAltitude - SEA_LEVEL, 0.0);
-
-    if (dot(vec3(0.0, camera_radius, 0.0), world_dir) < 0.0) {
-        return intersect_sphere(
-            dot(vec3(0.0, 1.0, 0.0), world_dir),
-            camera_radius,
-            planet_radius
-        ).x;
-    }
-
-    if (world_dir.y > 1e-4) {
-        return (planet_radius + air_fog_volume_top - camera_radius)
-            / world_dir.y;
-    }
-
-    return -1.0;
+float froxel_dist_to_z(float dist, float max_dist) {
+    return sqrt(sqrt(sqrt(clamp01(dist / max(max_dist, 1e-4)))));
 }
 
-vec3 sample_shaft_bilateral(sampler2D shaft_tex, vec2 screen_uv, float center_depth) {
-    vec2 low_res = vec2(textureSize(shaft_tex, 0));
-    vec2 inv_low_res = rcp(low_res);
-    vec2 tex_coord = screen_uv * low_res - 0.5;
-    vec2 base = floor(tex_coord);
-    vec2 f = fract(tex_coord);
-
-    bool center_is_sky = center_depth >= 0.99999;
-    float center_lin = center_is_sky
-        ? far
-        : screen_to_view_space_depth(gbufferProjectionInverse, center_depth);
-
-    vec3 sum = vec3(0.0);
-    float weight_sum = 0.0;
-
-    for (int y = 0; y <= 1; ++y) {
-        for (int x = 0; x <= 1; ++x) {
-            vec2 sample_uv = clamp(
-                (base + vec2(float(x), float(y)) + 0.5) * inv_low_res,
-                vec2(0.0),
-                vec2(1.0)
-            );
-            vec3 sample_col = texture(shaft_tex, sample_uv).rgb;
-            float sample_depth = texture(depthtex0, sample_uv).x;
-            bool sample_is_sky = sample_depth >= 0.99999;
-
-            float bilinear_w = (x == 0 ? (1.0 - f.x) : f.x)
-                * (y == 0 ? (1.0 - f.y) : f.y);
-            float depth_w;
-            if (center_is_sky || sample_is_sky) {
-                depth_w = (center_is_sky == sample_is_sky) ? 1.0 : 0.05;
-            } else {
-                float sample_lin = screen_to_view_space_depth(
-                    gbufferProjectionInverse,
-                    sample_depth
-                );
-                float rel_diff = abs(sample_lin - center_lin) / max(center_lin, 1.0);
-                depth_w = exp(-rel_diff * 8.0);
-            }
-
-            float w = bilinear_w * depth_w;
-            sum += sample_col * w;
-            weight_sum += w;
-        }
+// Average transmittance weight (1 - T) / (-ln T) for co-located uniform media
+// instead of treating the entire fog volume as a slab in front of the atmosphere.
+vec3 fog_mix_weight(vec3 trans) {
+    vec3 clamped = clamp(trans, vec3(1e-5), vec3(1.0));
+    vec3 od = -log(clamped);
+    vec3 w;
+    for (int i = 0; i < 3; ++i) {
+        float d = od[i];
+        w[i] = d < 1e-3 ? 1.0 - 0.5 * d + d * d / 6.0 : (1.0 - clamped[i]) / d;
     }
-
-    return weight_sum > eps ? (sum / weight_sum) : texture(shaft_tex, screen_uv).rgb;
+    return w;
 }
 #endif
 
@@ -371,7 +310,6 @@ vec4 draw_distant_water(
 #endif
 
 
-
 vec3 blend_layers_with_fog(
     vec3 background_color,
     vec4 translucent_color,
@@ -387,10 +325,94 @@ vec3 blend_layers_with_fog(
             + translucent_color.rgb;
     }
 
-    // Apply analytic fog behind translucents
+    // Apply distance fog behind translucents.
 
 #if defined WORLD_OVERWORLD
     if (is_translucent) {
+#ifdef VL
+        // Reconstruct the fog segment behind the translucent layer from the
+        // cumulative camera-ray froxel results. This avoids mixing the old
+        // analytic fog path into the VL-enabled froxel path.
+        float volume_far = isEyeInWater == 1 ? min(far, 50.0) : far;
+        float front_distance = clamp(
+            length(front_position_world - cameraPosition),
+            0.0,
+            volume_far
+        );
+        float back_distance = is_sky
+            ? volume_far
+            : clamp(
+                length(back_position_world - cameraPosition),
+                front_distance,
+                volume_far
+            );
+
+        float front_z = froxel_dist_to_z(front_distance, volume_far);
+        float back_z = froxel_dist_to_z(back_distance, volume_far);
+        vec3 front_coord = vec3(uv, front_z);
+        vec3 back_coord = vec3(uv, back_z);
+
+        vec3 front_scattering = texture(
+            fog_volume_integrated_light_sampler,
+            front_coord
+        ).rgb;
+        vec3 front_transmittance = texture(
+            fog_volume_integrated_transmittance_sampler,
+            front_coord
+        ).rgb;
+        vec3 back_scattering = texture(
+            fog_volume_integrated_light_sampler,
+            back_coord
+        ).rgb;
+        vec3 back_transmittance = texture(
+            fog_volume_integrated_transmittance_sampler,
+            back_coord
+        ).rgb;
+
+        // Include Hillaire aerial perspective in the air segment, matching
+        // the main fog blend. Underwater uses only its dedicated froxel volume.
+        if (isEyeInWater != 1) {
+            vec3 aerial_ray_direction = normalize(
+                mat3(gbufferModelViewInverse)
+                    * screen_to_view_space(vec3(uv, 1.0), false)
+            );
+            mat2x3 front_aerial = atmosphere_aerial_perspective(
+                uv,
+                front_distance,
+                aerial_ray_direction,
+                eyeAltitude
+            );
+            mat2x3 back_aerial = atmosphere_aerial_perspective(
+                uv,
+                back_distance,
+                aerial_ray_direction,
+                eyeAltitude
+            );
+
+            front_scattering = front_aerial[0] * fog_mix_weight(front_transmittance)
+                + front_scattering;
+            front_transmittance *= front_aerial[1];
+            back_scattering = back_aerial[0] * fog_mix_weight(back_transmittance)
+                + back_scattering;
+            back_transmittance *= back_aerial[1];
+        }
+
+        vec3 inverse_front_transmittance = rcp(
+            max(front_transmittance, vec3(1e-4))
+        );
+        vec3 segment_transmittance = clamp(
+            back_transmittance * inverse_front_transmittance,
+            vec3(0.0),
+            vec3(1.0)
+        );
+        vec3 segment_scattering = max0(
+            (back_scattering - front_scattering)
+                * inverse_front_transmittance
+        );
+
+        background_color = background_color * segment_transmittance
+            + segment_scattering;
+#else
         mat2x3 analytic_fog = air_fog_analytic(
             front_position_world,
             back_position_world,
@@ -400,6 +422,7 @@ vec3 blend_layers_with_fog(
         );
 
         background_color = background_color * analytic_fog[1] + analytic_fog[0];
+#endif
     }
 #endif
 
@@ -674,53 +697,57 @@ void main() {
     // Blend fog
 
 #if defined WORLD_OVERWORLD
-    if (!is_sky && isEyeInWater != 1) {
-        // The froxel volume bakes both physical aerial perspective and the
-        // volumetric fog, so it owns the full fog composite.
+    if (isEyeInWater == 1) {
+#ifdef VL
+        // Underwater froxel volume uses a 50 m integration range, matching
+        // the previous water-fog raymarch's maximum distance.
+        float water_view_distance = is_sky ? 50.0 : min(view_distance, 50.0);
+        vec3 froxel_coord = vec3(uv, froxel_dist_to_z(water_view_distance, min(far, 50.0)));
+        vec3 froxel_light = texture(fog_volume_integrated_light_sampler, froxel_coord).rgb;
+        vec3 froxel_trans = texture(fog_volume_integrated_transmittance_sampler, froxel_coord).rgb;
+        fragment_color = fragment_color * froxel_trans + froxel_light;
+        fog_transmittance = froxel_trans;
+#endif
+    } else if (!is_sky) {
+#ifdef VL
+        // With VL enabled, apply pure Hillaire aerial perspective first
+        // (without volumetric fog baked in), then the integrated froxel volume.
+        vec3 aerial_ray_direction = normalize(
+            mat3(gbufferModelViewInverse)
+                * screen_to_view_space(vec3(uv, 1.0), false)
+        );
         mat2x3 aerial_perspective = atmosphere_aerial_perspective(
             uv,
             view_distance,
-            ap_lookup_fog_distance(uv)
+            aerial_ray_direction,
+            eyeAltitude
         );
-
-        // Add half-res shadowed direct light-shaft scattering baked in composite0.
+        vec3 froxel_coord = vec3(uv, froxel_dist_to_z(view_distance, far));
+        vec3 froxel_light = texture(fog_volume_integrated_light_sampler, froxel_coord).rgb;
+        vec3 froxel_trans = texture(fog_volume_integrated_transmittance_sampler, froxel_coord).rgb;
+        vec3 total_trans = aerial_perspective[1] * froxel_trans;
+        fragment_color = fragment_color * total_trans
+            + aerial_perspective[0] * fog_mix_weight(froxel_trans)
+            + froxel_light;
+        fog_transmittance = total_trans;
+#endif
+    } else {
 #ifdef VL
-        vec3 shaft_scattering = sample_shaft_bilateral(colortex7, uv, front_depth);
-        aerial_perspective[0] += shaft_scattering;
+        // The sky pass already contains physical atmosphere; apply the
+        // farthest integrated atmospheric froxel slice only.
+        vec3 froxel_coord = vec3(uv, 1.0);
+        vec3 froxel_light = texture(fog_volume_integrated_light_sampler, froxel_coord).rgb;
+        vec3 froxel_trans = texture(fog_volume_integrated_transmittance_sampler, froxel_coord).rgb;
+        fragment_color = fragment_color * froxel_trans + froxel_light;
+        fog_transmittance = froxel_trans;
 #endif
-
-        fragment_color = fragment_color * aerial_perspective[1]
-            + aerial_perspective[0];
-        fog_transmittance = aerial_perspective[1];
-    } else if (!is_sky || isEyeInWater == 1) {
-#endif
-
-#ifdef VL
-        // No AP (Nether/End/water): volumetric fog owns transmittance.
-        fog_transmittance = smooth_filter(colortex6, uv).rgb;
-        fog_scattering = smooth_filter(colortex7, uv).rgb;
-        fragment_color = fragment_color * fog_transmittance + fog_scattering;
-#endif
-
-#if defined WORLD_OVERWORLD
     }
+#else
 #ifdef VL
-    else {
-        // Sky: apply biome fog parameters without double-scattering
-        // the physical atmosphere already rendered into the sky pass, then add
-        // near-field shadowed light shafts computed for sky pixels.
-        mat2x3 analytic_fog = air_fog_analytic(
-            cameraPosition,
-            front_position_world,
-            true,
-            eye_skylight,
-            1.0
-        );
-        vec3 shaft_scattering = sample_shaft_bilateral(colortex7, uv, front_depth);
-
-        fragment_color = fragment_color * analytic_fog[1] + analytic_fog[0] + shaft_scattering;
-        fog_transmittance = analytic_fog[1];
-    }
+    // Nether/End retain their existing per-pixel volumetric fog path.
+    fog_transmittance = smooth_filter(colortex6, uv).rgb;
+    fog_scattering = smooth_filter(colortex7, uv).rgb;
+    fragment_color = fragment_color * fog_transmittance + fog_scattering;
 #endif
 #endif
 

@@ -40,9 +40,7 @@ uniform int frameCounter;
 #include "/lib/util/dither.glsl"
 #include "/lib/util/encode.glsl"
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 

@@ -38,9 +38,7 @@ flat in vec3 light_color;
 flat in OverworldFogParameters fog_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -95,9 +93,7 @@ uniform vec2 taa_offset;
 
 uniform float eye_skylight;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #if defined WORLD_END
 #if !defined INCLUDE_FOG_END_FOG_VL

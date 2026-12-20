@@ -18,8 +18,15 @@
 #if !defined INCLUDE_ATMOS_AIR_CONSTANTS
 #define INCLUDE_ATMOS_AIR_CONSTANTS
 
+#include "/lib/util/color.glsl"
+#include "/lib/util/math.glsl"
+
+const ivec2 ATMOS_TRANSMITTANCE_LUT_RES = ivec2(256, 64);
+const ivec2 ATMOS_MULTI_SCATTER_LUT_RES = ivec2(32, 32);
+const float ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET = 0.01;
+
 const float ATMOS_PLANET_RADIUS = 6371e3;
-const float ATMOS_INNER_RADIUS = ATMOS_PLANET_RADIUS - 1e3;
+const float ATMOS_INNER_RADIUS = ATMOS_PLANET_RADIUS - 5e3;
 const float ATMOS_OUTER_RADIUS = ATMOS_PLANET_RADIUS + 110e3;
 const float ATMOS_RAYLEIGH_SCALE_HEIGHT = 8.4e3;
 const float ATMOS_MIE_SCALE_HEIGHT = 1.25e3;
@@ -53,5 +60,85 @@ float atmos_ozone_density(float altitude_km) {
     return 7.428e-3 * OZONE_DENSITY * (o1 + o2 + o3 + o4);
 #endif
 }
+
+// Horizon-warped (Bruneton/Hillaire) transmittance LUT UV parameterization.
+vec2 atmos_transmittance_uv(float mu, float r) {
+    const float H = sqrt(
+        max(
+            ATMOS_OUTER_RADIUS * ATMOS_OUTER_RADIUS
+                - ATMOS_INNER_RADIUS * ATMOS_INNER_RADIUS,
+            0.0
+        )
+    );
+    float rho = sqrt(max(r * r - ATMOS_INNER_RADIUS * ATMOS_INNER_RADIUS, 0.0));
+    float d = intersect_sphere(mu, r, ATMOS_OUTER_RADIUS).y;
+    float d_min = ATMOS_OUTER_RADIUS - r;
+    float d_max = rho + H;
+    return vec2(
+        get_uv_from_unit_range(
+            clamp((d - d_min) / max(d_max - d_min, eps), 0.0, 1.0),
+            ATMOS_TRANSMITTANCE_LUT_RES.x
+        ),
+        get_uv_from_unit_range(
+            clamp(rho / max(H, eps), 0.0, 1.0),
+            ATMOS_TRANSMITTANCE_LUT_RES.y
+        )
+    );
+}
+
+vec3 atmos_sample_transmittance(sampler2D lut, vec3 position, vec3 light_dir) {
+    float r = length(position);
+    float mu = dot(position / r, light_dir);
+
+    // Planet occlusion: rays through the solid planet carry no light.
+    if (intersect_sphere(mu, r, ATMOS_PLANET_RADIUS).x >= 0.0) {
+        return vec3(0.0);
+    }
+
+    return textureLod(lut, atmos_transmittance_uv(mu, r), 0.0).rgb;
+}
+
+vec4 atmos_sample_multiscatter(sampler2D lut, vec3 position, vec3 light_dir) {
+    float r = length(position);
+    float mu_s = dot(position / r, light_dir);
+
+    float altitude = clamp(
+        (r - ATMOS_PLANET_RADIUS)
+            / (ATMOS_OUTER_RADIUS - ATMOS_PLANET_RADIUS - ATMOS_SURFACE_OFFSET)
+            - ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET,
+        0.0,
+        1.0
+    );
+
+    vec2 uv = vec2(mu_s * 0.5 + 0.5, altitude);
+    uv = vec2(
+        from_unit_to_sub_uvs(uv.x, float(ATMOS_MULTI_SCATTER_LUT_RES.x)),
+        from_unit_to_sub_uvs(uv.y, float(ATMOS_MULTI_SCATTER_LUT_RES.y))
+    );
+    return textureLod(lut, uv, 0.0);
+}
+
+// Artistic boost for direct fog during early morning and evening twilight.
+float atmos_evening_glow(float sun_dir_y) {
+    return 0.75 * linear_step(0.05, 1.0, exp(-300.0 * sqr(sun_dir_y + 0.02)));
+}
+
+#if defined INCLUDE_UTILITY_PHASE_FUNCTIONS
+float atmos_mie_phase_sun(float nu) {
+    return nvidia_phase_area(nu, 0.86, 1.0, SUN_ANGULAR_RADIUS * degree) * 0.2;
+}
+
+float atmos_mie_phase_moon(float nu, int moon_phase) {
+    float t = float(moon_phase) / 4.0;
+    t = t > 1.0 ? 2.0 - t : t;
+    t = sqr(1.0 - t) * 0.04 + 0.96; // small phase difference
+    return nvidia_phase_area(
+        nu,
+        0.90 * t,
+        1.0,
+        2.0 * MOON_ANGULAR_RADIUS * degree
+    ) * 1.02;
+}
+#endif
 
 #endif // INCLUDE_ATMOS_AIR_CONSTANTS

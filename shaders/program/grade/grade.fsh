@@ -28,9 +28,7 @@ const int colortex26Format = RG16F;
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D colortex0; // bloom tiles
 uniform sampler2D colortex3; // fog transmittance

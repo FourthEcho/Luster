@@ -154,9 +154,9 @@ float dampen(float x) {
 }
 
 // Can be used similarly to pow() to shape a signal
-//
+
 // amount := lifting amount [-1.0, inf]
-//
+
 // amount = 0 -> identity
 // amount < 0 -> increase signal contrast (power > 1)
 // amount > 0 -> reduce signal contrast (power < 1)

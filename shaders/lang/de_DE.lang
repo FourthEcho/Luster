@@ -8,14 +8,24 @@ profile.ultra=§dUltra
 # Screens
 
 screen.lighting=Beleuchtung
+screen.indirect_light=Indirektes Licht
+screen.air_coefficients=Luftkoeffizienten
+screen.sky=Himmel
+screen.volumetric_clouds=Volumetrische Wolken
+screen.planar_clouds=Planare Wolken
+screen.ozone=Ozon
+screen.atmosphere=Atmosphäre
 screen.fog=Nebel
+screen.terrain=Gelände
 screen.water=Wasser
 screen.post=Nachbearbeitung
 screen.misc=Verschiedenes
 
 screen.weather=Wetter
 screen.reflections=Reflexionen
+screen.pom=Parallaxenokklusionskartierung
 screen.light_sources=Lichtquellen
+screen.direct_lighting=Direct Lighting
 screen.exposure=Belichtung
 screen.box=Auswahlbox
 screen.developer=Entwickleroptionen
@@ -35,6 +45,7 @@ screen.mie_density=Dichte
 screen.mie_color=Farbe
 screen.sunlight_color=Sonnenlichtfarbe
 screen.moonlight_color=Mondlichtfarbe
+screen.skylight_color=Oberlichtfarben
 screen.sunlight_morning=Morgen
 screen.sunlight_noon=Mittag
 screen.sunlight_evening=Abend
@@ -56,12 +67,24 @@ screen.nether_color=Statische Farbe
 
 screen.distance_view=Sichtweite
 
+screen.fog_general=Allgemein
+screen.fog_environment=Umgebungsnebel
+screen.water_fog_coeff_surface=Oberfläche
+screen.water_fog_coeff_underwater=Unterwasser
+screen.bloom=Blüte
+screen.dof=Schärfentiefe
+screen.anti_aliasing=Anti-Aliasing
+screen.camera=Kamera
 option.INFO=Lustre-Shader
 value.INFO.0=§evon FourthEcho
 value.INFO.1=§avon FourthEcho
 value.INFO.2=§bvon FourthEcho
 value.INFO.3=§dvon FourthEcho
 
+# World settings
+
+option.WIND_EFFECTS=Windeffekte
+option.WIND_EFFECTS.comment=Lässt Bodenpflanzen und Blätter im Wind wiegen.\n\nUm weitere wellenförmige Blöcke hinzuzufügen, fügen Sie diese zu den Kategorien 10016, 10017, 10018 oder 10019 in den Shader/Block-Eigenschaften hinzu.
 option.RAIN_OPACITY=Regen-Deckkraft
 option.RAIN_OPACITY.comment=Passe die Deckkraft der Regenpartikel an
 option.SEA_LEVEL=Meeresspiegel
@@ -70,12 +93,15 @@ option.SNOW_OPACITY=Schnee-Deckkraft
 option.SNOW_OPACITY.comment=Passe die Deckkraft der Schneepartikel an
 
 # Weather
-
 option.RANDOM_WEATHER_VARIATION=Zufällige Variation
+option.RANDOM_WEATHER_VARIATION.comment=Führt natürliche Variationen der lokalen Wetterbedingungen ein.
 option.BIOME_WEATHER_VARIATION=Biombasierte Variation
+option.BIOME_WEATHER_VARIATION.comment=Lässt Wettermuster auf das Klima des aktuellen Bioms reagieren.
 option.WEATHER_TEMPERATURE_BIAS=Temperaturabweichung
 option.WEATHER_HUMIDITY_BIAS=Feuchtigkeitsabweichung
 option.WEATHER_WIND_BIAS=Windstärkeabweichung
+option.WIND_INTENSITY_OVERRIDE=Intensität
+option.WIND_INTENSITY_OVERRIDE.comment=Legt die Grundwindintensität fest, wenn „Zufällige Variation“ deaktiviert ist. Wetterbedingungen und Windiness Bias können die endgültige Windstärke noch beeinflussen.
 option.WEATHER_TEMPERATURE_VARIATION_SPEED=Änderungsgeschwindigkeit der Temperatur
 option.WEATHER_HUMIDITY_VARIATION_SPEED=Änderungsgeschwindigkeit der Luftfeuchtigkeit
 option.WEATHER_WIND_VARIATION_SPEED=Änderungsgeschwindigkeit der Windstärke
@@ -101,11 +127,77 @@ option.shadowMapResolution=Schattenauflösung
 option.shadowDistance=Schattenreichweite
 option.sunPathRotation=Sonnenbahn-Drehung
 option.SHADOW_PENUMBRA_SCALE=Schattenweichheit
+option.CONTACT_SHADOWS=Kontaktschatten
+option.CONTACT_SHADOWS.comment=Bildschirmraum-Kontaktschatten für direktes Sonnen- und Mondlicht.
 option.SHADOW_PENUMBRA_SCALE.comment=Passe die Weichheit der Schatten an
+option.SHADOW_SOFTNESS=Schattenweichheit
+option.SHADOW_SOFTNESS.comment=Passt die Gesamtweichheit der gefilterten Schatten an.
 option.SSS_STEPS=SSS-Schritte
 option.SSS_STEPS.comment=Erhöhen, um Rauschen auf Laub und anderen Materialien mit SSS zu reduzieren, auf Kosten der Leistung.
+option.SSS_SHEEN_INTENSITY=SSS Sheen Intensity
+option.SSS_SHEEN_INTENSITY.comment=Passt die Stärke des Spiegeleffekts auf Pflanzen und Blättern an.
+screen.sss=Untergrundstreuung
+
+screen.sspt_filter_settings=SVGF Filter
+
+option.sspt_res_scale=Indirekte Beleuchtung Res
+option.sspt_res_scale.comment=Rendert SSPT mit einer reduzierten Auflösung, um Leistung zu sparen. Das Ergebnis wird gefiltert und auf die volle Auflösung hochskaliert.
+value.sspt_res_scale.1=100 %
+value.sspt_res_scale.2=50 %
+value.sspt_res_scale.3=33 %
+value.sspt_res_scale.4=25 %
+
+option.sspt_enabled=SSPT
+option.sspt_enabled.comment=Verwenden Sie Screen-Space Path Tracing, um globale Beleuchtung, Himmelslichtokklusion und Blocklichtemission zu berechnen.\nHohe Leistungsbelastung.
+option.sspt_full_range_rt=Langstrecken-SSPT
+option.sspt_full_range_rt.comment=Verfolgt Strahlen über den gesamten Tiefenbereich, sodass weit entfernte Geometrien bei geringem Leistungsaufwand zum Reflektieren von Licht beitragen können. Deaktivieren Sie diese Option für eine kürzere Trace-Reichweite und bessere Bildzeiten.
+
+option.sspt_spp=Samples pro Pixel
+option.sspt_spp.comment=Pro Pixel und Frame verfolgte Strahlen. Mehr Strahlen reduzieren den Lärm; Die zeitliche Akkumulation und der SSPT-Filter glätten den Rest.
+value.sspt_spp.1=1
+value.sspt_spp.2=2
+value.sspt_spp.3=3
+value.sspt_spp.4=4
+value.sspt_spp.5=5
+value.sspt_spp.6=6
+value.sspt_spp.7= 7
+value.sspt_spp.8= 8
+
+option.sspt_bounces=Springt
+option.sspt_bounces.comment=Anzahl der pro Strahl verfolgten Lichtreflexe. Mehr Reflexionen erhellen geschlossene Räume und nehmen mehr von der Szenenbeleuchtung auf, bei geringen Leistungseinbußen.
+value.sspt_bounces.1=1
+value.sspt_bounces.2=2
+value.sspt_bounces.3=3
+value.sspt_bounces.4=4
+value.sspt_bounces.5=5
+value.sspt_bounces.6=6
+
+option.sspt_emission_distance=Emissionsentfernung
+option.sspt_lightmap_blend=Lightmap-Mischung
+option.sspt_lightmap_blend.comment=Steuert, wie stark die Vanilla-Oberlicht-Karte die Oberlicht-Umgebung ausblendet. 0,00 entfernt das Gating und füllt Schatten, 1,00 ist der Standard-Falloff, 2,00 Gates sind doppelt so hart für dunklere geschlossene Räume.
+
+option.sspt_emission_distance.comment=Abstand in Blöcken, bis zu dem emittierende Oberflächen reflektiertes Licht zur nahegelegenen Geometrie hinzufügen.
+
+option.pbr_emission_curve=Emissionskurve
+option.pbr_emission_curve.comment=Formt die Emissionskurve von LabPBR und OldPBR. Werte über 1,0 lassen schwach emittierende Texturen dunkler und starke hervortreten; unter 1,0 gleicht sie aus.
+
+option.sspt_filter=Filtern
+option.sspt_filter.comment=Varianzgeführter kantenbewusster Filter, der SSPT-Rauschen entfernt. Es wird empfohlen, beizubehalten, es sei denn, es werden viele Strahlen pro Pixel verfolgt.
+option.sspt_max_frames=Maximale Temporal-Frames
+option.sspt_max_frames.comment=Maximale Anzahl an Frames in der Filterhistorie.
+
+option.sspt_filter_radius=Filterradius
+option.sspt_filter_radius.comment=Kernradius jedes atrous Durchgangs. Höhere Werte glätten stärker, können aber feine indirekte Schatten auffressen.
+
+option.sspt_filter_strictness=Filterschärfe
+option.sspt_filter_strictness.comment=Kantenstoppstärke des Filters. Höhere Werte bewahren kleine indirekte Schatten, hinterlassen aber mehr Rauschen.
+
+option.sspt_filter_normal_exp=Normale Strenge
+option.sspt_filter_normal_exp.comment=Exponent des normalbasierten Kantenstoppgewichts. Höhere Werte verschärfen die Filterung über Geometriekanten hinweg.
 
 option.VANILLA_AO=Vanilla-AO
+option.DSSAO_ENABLED= SSAO
+option.DSSAO_ENABLED.comment=Wird bei aktivem SSPT nur für kleinskalige indirekte Verschattung genutzt, um Detailverlust durch den SSPT-Filter auszugleichen. Steuert die Nutzung von SSAO als Fallback, wenn SSPT deaktiviert ist.
 option.VANILLA_AO.comment=Die in Minecraft integrierte Umgebungsverdeckung
 
 option.SUN_NR=§c▍ §fRot
@@ -122,6 +214,9 @@ option.MOON_R=§c▍ §fRot
 option.MOON_G=§a▍ §fGrün
 option.MOON_B=§9▍ §fBlau
 option.MOON_I=Mondlicht-Intensität
+option.SKYLIGHT_R=§c▍ §fRot
+option.SKYLIGHT_G=§a▍ §fGrün
+option.SKYLIGHT_B=§9▍ §fBlau
 option.SKYLIGHT_I=Himmelslicht-Intensität
 option.BOUNCED_LIGHT_I=Intensität des reflektierten Sonnenlichts
 option.BOUNCED_LIGHT_I.comment=Analytischer indirekter Licht-Bounce\nDeaktiviert, wenn SSPT aktiviert ist.
@@ -138,10 +233,9 @@ option.END_AMBIENT_R=§c▍ §fRot
 option.END_AMBIENT_G=§a▍ §fGrün
 option.END_AMBIENT_B=§9▍ §fBlau
 option.END_AMBIENT_I=Umgebungsintensität
+option.BLOCKLIGHT_TEMPERATURE=Blocklichttemperatur
+option.BLOCKLIGHT_TEMPERATURE.comment=Farbtemperatur des Blocklichts. Niedrigere Werte sind wärmer (Kerzenlicht), höhere Werte sind kühler (Tageslicht).
 option.BLOCKLIGHT_I=Blocklicht-Intensität
-
-
-
 
 suffix.shadowMapResolution=²
 suffix.sunPathRotation=°
@@ -174,14 +268,40 @@ option.SUN_ANGULAR_RADIUS=Sonnen-Winkelradius
 option.MOON_ANGULAR_RADIUS=Mond-Winkelradius
 option.GALAXY=Galaxie
 option.GALAXY.comment=Galaxie-Bild am Nachthimmel
+option.LIGHTNING_FLASH_INTENSITY=Blitzintensität
+option.LIGHTNING_FLASH_INTENSITY.comment=Passt die Helligkeit der Wolkenbeleuchtung bei Blitzen an.
 option.RAINBOWS=Regenbögen
+option.TRANSMITTANCE_STEPS=Transmissionsschritte
+option.TRANSMITTANCE_STEPS.comment=Anzahl der Integrationsschritte, die zum Backen der Nachschlagetabelle für die atmosphärische Transmission verwendet werden. Höher ist in der Nähe des Horizonts glatter, auf Kosten der Nachladezeit.
+option.MULTISCATTER_STEPS=Multiscatter-Schritte
+option.MULTISCATTER_STEPS.comment=Anzahl der Integrationsschritte, die zum Backen der atmosphärischen Mehrfachstreuungs-Nachschlagetabelle verwendet werden. Höher ist flüssiger, auf Kosten der Nachladezeit.
+option.MULTISCATTER_STRENGTH=Multistreustärke
+option.MULTISCATTER_STRENGTH.comment=Skaliert die Menge der Mehrfachstreuung am Himmel. Niedrigere Werte verdunkeln den Himmel, höhere Werte hellen ihn auf.
+option.SKYVIEW_STEPS=Skyview-Stufen
+option.SKYVIEW_STEPS.comment=Anzahl der Ray-Marching-Schritte, die zum Backen der atmosphärischen Skyview-Lookup-Tabellen verwendet werden. Höher ist flüssiger, auf Kosten der Nachladezeit.
+option.ALTERNATIVE_OZONE_CURVE=Alternative Ozonkurve
+option.ALTERNATIVE_OZONE_CURVE.comment=Verwendet eine dreieckige Ozonschicht anstelle der Standardkurve. Ändert die Himmelsfarbe bei Sonnenaufgang und Sonnenuntergang.
+option.CALCULATE_BOUNCED_LIGHT=Berechnen Sie reflektiertes Licht
+option.CALCULATE_BOUNCED_LIGHT.comment=Fügt Sonnenlicht, das von der Planetenoberfläche reflektiert wird, zur Nachschlagetabelle für Mehrfachstreuung hinzu.
+option.PLANET_SURFACE_PROXY=Planetenoberflächen-Proxy
+option.PLANET_SURFACE_PROXY.comment=Rendert eine beleuchtete Planetenoberfläche mit Horizont-Fresnel-Reflexion unterhalb des Horizonts, wenn „Unter dem Horizont rendern“ aktiviert ist.
+option.RENDER_BELOW_HORIZON=Boden unter dem Horizont
+option.RENDER_BELOW_HORIZON.comment=Sichtbare Planetenoberfläche unter dem Horizont
+option.OZONE_DENSITY=Dichte
+option.OZONE_DENSITY.comment=Skaliert das atmosphärische Ozondichteprofil. Beeinflusst stark die Himmelsfarbe bei Sonnenaufgang und Sonnenuntergang.
+option.OZONE_COLOR_R=§c▍ §fRot
+option.OZONE_COLOR_R.comment=Ozonabsorptionsstärke im roten Kanal. Zusammen mit Grün und Blau entspricht dies in etwa der Chappuis-Absorptionsbande.
+option.OZONE_COLOR_G=§a▍ §fGrün
+option.OZONE_COLOR_G.comment=Ozonabsorptionsstärke im grünen Kanal.
+option.OZONE_COLOR_B=§9▍ §fBlau
+option.OZONE_COLOR_B.comment=Ozonabsorptionsstärke im blauen Kanal.
+option.RAINBOWS.comment=Zeigt Regenbögen an, wenn das Wetter und die Sonneneinstrahlung dies zulassen.
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Intensität der Sättigungserhöhung
 option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=Passe die Stärke der Erhöhung der Atmosphärensättigung an
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Intensität der Entsättigung
 option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Passe die Intensität der Entsättigung der Atmosphäre bei Regen an
 
 # Clouds
-
 option.CLOUDS_CUMULUS=Cumulus-Wolken
 option.CLOUDS_CUMULUS.comment=Volumetrische Wolken in geringer Höhe, die Cumuluswolken ähneln sollen
 option.CLOUDS_CUMULUS_PRIMARY_STEPS_H=Primäre Schritte - Horizont
@@ -191,9 +311,12 @@ option.CLOUDS_CUMULUS_AMBIENT_STEPS=Umgebungsschritte
 option.CLOUDS_CUMULUS_ALTITUDE=Höhe
 suffix.CLOUDS_CUMULUS_ALTITUDE=m
 option.CLOUDS_CUMULUS_DEPTH=Dicke
+suffix.CLOUDS_CUMULUS_DEPTH=m
 option.CLOUDS_CUMULUS_DENSITY=Dichte
 option.COVERAGE=Abdeckung
 option.COVERAGE.comment=Gesamtbedeckung durch Cumuluswolken
+option.CLOUDS_CUMULUS_COVERAGE_BIAS=Berichterstattungsverzerrung
+option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=Verschiebt den Abdeckungsschwellenwert der Cumulus-Wetterkarte; Negative Werte bedeuten mehr Wolken
 option.CLOUDS_CUMULUS_SIZE=Größe
 option.CLOUDS_CUMULUS_WIND_SPEED=Windgeschwindigkeit
 suffix.CLOUDS_CUMULUS_WIND_SPEED=m/s
@@ -237,7 +360,7 @@ option.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=Windwinkel
 suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=°
 
 option.CLOUDS_NOCTILUCENT=Leuchtende Nachtwolken
-
+option.CLOUDS_NOCTILUCENT.comment=Ermöglicht leuchtende Nachtwolken in großer Höhe.
 
 option.CLOUDS_TEMPORAL_UPSCALING=Temporales Upscaling
 option.CLOUDS_AERIAL_PERSPECTIVE_BOOST=Verstärkung der Luftperspektive
@@ -272,9 +395,6 @@ option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH=Zirrokumulus-Wirbelstärke
 option.CLOUDS_NOCTILUCENT_INTENSITY=Intensität
 option.CLOUDS_NOCTILUCENT_RARITY=Seltenheit
 
-
-
-
 # Fog settings
 
 option.BORDER_FOG=Randnebel
@@ -289,14 +409,10 @@ option.OVERWORLD_FOG_INTENSITY=Oberwelt-Nebel-Intensität
 option.NETHER_FOG_INTENSITY=Nether-Nebel-Intensität
 option.VL=Volumetrischer Nebel
 option.VL.comment=Fügt Lichtstrahlen und variable Nebeldichte hinzu
-option.VL_RENDER_SCALE=VL-Render-Skalierung
 option.AIR_FOG_CLOUDY_NOISE=Wolkiger Nebel
 option.AIR_FOG_CLOUDY_NOISE.comment=Subtile wolkige Formen im Nebel, am besten morgens sichtbar.\nErfordert volumetrischen Nebel!
 
-
-
 # Rayleigh Fog
-
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Beginn der Rayleigh-Nebelabnahme
 option.AIR_FOG_RAYLEIGH_FALLOFF_START.comment=Höhe über dem Meeresspiegel, ab der der Rayleigh-Nebel abzunehmen beginnt
 option.AIR_FOG_RAYLEIGH_FALLOFF_HALF_LIFE=Halbierungshöhe des Rayleigh-Nebels
@@ -338,7 +454,6 @@ option.AIR_FOG_RAYLEIGH_G_SWAMP=§a▍ §fGrün
 option.AIR_FOG_RAYLEIGH_B_SWAMP=§9▍ §fBlau
 
 # Mie Fog
-
 option.AIR_FOG_MIE_DENSITY_MORNING=Morgendichte
 option.AIR_FOG_MIE_DENSITY_NOON=Mittagsdichte
 option.AIR_FOG_MIE_DENSITY_EVENING=Abenddichte
@@ -361,9 +476,32 @@ option.AIR_FOG_MIE_SKY_ANISOTROPY.comment=Vorwärtsstreuende Anisotropie des Mie
 
 # Materials settings
 
+option.MATERIAL_MAPPING_MODE=Materialzuordnungsmodus
+option.MATERIAL_MAPPING_MODE.comment=Wählt aus, welche Materialeigenschaften verwendet werden. Das integrierte Specular verwendet für einige Blöcke fest codierte Werte, die anderen Modi verwenden die vom Ressourcenpaket bereitgestellten Karten. Aktivieren Sie „Specular Mapping“ oder „Normal Mapping“, wenn Sie ein „PBR“-Ressourcenpaket verwenden
+value.MATERIAL_MAPPING_MODE.0=Aus
+value.MATERIAL_MAPPING_MODE.1=Eingebauter Spiegel
+value.MATERIAL_MAPPING_MODE.2=Spiegelkartierung
+value.MATERIAL_MAPPING_MODE.3=Normale Zuordnung
+value.MATERIAL_MAPPING_MODE.4=Specular + Normals
 option.POM=Parallax-Occlusion-Mapping (POM)
+option.POM.comment=Aktiviert Parallax Occlusion Mapping für unterstützte Resource-Pack-Texturen.
 option.TEXTURE_FORMAT=Texturformat
 option.TEXTURE_FORMAT.comment=Das vom Ressourcenpaket verwendete Texturformat. Die meisten modernen Pakete nutzen LabPBR, während für SEUS entworfene Pakete OldPBR nutzen können.
+option.SSS_MODE=Untergrundstreuung
+option.SSS_MODE.comment=Legt den Untergrundstreumodus fest. Hardcoded verwendet integrierte Werte für einige Blöcke (z. B. Blätter), LabPBR verwendet den SSS-Kanal von LabPBR-Ressourcenpaketen, OldPBR verwendet den Alpha-Kanal von OldPBR-Spiegelkarten.
+value.SSS_MODE.0=Aus
+value.SSS_MODE.1=Hartcodiert
+value.SSS_MODE.2=Hartcodiert + LabPBR
+value.SSS_MODE.3=Hartcodiert + OldPBR
+value.SSS_MODE.4=Nur LabPBR
+value.SSS_MODE.5=Nur OldPBR
+option.WETNESS_MODE=Nässemodus
+option.WETNESS_MODE.comment=Steuert, wie nass Oberflächen bei Regen werden. Pfützen bilden an geeigneten Stellen Pfützen. Überall benetzt es jede Oberfläche, die der Regen erreichen kann.
+value.WETNESS_MODE.WETNESS_MODE_OFF=Aus
+value.WETNESS_MODE.WETNESS_MODE_PUDDLES=Pfützen
+value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=Überall
+option.RAIN_RIPPLE_SPEED=Wellengeschwindigkeit
+option.RAIN_RIPPLE_SPEED.comment=Passt an, wie schnell die Regenwellen die Pfützenoberflächen animieren.
 option.DIRECTIONAL_LIGHTMAPS=Gerichtete Lichtkarten
 option.DIRECTIONAL_LIGHTMAPS.comment=Bewirkt, dass Blocklicht und Himmelslicht durch Normal-Maps beeinflusst werden. Kann aufgrund von Einschränkungen der Methode zu visuellen Problemen führen
 option.DIRECTIONAL_LIGHTMAPS_INTENSITY=Stärke
@@ -377,8 +515,12 @@ option.POM_SHADOW.comment=Selbstschattierung für POM. Erfordert Specular-Mappin
 option.POM_SHADOW_SAMPLES=POM-Selbstschattierungs-Abtastungen
 option.POM_SHADOW_SAMPLES.comment=Passt die Qualität von Parallax-Schatten auf Kosten der Leistung an
 option.POM_SLOPE_NORMALS=POM-Neigungsnormalen
+option.POM_SLOPE_NORMALS.comment=Nähert die Oberflächennormale aus dem Höhenfeld an steilen Hängen. Empfohlen für Ressourcenpakete mit niedrigerer Auflösung
+option.POM_DEPTH_WRITE=Tiefes Schreiben
+option.POM_DEPTH_WRITE.comment=Schreibt die POM-verfolgte Oberflächentiefe in den Tiefenpuffer, sodass Parallaxenoberflächen korrekt durch die davor liegende Geometrie verdeckt werden können. Erfordert POM.
 option.POM_DISTANCE=POM-Entfernung
 option.REFRACTIONS=Lichtbrechung
+option.REFRACTIONS.comment=Aktiviert oder deaktiviert Bildschirmraumbrechungen.
 
 suffix.POM_DEPTH=m
 suffix.POM_DISTANCE=m
@@ -425,6 +567,7 @@ value.WATER_TEXTURE.WATER_TEXTURE_VANILLA=Vanille
 value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT_UNDERGROUND=Glanzlichter (nur unter Tage)
 
 option.WATER_WAVES=Aktiviert
+option.WATER_WAVES.comment=Ermöglicht animierte Wellenmuster auf der Wasseroberfläche.
 option.WATER_WAVE_ITERATIONS=Iterationen
 option.WATER_WAVE_STRENGTH=Intensität
 option.WATER_WAVE_FREQUENCY=Frequenz
@@ -457,25 +600,46 @@ option.BLOOM_INTENSITY=Intensität
 option.BLOOM_INTENSITY.comment=Passt an, wie stark der Bloom das Endbild beeinflusst
 option.BLOOM_SPREAD=Streuung
 option.BLOOM_UPSAMPLING_FILTER=Upsampling-Filter
+option.BLOOM_UPSAMPLING_FILTER.comment=Wählt den Filter aus, der beim Hochskalieren des Bloom-Effekts verwendet wird.
 value.BLOOM_UPSAMPLING_FILTER.texture=Bilinear
 value.BLOOM_UPSAMPLING_FILTER.bicubic_filter=Bikubisch
 option.BLOOM_SPREAD.comment=Passt an, wie weit sich der Bloom ausbreitet
 option.DOF=Tiefenschärfe
 option.DOF.comment=Kamerafokus-Effekt – verschwimmt unscharfe Bereiche
-option.DOF_SAMPLES=Tiefenschärfe-Abtastungen
-option.DOF_SAMPLES.comment=Anzahl der für die Tiefenschärfe verwendeten Abtastungen. Mehr Abtastungen verbessern die Unschärfequalität, beanspruchen aber mehr Leistung
 option.MOTION_BLUR=Bewegungsunschärfe
 option.MOTION_BLUR.comment=Filmische Bewegungsunschärfe. Sie kann niedrige Bildraten flüssiger wirken lassen, aber auch Reisekrankheit verursachen
 option.MOTION_BLUR_INTENSITY=Intensität
 option.MOTION_BLUR_INTENSITY.comment=Passt die Intensität der Bewegungsunschärfe an
+option.MOTION_BLUR_SAMPLES=Proben
+option.MOTION_BLUR_SAMPLES.comment=Anzahl der für Bewegungsunschärfe verwendeten Samples. Höhere Werte führen zu einer weicheren Unschärfe bei höheren Leistungseinbußen
+screen.motion_blur=Bewegungsunschärfe
 option.VIGNETTE=Vignettierung
 option.VIGNETTE.comment=Verdunkelt die Ränder des Bildschirms
 option.VIGNETTE_INTENSITY=Intensität
 option.VIGNETTE_INTENSITY.comment=Passt die Intensität der Vignette an
+option.VIGNETTE_START=Starten
+option.VIGNETTE_START.comment=Abstand von der Mitte des Bildschirms, wo die Vignette zu verdunkeln beginnt
+option.VIGNETTE_END=Ende
+option.VIGNETTE_END.comment=Abstand von der Mitte des Bildschirms, wo die Vignette ihre volle Stärke erreicht
+option.VIGNETTE_EXPONENT=Exponent
+option.VIGNETTE_EXPONENT.comment=Passt die Abfallkurve der Vignette an
+screen.vignette=Vignette
 
-value.DOF_FOCUS.-1.0=Automatisch
+# Framing Tool
 
-
+option.FRAMING_TOOL=Aktiviert
+option.FRAMING_TOOL.comment=Zeichnet eine Kompositionsüberlagerung über das endgültige Bild, um den Rahmen für Screenshots zu erleichtern. Die Szene selbst wird dadurch nicht verändert.
+option.FRAMING_THIRDS_GUIDELINES=Thirds-Richtlinien
+option.FRAMING_THIRDS_GUIDELINES.comment=Zeichnet ein Drittelregelraster über den Bildschirm
+option.FRAMING_ASPECT_RATIO_GUIDELINES=Richtlinien zum Seitenverhältnis
+option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=Zeichnet Letterbox-Richtlinien für gängige Kinoseitenverhältnisse (1,85:1, 2:1 und 2,39:1)
+option.FRAMING_HORIZONTAL_RATIO=Horizontales Verhältnis
+option.FRAMING_HORIZONTAL_RATIO.comment=Legt die horizontale Position des Rahmenpunkts fest
+option.FRAMING_VERTICAL_RATIO=Vertikales Verhältnis
+option.FRAMING_VERTICAL_RATIO.comment=Legt die vertikale Position des Rahmenpunkts fest
+option.FRAMING_CENTER=Mitte
+option.FRAMING_CENTER.comment=Verschmilzt den Rahmenpunkt von den ausgewählten horizontalen und vertikalen Verhältnissen (0,0) mit der genauen Bildschirmmitte (1,0).
+screen.framing_tool=Rahmenwerkzeug
 
 # Color Grading
 
@@ -485,11 +649,19 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 option.PURKINJE_SHIFT=Purkinje-Effekt
 option.PURKINJE_SHIFT.comment=Simuliert die Auswirkung schwacher Beleuchtung auf das menschliche Sehen; entsättigt alle Farben und verdunkelt rote Farbtöne
 option.PURKINJE_SHIFT_INTENSITY=Intensität des Purkinje-Effekts
+option.PURKINJE_SHIFT_EXPONENT=Exponent
+option.PURKINJE_SHIFT_EXPONENT.comment=Passt an, wie schnell die Purkinje-Verschiebung bei schlechten Lichtverhältnissen einsetzt
+option.PURKINJE_R=§c▍ §fRoter Farbton
+option.PURKINJE_G=§a▍ §fGrüner Farbton
+option.PURKINJE_B=§b▍ §fBlauer Farbton
+screen.purkinje_shift=Purkinje-Verschiebung
 
 # Exposure
 
 option.ADVANCED_EXPOSURE=Automatische Belichtung
+option.ADVANCED_EXPOSURE.comment=Selects the method used to calculate automatic exposure.
 option.LOCAL_EXPOSURE=Lokale Exposition
+option.LOCAL_EXPOSURE.comment=Passt die Belichtung pro Pixel an die Umgebung an.
 option.AUTO_EXPOSURE_MIN=Minimale Belichtung
 option.AUTO_EXPOSURE_MAX=Maximale Belichtung
 option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT=Geschwindigkeit der Belichtungserhöhung
@@ -499,7 +671,6 @@ option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=Helligkeitsregler verwenden
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=Der Belichtungswert interpoliert basierend auf dem Helligkeitsregler im Videoeinstellungs-Menü zwischen minimaler und maximaler Belichtung
 option.HISTOGRAM_BINS=Histogrammklassen
 option.HISTOGRAM_TARGET=Zielwert der kumulativen Verteilungsfunktion (CDF)
-
 
 # Misc settings
 
@@ -563,45 +734,23 @@ option.BOX_LINE_WIDTH=Linienbreite
 # Distant Horizons
 
 option.DH_OVERDRAW_DISTANCE=Überzeichnungsdistanz
-option.DH_OVERDRAW_FADE_LENGTH=Länge der Überzeichnungs-Ausblendung
-option.NOISE_ON_DH_TERRAIN=Rauschen auf DH-Gelände
-
-
-
-screen.indirect_light=Indirektes Licht
-screen.direct_lighting=Direct Lighting
-screen.fog_general=Allgemein
-screen.fog_environment=Umgebungsnebel
-screen.water_fog_coeff_surface=Oberfläche
-screen.water_fog_coeff_underwater=Unterwasser
-screen.bloom=Blüte
-screen.dof=Schärfentiefe
-screen.anti_aliasing=Anti-Aliasing
-screen.camera=Kamera
-option.WIND_EFFECTS=Windeffekte
-option.WIND_EFFECTS.comment=Lässt Bodenpflanzen und Blätter im Wind wiegen.\n\nUm weitere wellenförmige Blöcke hinzuzufügen, fügen Sie diese zu den Kategorien 10016, 10017, 10018 oder 10019 in den Shader/Block-Eigenschaften hinzu.
-option.RANDOM_WEATHER_VARIATION.comment=Führt natürliche Variationen der lokalen Wetterbedingungen ein.
-option.BIOME_WEATHER_VARIATION.comment=Lässt Wettermuster auf das Klima des aktuellen Bioms reagieren.
-option.WIND_INTENSITY_OVERRIDE=Intensität
-option.WIND_INTENSITY_OVERRIDE.comment=Legt die Grundwindintensität fest, wenn „Zufällige Variation“ deaktiviert ist. Wetterbedingungen und Windiness Bias können die endgültige Windstärke noch beeinflussen.
-option.SHADOW_SOFTNESS=Schattenweichheit
-option.SHADOW_SOFTNESS.comment=Passt die Gesamtweichheit der gefilterten Schatten an.
-option.SSS_SHEEN_INTENSITY=SSS Sheen Intensity
-option.SSS_SHEEN_INTENSITY.comment=Passt die Stärke des Spiegeleffekts auf Pflanzen und Blättern an.
-option.LIGHTNING_FLASH_INTENSITY=Blitzintensität
-option.LIGHTNING_FLASH_INTENSITY.comment=Passt die Helligkeit der Wolkenbeleuchtung bei Blitzen an.
-option.RAINBOWS.comment=Zeigt Regenbögen an, wenn das Wetter und die Sonneneinstrahlung dies zulassen.
-option.CLOUDS_NOCTILUCENT.comment=Ermöglicht leuchtende Nachtwolken in großer Höhe.
-option.POM.comment=Aktiviert Parallax Occlusion Mapping für unterstützte Resource-Pack-Texturen.
-option.WATER_WAVES.comment=Ermöglicht animierte Wellenmuster auf der Wasseroberfläche.
-option.BLOOM_UPSAMPLING_FILTER.comment=Wählt den Filter aus, der beim Hochskalieren des Bloom-Effekts verwendet wird.
-option.ADVANCED_EXPOSURE.comment=Selects the method used to calculate automatic exposure.
 option.DH_OVERDRAW_DISTANCE.comment=Legt fest, wie weit das Gelände von „Distant Horizons“ über die normale Renderentfernung der Welt hinaus gerendert wird.
+option.DH_OVERDRAW_FADE_LENGTH=Länge der Überzeichnungs-Ausblendung
 option.DH_OVERDRAW_FADE_LENGTH.comment=Steuert die Entfernung, über die das Gelände von Distant Horizons am Rand seines Überzeichnungsbereichs ausgeblendet wird.
+option.NOISE_ON_DH_TERRAIN=Rauschen auf DH-Gelände
 option.NOISE_ON_DH_TERRAIN.comment=Wendet Shader-Rauschen auf das Gelände von Distant Horizons an.
 
 option.END_FOG_INTENSITY=End-Nebel-Intensität
 option.END_FOG_INTENSITY.comment=Passt die Dichte des volumetrischen Nebels im Ende an. Benötigt volumetrischen Nebel.
+
+option.EMISSION_MODE=Emissionsmodus
+option.EMISSION_MODE.comment=Wählt aus, welche Emissionsquellen verwendet werden.
+value.EMISSION_MODE.EMISSION_MODE_OFF=Aus
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED=Hartcodiert
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=Hartcodiert + LabPBR
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=Hartcodiert + OldPBR
+value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=Nur LabPBR
+value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=Nur OldPBR
 screen.fog_mist_coefficients=Nebel
 screen.fog_mist_coefficients.comment=Steuert die Basisdichte von Mist, die RGB-Auslöschung/Streutönung und die Einzelstreuungsalbedo.
 screen.fog_mist=Nebel
@@ -626,10 +775,42 @@ option.AIR_FOG_MIST_ANISOTROPY=Mist Mie-Anisotropie
 option.AIR_FOG_MIST_ANISOTROPY.comment=Steuert die Vorwärtsstreuung der Nebel-Aerosol-Phasenfunktion.
 option.AIR_FOG_MIST_LIGHTING_STEPS=Nebelbeleuchtungsstufen
 option.AIR_FOG_MIST_LIGHTING_STEPS.comment=Anzahl der Proben entlang der Sonnenrichtung, die von Advanced Mist Shading verwendet werden. Weitere Schritte verbessern die Lichtdämpfungsgenauigkeit bei zusätzlichem Leistungsaufwand.
+
+# Galaxy screen
+
+# Refractions screen
+
+# DOF options
+option.DOF_SAMPLES=Tiefenschärfe-Abtastungen
+option.DOF_SAMPLES.comment=Anzahl der für die Tiefenschärfe verwendeten Abtastungen. Mehr Abtastungen verbessern die Unschärfequalität, beanspruchen aber mehr Leistung
+option.DOF_FOCUS_MODE=Fokusmodus
+option.DOF_FOCUS_MODE.comment=Wählt aus, wie die Kamera ihre Fokusentfernung wählt. Manuelle Modi verwenden den festen Fokusabstand, Helligkeitsmodi verschieben den Fokus mit dem Helligkeitsregler im Menü „Videoeinstellungen“.
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=Automatisch
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=Handbuch
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=Manuell + Helligkeit
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=Automatisch + Helligkeit
+option.DOF_FOCUS_DISTANCE=Fokusentfernung
+option.DOF_FOCUS_DISTANCE.comment=Brennweite für die Schärfentiefe in Metern, die von den manuellen Fokusmodi verwendet wird.
+suffix.DOF_FOCUS_DISTANCE=m
+option.DOF_CHROMATIC_DISPERSION=Chromatische Dispersion
+option.DOF_CHROMATIC_DISPERSION.comment=Teilt unscharfe Glanzlichter in rote/grüne/blaue Ränder auf und simuliert so die chromatische Aberration des Objektivs.
+option.DOF_DISPERSION_SCALE=Chromatische Offset-Skala
+option.DOF_DISPERSION_SCALE.comment=Steuert, wie weit die Farbkanäle für die chromatische DOF-Dispersion voneinander entfernt sind.
+option.DOF_SHOW_FOCUS_PLANE=Fokusebene anzeigen
+option.DOF_SHOW_FOCUS_PLANE.comment=Hebt die fokussierte Ebene mit einem grünen Farbton hervor, sodass Sie genau sehen können, wo die Kamera fokussiert ist.
+option.DOF_SENSOR_WIDTH=Sensorbreite (mm)
+option.DOF_SENSOR_WIDTH.comment=Breite des virtuellen Kamerasensors in Millimetern. Breitere Sensoren erzeugen bei gleicher Blende eine geringere Schärfentiefe; wirkt sich nur auf die Schärfentiefe aus.
+suffix.DOF_SENSOR_WIDTH=mm
+option.DOF_FSTOP=Blende
+option.DOF_FSTOP.comment=Kamerablende. Niedrigere Blendenwerte führen zu einer geringeren, unschärferen Tiefenschärfe; wirkt sich nur auf die Schärfentiefe aus.
+option.DOF_FOCUS_HALFLIFE=Fokus-Halbwertszeit
+option.DOF_FOCUS_HALFLIFE.comment=Wie schnell die Kamera neu fokussiert, wenn sich der Motivabstand ändert. Niedrigere Werte sind schneller; höhere Werte sind glatter; wirkt sich nur auf die Schärfentiefe aus.
+option.DOF_ANAMORPHIC_STRETCH=Anamorphe Dehnung
+option.DOF_ANAMORPHIC_STRETCH.comment=Skaliert den virtuellen Sensor horizontal. Streckt unscharfe Bokeh-Highlights und verbreitert Blendenflecken und den Halo, wodurch eine anamorphotische Linse simuliert wird.
+suffix.DOF_ANAMORPHIC_STRETCH=X
 screen.water_surface=Wasseroberfläche
 option.WATER_TEXTURE_INTENSITY=Intensität
 option.WATER_TEXTURE_INTENSITY.comment=Steuert die Stärke der Wassertextur-Hervorhebungen.
-option.REFRACTIONS.comment=Aktiviert oder deaktiviert Bildschirmraumbrechungen.
 screen.tonemap_comparison=Tonemap-Vergleich
 option.TONEMAP_SPLIT=Trennposition
 
@@ -719,198 +900,18 @@ option.TAAU_FXAA_POST_PASS=FXAA-Pass
 option.TAAU_FXAA_POST_PASS.comment=Wendet nach dem TAA(U) einen zusätzlichen FXAA-Durchgang an, um das verbleibende Aliasing zu glätten.
 option.CAS_STRENGTH=Stärke der Bildschärfe
 option.CAS_STRENGTH.comment=Steuert die Stärke der kontrastadaptiven Schärfung, die auf das endgültige Bild angewendet wird.
-screen.crepuscular_rays=Dämmerungsstrahlen
-option.CREPUSCULAR_RAYS=Aktiviert
-option.CREPUSCULAR_RAYS.comment=Lichtstrahlen durch die Wolken
-option.CREPUSCULAR_RAYS_INTENSITY=Intensität
-option.CREPUSCULAR_RAYS_STEPS_HORIZON=Horizontschritte
-option.CREPUSCULAR_RAYS_STEPS_ZENITH=Zenith-Stufen
+option.TAAU_MIN_SAMPLE_WEIGHT=Minimales Sample-Gewicht
+option.TAAU_MIN_SAMPLE_WEIGHT.comment=Legt den minimalen Beitrag des aktuellen Frames für TAAU fest. Höhere Werte verringern Ghosting, können aber Flimmern verstärken.
+option.TAAU_CONFIDENCE_REJECTION=Konfidenz-Ablehnung
+option.TAAU_CONFIDENCE_REJECTION.comment=Steuert, wie stark die Rekonstruktionskonfidenz den Beitrag des aktuellen Frames reduziert. Höhere Werte bevorzugen bei geringer Konfidenz stärker den Verlauf.
+option.TAAU_FLICKER_REDUCTION=Flimmerreduktion
+option.TAAU_FLICKER_REDUCTION.comment=Reduziert den Beitrag des aktuellen Frames, wenn der Verlauf sicher innerhalb der Nachbarschaftsgrenzen liegt. Höhere Werte verringern Flimmern, können aber Ghosting verstärken.
+option.TAAU_LUMA_REJECTION=Luminanz-Verwerfung
+option.TAAU_LUMA_REJECTION.comment=Verringert den Anteil des aktuellen Frames bei starken Luminanzspitzen von Frame zu Frame. Beruhigt flimmerndes Laub und dünne Glanzkanten.
+option.TAA_OFFCENTER_REJECTION=Off-Center-Ablehnung
+option.TAA_OFFCENTER_REJECTION.comment=Reduziert den Verlaufseinfluss, wenn die Reprojektion zwischen Pixelzentren landet. Höhere Werte verbessern die Bewegungsreaktion, können aber Flimmern verstärken.
 option.MIN_AMBIENT_I=Minimales Umgebungslicht
 option.MIN_AMBIENT_I.comment=Minimale Helligkeit des Umgebungslichts in Höhlen und Schatten.
-screen.air_coefficients=Luftkoeffizienten
-screen.sky=Himmel
-screen.volumetric_clouds=Volumetrische Wolken
-screen.planar_clouds=Planare Wolken
-screen.ozone=Ozon
-screen.atmosphere=Atmosphäre
-screen.terrain=Gelände
-screen.pom=Parallaxenokklusionskartierung
-screen.skylight_color=Oberlichtfarben
-screen.sss=Untergrundstreuung
-screen.sspt_filter_settings=SVGF Filter
-option.sspt_res_scale=Indirekte Beleuchtung Res
-option.sspt_res_scale.comment=Rendert SSPT mit einer reduzierten Auflösung, um Leistung zu sparen. Das Ergebnis wird gefiltert und auf die volle Auflösung hochskaliert.
-value.sspt_res_scale.1=100 %
-value.sspt_res_scale.2=50 %
-value.sspt_res_scale.3=33 %
-value.sspt_res_scale.4=25 %
-option.sspt_enabled=SSPT
-option.sspt_enabled.comment=Verwenden Sie Screen-Space Path Tracing, um globale Beleuchtung, Himmelslichtokklusion und Blocklichtemission zu berechnen.\nHohe Leistungsbelastung.
-option.sspt_full_range_rt=Langstrecken-SSPT
-option.sspt_full_range_rt.comment=Verfolgt Strahlen über den gesamten Tiefenbereich, sodass weit entfernte Geometrien bei geringem Leistungsaufwand zum Reflektieren von Licht beitragen können. Deaktivieren Sie diese Option für eine kürzere Trace-Reichweite und bessere Bildzeiten.
-option.sspt_spp=Samples pro Pixel
-option.sspt_spp.comment=Pro Pixel und Frame verfolgte Strahlen. Mehr Strahlen reduzieren den Lärm; Die zeitliche Akkumulation und der SSPT-Filter glätten den Rest.
-value.sspt_spp.1=1
-value.sspt_spp.2=2
-value.sspt_spp.3=3
-value.sspt_spp.4=4
-value.sspt_spp.5=5
-value.sspt_spp.6=6
-option.sspt_bounces=Springt
-option.sspt_bounces.comment=Anzahl der pro Strahl verfolgten Lichtreflexe. Mehr Reflexionen erhellen geschlossene Räume und nehmen mehr von der Szenenbeleuchtung auf, bei geringen Leistungseinbußen.
-value.sspt_bounces.1=1
-value.sspt_bounces.2=2
-value.sspt_bounces.3=3
-value.sspt_bounces.4=4
-value.sspt_bounces.5=5
-value.sspt_bounces.6=6
-option.sspt_emission_distance=Emissionsentfernung
-option.sspt_lightmap_blend=Lightmap-Mischung
-option.sspt_lightmap_blend.comment=Steuert, wie stark die Vanilla-Oberlicht-Karte die Oberlicht-Umgebung ausblendet. 0,00 entfernt das Gating und füllt Schatten, 1,00 ist der Standard-Falloff, 2,00 Gates sind doppelt so hart für dunklere geschlossene Räume.
-option.sspt_emission_distance.comment=Abstand in Blöcken, bis zu dem emittierende Oberflächen reflektiertes Licht zur nahegelegenen Geometrie hinzufügen.
-option.pbr_emission_curve=Emissionskurve
-option.pbr_emission_curve.comment=Formt die Emissionskurve von LabPBR und OldPBR. Werte über 1,0 lassen schwach emittierende Texturen dunkler und starke hervortreten; unter 1,0 gleicht sie aus.
-option.sspt_filter=Filtern
-option.sspt_filter.comment=Varianzgeführter kantenbewusster Filter, der SSPT-Rauschen entfernt. Es wird empfohlen, beizubehalten, es sei denn, es werden viele Strahlen pro Pixel verfolgt.
-option.sspt_max_frames=Maximale Temporal-Frames
-option.sspt_max_frames.comment=Maximale Anzahl an Frames in der Filterhistorie.
-option.sspt_filter_radius=Filterradius
-option.sspt_filter_radius.comment=Kernradius jedes atrous Durchgangs. Höhere Werte glätten stärker, können aber feine indirekte Schatten auffressen.
-option.sspt_filter_strictness=Filterschärfe
-option.sspt_filter_strictness.comment=Kantenstoppstärke des Filters. Höhere Werte bewahren kleine indirekte Schatten, hinterlassen aber mehr Rauschen.
-option.sspt_filter_normal_exp=Normale Strenge
-option.sspt_filter_normal_exp.comment=Exponent des normalbasierten Kantenstoppgewichts. Höhere Werte verschärfen die Filterung über Geometriekanten hinweg.
-option.SKYLIGHT_R=§c▍ §fRot
-option.SKYLIGHT_G=§a▍ §fGrün
-option.SKYLIGHT_B=§9▍ §fBlau
-option.BLOCKLIGHT_TEMPERATURE=Blocklichttemperatur
-option.BLOCKLIGHT_TEMPERATURE.comment=Farbtemperatur des Blocklichts. Niedrigere Werte sind wärmer (Kerzenlicht), höhere Werte sind kühler (Tageslicht).
-option.TRANSMITTANCE_STEPS=Transmissionsschritte
-option.TRANSMITTANCE_STEPS.comment=Anzahl der Integrationsschritte, die zum Backen der Nachschlagetabelle für die atmosphärische Transmission verwendet werden. Höher ist in der Nähe des Horizonts glatter, auf Kosten der Nachladezeit.
-option.MULTISCATTER_STEPS=Multiscatter-Schritte
-option.MULTISCATTER_STEPS.comment=Anzahl der Integrationsschritte, die zum Backen der atmosphärischen Mehrfachstreuungs-Nachschlagetabelle verwendet werden. Höher ist flüssiger, auf Kosten der Nachladezeit.
-option.MULTISCATTER_STRENGTH=Multistreustärke
-option.MULTISCATTER_STRENGTH.comment=Skaliert die Menge der Mehrfachstreuung am Himmel. Niedrigere Werte verdunkeln den Himmel, höhere Werte hellen ihn auf.
-option.SKYVIEW_STEPS=Skyview-Stufen
-option.SKYVIEW_STEPS.comment=Anzahl der Ray-Marching-Schritte, die zum Backen der atmosphärischen Skyview-Lookup-Tabellen verwendet werden. Höher ist flüssiger, auf Kosten der Nachladezeit.
-option.ALTERNATIVE_OZONE_CURVE=Alternative Ozonkurve
-option.ALTERNATIVE_OZONE_CURVE.comment=Verwendet eine dreieckige Ozonschicht anstelle der Standardkurve. Ändert die Himmelsfarbe bei Sonnenaufgang und Sonnenuntergang.
-option.CALCULATE_BOUNCED_LIGHT=Berechnen Sie reflektiertes Licht
-option.CALCULATE_BOUNCED_LIGHT.comment=Fügt Sonnenlicht, das von der Planetenoberfläche reflektiert wird, zur Nachschlagetabelle für Mehrfachstreuung hinzu.
-option.RENDER_BELOW_HORIZON=Boden unter dem Horizont
-option.RENDER_BELOW_HORIZON.comment=Sichtbare Planetenoberfläche unter dem Horizont
-option.OZONE_DENSITY=Dichte
-option.OZONE_DENSITY.comment=Skaliert das atmosphärische Ozondichteprofil. Beeinflusst stark die Himmelsfarbe bei Sonnenaufgang und Sonnenuntergang.
-option.OZONE_COLOR_R=§c▍ §fRot
-option.OZONE_COLOR_R.comment=Ozonabsorptionsstärke im roten Kanal. Zusammen mit Grün und Blau entspricht dies in etwa der Chappuis-Absorptionsbande.
-option.OZONE_COLOR_G=§a▍ §fGrün
-option.OZONE_COLOR_G.comment=Ozonabsorptionsstärke im grünen Kanal.
-option.OZONE_COLOR_B=§9▍ §fBlau
-option.OZONE_COLOR_B.comment=Ozonabsorptionsstärke im blauen Kanal.
-suffix.CLOUDS_CUMULUS_DEPTH=m
-option.CLOUDS_CUMULUS_COVERAGE_BIAS=Berichterstattungsverzerrung
-option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=Verschiebt den Abdeckungsschwellenwert der Cumulus-Wetterkarte; Negative Werte bedeuten mehr Wolken
-option.MATERIAL_MAPPING_MODE=Materialzuordnungsmodus
-option.MATERIAL_MAPPING_MODE.comment=Wählt aus, welche Materialeigenschaften verwendet werden. Das integrierte Specular verwendet für einige Blöcke fest codierte Werte, die anderen Modi verwenden die vom Ressourcenpaket bereitgestellten Karten. Aktivieren Sie „Specular Mapping“ oder „Normal Mapping“, wenn Sie ein „PBR“-Ressourcenpaket verwenden
-value.MATERIAL_MAPPING_MODE.0=Aus
-value.MATERIAL_MAPPING_MODE.1=Eingebauter Spiegel
-value.MATERIAL_MAPPING_MODE.2=Spiegelkartierung
-value.MATERIAL_MAPPING_MODE.3=Normale Zuordnung
-value.MATERIAL_MAPPING_MODE.4=Specular + Normals
-option.SSS_MODE=Untergrundstreuung
-option.SSS_MODE.comment=Legt den Untergrundstreumodus fest. Hardcoded verwendet integrierte Werte für einige Blöcke (z. B. Blätter), LabPBR verwendet den SSS-Kanal von LabPBR-Ressourcenpaketen, OldPBR verwendet den Alpha-Kanal von OldPBR-Spiegelkarten.
-value.SSS_MODE.0=Aus
-value.SSS_MODE.1=Hartcodiert
-value.SSS_MODE.2=Hartcodiert + LabPBR
-value.SSS_MODE.3=Hartcodiert + OldPBR
-value.SSS_MODE.4=Nur LabPBR
-value.SSS_MODE.5=Nur OldPBR
-option.WETNESS_MODE=Nässemodus
-option.WETNESS_MODE.comment=Steuert, wie nass Oberflächen bei Regen werden. Pfützen bilden an geeigneten Stellen Pfützen. Überall benetzt es jede Oberfläche, die der Regen erreichen kann.
-value.WETNESS_MODE.WETNESS_MODE_OFF=Aus
-value.WETNESS_MODE.WETNESS_MODE_PUDDLES=Pfützen
-value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=Überall
-option.RAIN_RIPPLE_SPEED=Wellengeschwindigkeit
-option.RAIN_RIPPLE_SPEED.comment=Passt an, wie schnell die Regenwellen die Pfützenoberflächen animieren.
-option.POM_SLOPE_NORMALS.comment=Nähert die Oberflächennormale aus dem Höhenfeld an steilen Hängen. Empfohlen für Ressourcenpakete mit niedrigerer Auflösung
-option.POM_DEPTH_WRITE=Tiefes Schreiben
-option.POM_DEPTH_WRITE.comment=Schreibt die POM-verfolgte Oberflächentiefe in den Tiefenpuffer, sodass Parallaxenoberflächen korrekt durch die davor liegende Geometrie verdeckt werden können. Erfordert POM.
-option.MOTION_BLUR_SAMPLES=Proben
-option.MOTION_BLUR_SAMPLES.comment=Anzahl der für Bewegungsunschärfe verwendeten Samples. Höhere Werte führen zu einer weicheren Unschärfe bei höheren Leistungseinbußen
-screen.motion_blur=Bewegungsunschärfe
-option.VIGNETTE_START=Starten
-option.VIGNETTE_START.comment=Abstand von der Mitte des Bildschirms, wo die Vignette zu verdunkeln beginnt
-option.VIGNETTE_END=Ende
-option.VIGNETTE_END.comment=Abstand von der Mitte des Bildschirms, wo die Vignette ihre volle Stärke erreicht
-option.VIGNETTE_EXPONENT=Exponent
-option.VIGNETTE_EXPONENT.comment=Passt die Abfallkurve der Vignette an
-screen.vignette=Vignette
-option.FRAMING_TOOL=Aktiviert
-option.FRAMING_TOOL.comment=Zeichnet eine Kompositionsüberlagerung über das endgültige Bild, um den Rahmen für Screenshots zu erleichtern. Die Szene selbst wird dadurch nicht verändert.
-option.FRAMING_THIRDS_GUIDELINES=Thirds-Richtlinien
-option.FRAMING_THIRDS_GUIDELINES.comment=Zeichnet ein Drittelregelraster über den Bildschirm
-option.FRAMING_ASPECT_RATIO_GUIDELINES=Richtlinien zum Seitenverhältnis
-option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=Zeichnet Letterbox-Richtlinien für gängige Kinoseitenverhältnisse (1,85:1, 2:1 und 2,39:1)
-option.FRAMING_HORIZONTAL_RATIO=Horizontales Verhältnis
-option.FRAMING_HORIZONTAL_RATIO.comment=Legt die horizontale Position des Rahmenpunkts fest
-option.FRAMING_VERTICAL_RATIO=Vertikales Verhältnis
-option.FRAMING_VERTICAL_RATIO.comment=Legt die vertikale Position des Rahmenpunkts fest
-option.FRAMING_CENTER=Mitte
-option.FRAMING_CENTER.comment=Verschmilzt den Rahmenpunkt von den ausgewählten horizontalen und vertikalen Verhältnissen (0,0) mit der genauen Bildschirmmitte (1,0).
-screen.framing_tool=Rahmenwerkzeug
-option.PURKINJE_SHIFT_EXPONENT=Exponent
-option.PURKINJE_SHIFT_EXPONENT.comment=Passt an, wie schnell die Purkinje-Verschiebung bei schlechten Lichtverhältnissen einsetzt
-option.PURKINJE_R=§c▍ §fRoter Farbton
-option.PURKINJE_G=§a▍ §fGrüner Farbton
-option.PURKINJE_B=§b▍ §fBlauer Farbton
-screen.purkinje_shift=Purkinje-Verschiebung
-option.LOCAL_EXPOSURE.comment=Passt die Belichtung pro Pixel an die Umgebung an.
-option.EMISSION_MODE=Emissionsmodus
-option.EMISSION_MODE.comment=Wählt aus, welche Emissionsquellen verwendet werden.
-value.EMISSION_MODE.EMISSION_MODE_OFF=Aus
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED=Hartcodiert
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=Hartcodiert + LabPBR
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=Hartcodiert + OldPBR
-value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=Nur LabPBR
-value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=Nur OldPBR
-option.DOF_FOCUS_MODE=Fokusmodus
-option.DOF_FOCUS_MODE.comment=Wählt aus, wie die Kamera ihre Fokusentfernung wählt. Manuelle Modi verwenden den festen Fokusabstand, Helligkeitsmodi verschieben den Fokus mit dem Helligkeitsregler im Menü „Videoeinstellungen“.
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=Automatisch
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=Handbuch
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=Manuell + Helligkeit
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=Automatisch + Helligkeit
-option.DOF_FOCUS_DISTANCE=Fokusentfernung
-option.DOF_FOCUS_DISTANCE.comment=Brennweite für die Schärfentiefe in Metern, die von den manuellen Fokusmodi verwendet wird.
-suffix.DOF_FOCUS_DISTANCE=m
-option.DOF_CHROMATIC_DISPERSION=Chromatische Dispersion
-option.DOF_CHROMATIC_DISPERSION.comment=Teilt unscharfe Glanzlichter in rote/grüne/blaue Ränder auf und simuliert so die chromatische Aberration des Objektivs.
-option.DOF_DISPERSION_SCALE=Chromatische Offset-Skala
-option.DOF_DISPERSION_SCALE.comment=Steuert, wie weit die Farbkanäle für die chromatische DOF-Dispersion voneinander entfernt sind.
-option.DOF_SHOW_FOCUS_PLANE=Fokusebene anzeigen
-option.DOF_SHOW_FOCUS_PLANE.comment=Hebt die fokussierte Ebene mit einem grünen Farbton hervor, sodass Sie genau sehen können, wo die Kamera fokussiert ist.
-option.DOF_SENSOR_WIDTH=Sensorbreite (mm)
-option.DOF_SENSOR_WIDTH.comment=Breite des virtuellen Kamerasensors in Millimetern. Breitere Sensoren erzeugen bei gleicher Blende eine geringere Schärfentiefe; wirkt sich nur auf die Schärfentiefe aus.
-suffix.DOF_SENSOR_WIDTH=mm
-option.DOF_FSTOP=Blende
-option.DOF_FSTOP.comment=Kamerablende. Niedrigere Blendenwerte führen zu einer geringeren, unschärferen Tiefenschärfe; wirkt sich nur auf die Schärfentiefe aus.
-option.DOF_FOCUS_HALFLIFE=Fokus-Halbwertszeit
-option.DOF_FOCUS_HALFLIFE.comment=Wie schnell die Kamera neu fokussiert, wenn sich der Motivabstand ändert. Niedrigere Werte sind schneller; höhere Werte sind glatter; wirkt sich nur auf die Schärfentiefe aus.
-option.DOF_ANAMORPHIC_STRETCH=Anamorphe Dehnung
-option.DOF_ANAMORPHIC_STRETCH.comment=Skaliert den virtuellen Sensor horizontal. Streckt unscharfe Bokeh-Highlights und verbreitert Blendenflecken und den Halo, wodurch eine anamorphotische Linse simuliert wird.
-suffix.DOF_ANAMORPHIC_STRETCH=X
-option.DSSAO_ENABLED                   = SSAO
-option.TAAU_MIN_SAMPLE_WEIGHT=Minimales Sample-Gewicht
-option.TAAU_CONFIDENCE_REJECTION=Konfidenz-Ablehnung
-option.TAAU_FLICKER_REDUCTION=Flimmerreduktion
-option.TAA_OFFCENTER_REJECTION=Off-Center-Ablehnung
-value.sspt_spp.7                       = 7
-value.sspt_spp.8                       = 8
-option.CONTACT_SHADOWS=Kontaktschatten
-option.CONTACT_SHADOWS.comment=Bildschirmraum-Kontaktschatten für direktes Sonnen- und Mondlicht.
-option.DSSAO_ENABLED.comment=Wird bei aktivem SSPT nur für kleinskalige indirekte Verschattung genutzt, um Detailverlust durch den SSPT-Filter auszugleichen. Steuert die Nutzung von SSAO als Fallback, wenn SSPT deaktiviert ist.
-option.TAAU_MIN_SAMPLE_WEIGHT.comment=Legt den minimalen Beitrag des aktuellen Frames für TAAU fest. Höhere Werte verringern Ghosting, können aber Flimmern verstärken.
-option.TAAU_CONFIDENCE_REJECTION.comment=Steuert, wie stark die Rekonstruktionskonfidenz den Beitrag des aktuellen Frames reduziert. Höhere Werte bevorzugen bei geringer Konfidenz stärker den Verlauf.
-option.TAAU_FLICKER_REDUCTION.comment=Reduziert den Beitrag des aktuellen Frames, wenn der Verlauf sicher innerhalb der Nachbarschaftsgrenzen liegt. Höhere Werte verringern Flimmern, können aber Ghosting verstärken.
-option.TAA_OFFCENTER_REJECTION.comment=Reduziert den Verlaufseinfluss, wenn die Reprojektion zwischen Pixelzentren landet. Höhere Werte verbessern die Bewegungsreaktion, können aber Flimmern verstärken.
-option.PLANET_SURFACE_PROXY=Planetenoberflächen-Proxy
-option.PLANET_SURFACE_PROXY.comment=Rendert eine beleuchtete Planetenoberfläche mit Horizont-Fresnel-Reflexion unterhalb des Horizonts, wenn „Unter dem Horizont rendern“ aktiviert ist.
+
+# Extra keys
+value.DOF_FOCUS.-1.0=Automatisch

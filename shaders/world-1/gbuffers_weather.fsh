@@ -30,9 +30,7 @@ in vec2 uv;
 
 flat in vec4 tint;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D gtexture;
 

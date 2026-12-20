@@ -85,8 +85,6 @@ struct CloudsParameters {
     float cirrus_amount;
     float cirrocumulus_amount;
     float noctilucent_amount;
-    // Other
-    float crepuscular_rays_amount;
 };
 
 #endif // INCLUDE_SKY_CLOUDS_PARAMETERS
@@ -139,7 +137,6 @@ vec4 read_clouds(vec2 uv, out float apparent_distance) {
 
 uniform float day_factor;
 
-// ----
 
 struct CloudsResult {
     vec4 scattering; // w = ambient scattering, for lightning flashes
@@ -149,7 +146,6 @@ struct CloudsResult {
 
 const CloudsResult clouds_not_hit = CloudsResult(vec4(0.0), 1.0, 1e6 * CLOUDS_SCALE);
 
-// ----
 
 // from https://iquilezles.org/articles/gradientnoise/
 vec2 perlin_gradient(vec2 coord) {

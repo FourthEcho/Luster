@@ -127,8 +127,6 @@ float get_emitter_brightness(int material_id) {
 }
 
 
-// Material-derived screen-space emission adapted to Luster material masks.
-// The legacy emitter helpers above remain available for handheld lighting.
 float get_emitter_luminance(vec3 albedo) {
     albedo = max(albedo, vec3(1e-8));
 

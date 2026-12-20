@@ -44,11 +44,7 @@ uniform float time_sunset;
 flat in CloudsParameters clouds_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
-
-uniform sampler2D colortex8; // cloud shadow map
+/* ------ uniforms ------ */
 
 uniform sampler2D depthtex1;
 
@@ -58,9 +54,6 @@ uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
-
-uniform mat4 shadowModelView;
-uniform mat4 shadowModelViewInverse;
 
 uniform vec3 cameraPosition;
 uniform vec3 previousCameraPosition;
@@ -104,16 +97,13 @@ uniform float biome_may_snow;
 uniform float biome_temperature;
 uniform float biome_humidity;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #define MIE_PHASE_CLAMP
 
 #if defined WORLD_OVERWORLD
 #include "/lib/atmos/air/atmosphere.glsl"
 #include "/lib/atmos/clouds/common.glsl"
-#include "/lib/atmos/clouds/shadow.glsl"
 
 #endif
 
@@ -259,21 +249,9 @@ void main() {
 
     clouds.xyz = result.scattering.xyz;
     clouds.w = result.transmittance;
+    clouds = clamp16F(clouds);
     clouds_data.x = result.apparent_distance * rcp(CLOUDS_SCALE);
-    clouds_data.y = result.scattering.w;
-
-    // Crepuscular rays
-
-#ifdef CREPUSCULAR_RAYS
-    vec4 crepuscular_rays = draw_crepuscular_rays(
-        colortex8,
-        ray_dir,
-        distance_to_terrain > 0.0,
-        dither
-    );
-    clouds *= crepuscular_rays.w;
-    clouds.rgb += crepuscular_rays.xyz;
-#endif
+    clouds_data.y = clamp16F(result.scattering.w);
 
 #endif
 }

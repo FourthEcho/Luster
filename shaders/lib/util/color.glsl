@@ -29,9 +29,7 @@ const vec3 primary_wavelengths_rec2020 = vec3(660.0, 550.0, 440.0);
 const vec3 primary_wavelengths_ap1 = vec3(630.0, 530.0, 465.0);
 #define primary_wavelengths primary_wavelengths_rec2020
 
-// -----------------------------------
-//   Color space conversion matrices
-// -----------------------------------
+/* ------ color space conversion matrices ------ */
 
 #define display_to_working_color rec709_to_rec2020
 #define working_to_display_color rec2020_to_rec709
@@ -91,9 +89,7 @@ const mat3 rec2020_to_xyz = mat3(
 const mat3 rec709_to_rec2020 = rec709_to_xyz * xyz_to_rec2020;
 const mat3 rec2020_to_rec709 = rec2020_to_xyz * xyz_to_rec709;
 
-// ------------------------------
-//   Transfer functions (gamma)
-// ------------------------------
+/* ------ transfer functions (gamma) ------ */
 
 #define display_eotf srgb_eotf
 #define display_eotf_inv srgb_eotf_inv
@@ -109,9 +105,7 @@ vec3 srgb_eotf_inv(vec3 srgb) { // sRGB -> linear
            + 0.012522878); // https://chilliant.blogspot.com/2012/08/srgb-approximations-for-hlsl.html
 }
 
-// -------------------------------------------------
-//   Transformations between color representations
-// -------------------------------------------------
+/* ------ transformations between color representations ------ */
 
 // RGB <-> HSL
 

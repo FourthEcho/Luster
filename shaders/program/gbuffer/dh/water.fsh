@@ -47,9 +47,7 @@ flat in vec2 atlas_tile_scale;
 flat in OverworldFogParameters fog_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -130,9 +128,7 @@ uniform float time_midnight;
 uniform vec4 entityColor;
 #endif
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #define TEMPORAL_REPROJECTION
 

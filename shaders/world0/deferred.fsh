@@ -50,9 +50,7 @@ flat in CloudsParameters clouds_params;
 flat in OverworldFogParameters fog_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D depthtex1;
 
@@ -105,9 +103,7 @@ uniform float time_midnight;
 uniform float biome_cave;
 uniform float biome_may_snow;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #if defined WORLD_OVERWORLD
 #include "/lib/atmos/overworld/analytic.glsl"
@@ -115,7 +111,6 @@ uniform float biome_may_snow;
 
 #include "/lib/atmos/projection.glsl"
 #include "/lib/atmos/sky.glsl"
-
 
 
 void main() {

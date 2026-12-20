@@ -165,7 +165,7 @@ vec2 clouds_l0_coverage(Weather weather) {
     // Coverage gate for the volumetric cumulus layer (see
     // lib/atmos/clouds/common.glsl); the per-position coverage itself comes
     // from the weather map. This only drives early exits, the congestus
-    // blend and crepuscular rays.
+    // blend.
     float weather_drive = 1.0 - sqr(weather.humidity * weather.temperature);
     float stratus_sheet = sqr(clouds_l0_cumulus_stratus_blend(weather));
     float anvil_drive = wetness * (1.0 - desert_sandstorm);
@@ -277,17 +277,6 @@ CloudsParameters get_clouds_parameters(Weather weather) {
     // Volumetric cloud extinction coefficient, sigmaT
     params.l0_extinction_coeff = 0.1 * CLOUDS_CUMULUS_DENSITY * (1.0 - 0.6 * params.l0_shadow);
     params.l0_scattering_coeff = params.l0_extinction_coeff;
-
-    // Crepuscular rays
-
-    params.crepuscular_rays_amount = dampen(clamp01(2.0 * weather.humidity))
-        * (linear_step(
-            0.45,
-            0.7,
-            (1.0 + 0.2 * sqr(params.l0_cumulus_stratus_blend))
-                    * dot(params.l0_coverage, vec2(0.66, 0.33))
-                + 0.09 * params.l1_coverage.y
-        ));
 
     return params;
 }

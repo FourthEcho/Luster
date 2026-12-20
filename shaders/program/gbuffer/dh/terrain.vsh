@@ -26,9 +26,7 @@ out vec3 color;
 
 flat out uint material_mask;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;

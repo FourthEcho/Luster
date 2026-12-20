@@ -34,10 +34,9 @@ const float emission_scale = 40.0 * EMISSION_STRENGTH;
 
 #endif // INCLUDE_LIGHTING_COLORS
 
-#if !defined INCLUDE_LIGHTING_COLORS_LIGHT_COLOR
-#define INCLUDE_LIGHTING_COLORS_LIGHT_COLOR
+#if !defined INCLUDE_LIGHTING_COLORS_CELESTIAL
+#define INCLUDE_LIGHTING_COLORS_CELESTIAL
 
-#include "/lib/atmos/air/atmosphere.glsl"
 #include "/lib/util/color.glsl"
 
 uniform float moon_phase_brightness;
@@ -81,8 +80,13 @@ vec3 get_moon_tint() {
 vec3 get_sun_light_color() { return get_sun_exposure() * get_sun_tint(); }
 vec3 get_moon_light_color() { return get_moon_exposure() * get_moon_tint(); }
 
+#endif // INCLUDE_LIGHTING_COLORS_CELESTIAL
 
+#if !defined PROGRAM_PREPARE && !defined INCLUDE_LIGHTING_COLORS_LIGHT_COLOR
+#define INCLUDE_LIGHTING_COLORS_LIGHT_COLOR
 
+#include "/lib/atmos/air/atmosphere.glsl"
+#include "/lib/util/color.glsl"
 
 vec3 get_light_color() {
     vec3 transmittance = atmosphere_transmittance(light_dir.y, planet_radius);
@@ -90,11 +94,7 @@ vec3 get_light_color() {
     vec3 sun_light = atmosphere_post_processing(sunlight_color * transmittance)
         * get_sun_light_color();
 
-    // Keep moonlight faithful to the configured moon tint instead of applying
-    // daytime sunlight warming and strong Rayleigh yellowing at moonrise.
-    float moon_transmittance
-        = dot(transmittance, luminance_weights_rec2020);
-    vec3 moon_light = moon_transmittance * get_moon_light_color();
+    vec3 moon_light = transmittance * get_moon_light_color();
 
     // Horizon falloff is handled by the transmittance LUT itself.
     return mix(sun_light, moon_light, step(0.5, sunAngle));
@@ -112,7 +112,7 @@ const vec3 skylight_color
 
 #endif // INCLUDE_LIGHTING_COLORS_SKYLIGHT_COLOR
 
-#if !defined INCLUDE_LIGHTING_COLORS_WEATHER_COLOR
+#if !defined PROGRAM_PREPARE && !defined INCLUDE_LIGHTING_COLORS_WEATHER_COLOR
 #define INCLUDE_LIGHTING_COLORS_WEATHER_COLOR
 
 #include "/lib/atmos/air/atmosphere.glsl"

@@ -46,9 +46,7 @@ in vec3 scene_pos;
     flat in vec2 atlas_tile_scale;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D tex;
 uniform sampler2D noisetex;

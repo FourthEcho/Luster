@@ -38,8 +38,9 @@ const vec3 sunlight_color = vec3(
 const float sun_angular_radius = SUN_ANGULAR_RADIUS * degree;
 const float moon_angular_radius = MOON_ANGULAR_RADIUS * degree;
 
-const ivec2 transmittance_res = ivec2(/* mu */ 512, /* r */ 128);
-const ivec2 skyview_res = ivec2(192, 108);
+const ivec2 transmittance_res = ATMOS_TRANSMITTANCE_LUT_RES;
+// Keep lookup-coordinate mapping in sync with the 256x128 sun/moon SkyView LUTs.
+const ivec2 skyview_res = ivec2(256, 128);
 
 uniform sampler2D atmosphere_skyview_lut_sun_sampler;
 uniform sampler2D atmosphere_skyview_lut_moon_sampler;
@@ -47,10 +48,10 @@ uniform sampler3D atmosphere_aerial_perspective_lut_sampler;
 
 // Atmosphere boundaries
 
-const float planet_radius = 6371e3; // m
+const float planet_radius = ATMOS_PLANET_RADIUS; // m
 
-const float atmosphere_inner_radius = planet_radius - 1e3; // m
-const float atmosphere_outer_radius = planet_radius + 110e3; // m
+const float atmosphere_inner_radius = ATMOS_INNER_RADIUS; // m
+const float atmosphere_outer_radius = ATMOS_OUTER_RADIUS; // m
 
 const float atmosphere_inner_radius_sq
     = atmosphere_inner_radius * atmosphere_inner_radius;
@@ -60,12 +61,8 @@ const float atmosphere_outer_radius_sq
 // Atmosphere coefficients
 
 // Coefficients for Rec. 709 primaries transformed to Rec. 2020
-const vec3 air_rayleigh_coefficient
-    = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)
-    * rec709_to_rec2020;
-const vec3 air_mie_coefficient
-    = vec3(1.666442358e-06, 1.812685127e-06, 1.958927896e-06)
-    * rec709_to_rec2020;
+const vec3 air_rayleigh_coefficient = ATMOS_RAYLEIGH_COEFFICIENT;
+const vec3 air_mie_coefficient = ATMOS_MIE_COEFFICIENT;
 uniform float atmosphere_saturation_boost_amount;
 
 // Post-processing applied to the atmosphere color
@@ -159,9 +156,6 @@ vec3 atmosphere_skyview(
 ) {
     vec2 uv = atmosphere_skyview_uv(ray_dir, light_dir, view_height);
 
-    // 5-tap Catmull-Rom filtering softens LUT quantization without raising
-    // LUT resolution, while clamping Y inside the upper/lower hemisphere
-    // when RENDER_BELOW_HORIZON is enabled so the 0.5 horizon seam never bleeds.
 #if defined(RENDER_BELOW_HORIZON)
     vec2 res = vec2(skyview_res);
     vec2 texel = 1.0 / res;
@@ -207,27 +201,16 @@ vec3 atmosphere_skyview(
 uniform sampler2D atmosphere_transmittance_lut_sampler;
 
 vec2 atmosphere_transmittance_uv(float mu, float r) {
-    // Horizon-aware mapping shared with the compute precomputation.
-    const float H = sqrt(
-        max(atmosphere_outer_radius_sq - atmosphere_inner_radius_sq, 0.0)
-    );
-    float rho = sqrt(max(r * r - atmosphere_inner_radius_sq, 0.0));
-    float d = intersect_sphere(mu, r, atmosphere_outer_radius).y;
-    float d_min = atmosphere_outer_radius - r;
-    float d_max = rho + H;
-
-    float u_mu = get_uv_from_unit_range(
-        clamp((d - d_min) / max(d_max - d_min, eps), 0.0, 1.0),
-        transmittance_res.x
-    );
-    float u_r = get_uv_from_unit_range(
-        clamp(rho / max(H, eps), 0.0, 1.0),
-        transmittance_res.y
-    );
-    return vec2(u_mu, u_r);
+    return atmos_transmittance_uv(mu, r);
 }
 
 vec3 atmosphere_transmittance(float mu, float r) {
+    if (r > atmosphere_outer_radius) {
+        // Outside the atmosphere, a ray that does not re-enter the shell is clear.
+        return intersect_sphere(mu, r, atmosphere_outer_radius).x < 0.0
+            ? vec3(1.0)
+            : vec3(0.0);
+    }
     if (mu < 0.0 && r <= planet_radius) {
         return vec3(0.0);
     }
@@ -256,56 +239,86 @@ vec3 atmosphere_scattering(
     vec3 moon_dir,
     float view_height
 ) {
-    vec3 atmosphere
-        = atmosphere_skyview(
-              atmosphere_skyview_lut_sun_sampler,
-              ray_dir,
-              sun_dir,
-              view_height
-          ) * sun_color
-        + atmosphere_skyview(
-              atmosphere_skyview_lut_moon_sampler,
-              ray_dir,
-              moon_dir,
-              view_height
-          ) * moon_color;
+    vec3 sun_atmosphere = atmosphere_post_processing(
+        atmosphere_skyview(
+            atmosphere_skyview_lut_sun_sampler,
+            ray_dir,
+            sun_dir,
+            view_height
+        )
+    ) * sun_color;
+    vec3 moon_atmosphere = atmosphere_skyview(
+        atmosphere_skyview_lut_moon_sampler,
+        ray_dir,
+        moon_dir,
+        view_height
+    ) * moon_color;
 
-    return atmosphere_post_processing(atmosphere);
+    return sun_atmosphere + moon_atmosphere;
 }
 
-mat2x3 atmosphere_aerial_perspective(vec2 screen_uv, float depth) {
-    float slice = clamp(depth / AERIAL_PERSPECTIVE_MAX_DISTANCE, 0.0, 1.0);
-    float w = sqrt(slice);
+vec3 atmosphere_transmittance_between_points(vec3 a, vec3 b) {
+    if (dot(b - a, b - a) <= 1e-8) {
+        return vec3(1.0);
+    }
 
-    // Smoothstep-remap XY texel coordinates so hardware filtering is C2-smooth
-    // across froxel rows and avoids Mach banding at the horizon.
-    vec2 res = vec2(float(AERIAL_PERSPECTIVE_RES));
-    vec2 coord = screen_uv * res + 0.5;
-    vec2 i, f = modf(coord, i);
-    f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-    vec2 smooth_uv = (i + f - 0.5) / res;
+    // Ratio the transmittance-to-space values from the nearer and farther points.
+    vec3 p1;
+    vec3 p2;
+    if (dot(b, b) > dot(a, a)) {
+        p1 = a;
+        p2 = b;
+    } else {
+        p1 = b;
+        p2 = a;
+    }
 
-    vec4 ap = texture(
-        atmosphere_aerial_perspective_lut_sampler,
-        vec3(smooth_uv, w)
+    vec3 direction = normalize(p2 - p1);
+    vec3 transmittance_p1 = atmosphere_transmittance(p1, direction);
+    vec3 transmittance_p2 = atmosphere_transmittance(p2, direction);
+    return clamp(
+        transmittance_p1 / max(transmittance_p2, vec3(1e-6)),
+        vec3(0.0),
+        vec3(1.0)
     );
-
-    // Fade to zero near the camera to hide the coarse first slice.
-    float fade = clamp(slice * float(AERIAL_PERSPECTIVE_SLICES) * 2.0, 0.0, 1.0);
-    return mat2x3(ap.rgb * fade, vec3(1.0 - ap.a * fade));
 }
 
-// Callers with the fog-volume distance along the view ray clamp the lookup
-// depth to match the bake's ground/top-clamped froxels.
 mat2x3 atmosphere_aerial_perspective(
     vec2 screen_uv,
     float depth,
-    float volume_distance
+    vec3 world_ray_direction,
+    float eye_altitude
 ) {
-    return atmosphere_aerial_perspective(
-        screen_uv,
-        volume_distance < 0.0 ? depth : min(depth, volume_distance)
+    float distance_along_ray = max(depth, 0.0);
+    float slice = clamp(
+        distance_along_ray / AERIAL_PERSPECTIVE_MAX_DISTANCE,
+        0.0,
+        1.0
     );
+    float w = get_uv_from_unit_range(
+        sqrt(sqrt(slice)),
+        AERIAL_PERSPECTIVE_SLICES
+    );
+
+    // Use the sampler's standard hardware linear filtering in XY.
+    vec3 scattering = texture(
+        atmosphere_aerial_perspective_lut_sampler,
+        vec3(screen_uv, w)
+    ).rgb;
+
+    vec3 camera_position = vec3(
+        0.0,
+        atmosphere_view_height(eye_altitude),
+        0.0
+    );
+    vec3 endpoint = camera_position
+        + normalize(world_ray_direction) * distance_along_ray;
+    vec3 transmittance = atmosphere_transmittance_between_points(
+        camera_position,
+        endpoint
+    );
+
+    return mat2x3(max(scattering, vec3(0.0)), transmittance);
 }
 
 #endif // INCLUDE_ATMOS_AIR_ATMOSPHERE

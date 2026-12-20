@@ -21,15 +21,15 @@
 #define PROGRAM_PREPARE
 #include "/lib/global.glsl"
 #include "/lib/util/color.glsl"
-#include "/lib/atmos/air/constants.glsl"
 #include "/lib/util/math.glsl"
 #include "/lib/util/phaseFunctions.glsl"
+#include "/lib/atmos/air/constants.glsl"
 #if defined(RENDER_BELOW_HORIZON) && defined(PLANET_SURFACE_PROXY)
 #include "/lib/brdf/hammon.glsl"
 #endif
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
-const ivec3 workGroups = ivec3(24, 14, 1);
+const ivec3 workGroups = ivec3(32, 16, 1);
 
 layout(rgba16f) writeonly uniform image2D atmosphere_skyview_lut_sun;
 layout(rgba16f) writeonly uniform image2D atmosphere_skyview_lut_moon;
@@ -42,38 +42,29 @@ uniform vec3 moon_dir;
 uniform float eyeAltitude;
 uniform int moonPhase;
 
-const ivec2 SKYVIEW_LUT_RES = ivec2(192, 108);
-// Must match the transmittance LUT in shaders.properties.
-const ivec2 SKYVIEW_TRANSMITTANCE_RES = ivec2(512, 128);
-// Must match MULTI_SCATTER_LUT_RES in world0/setup2.csh.
-const ivec2 SKYVIEW_MULTI_SCATTER_RES = ivec2(32, 32);
+const ivec2 SKYVIEW_LUT_RES = ivec2(256, 128);
+const ivec2 SKYVIEW_TRANSMITTANCE_RES = ATMOS_TRANSMITTANCE_LUT_RES;
+const ivec2 SKYVIEW_MULTI_SCATTER_RES = ATMOS_MULTI_SCATTER_LUT_RES;
 
 const int SKYVIEW_MARCH_STEPS = SKYVIEW_STEPS;
 const float SKYVIEW_EXTINCTION_EPS = 1e-15;
 const float SKYVIEW_SURFACE_OFFSET = ATMOS_SURFACE_OFFSET;
-const float SKYVIEW_ALTITUDE_OFFSET = 0.01;
+const float SKYVIEW_ALTITUDE_OFFSET = ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET;
 
-const float SKYVIEW_PLANET_RADIUS = 6371e3;
-const float SKYVIEW_INNER_RADIUS = SKYVIEW_PLANET_RADIUS - 1e3;
-const float SKYVIEW_OUTER_RADIUS = SKYVIEW_PLANET_RADIUS + 110e3;
-const float SKYVIEW_RAYLEIGH_SCALE_HEIGHT = 8.4e3;
-const float SKYVIEW_MIE_SCALE_HEIGHT = 1.25e3;
-const float SKYVIEW_MIE_ALBEDO = 0.9;
-const float SKYVIEW_OBSTRUCTION_RADIUS = SKYVIEW_PLANET_RADIUS;
+const float SKYVIEW_PLANET_RADIUS = ATMOS_PLANET_RADIUS;
+const float SKYVIEW_INNER_RADIUS = ATMOS_INNER_RADIUS;
+const float SKYVIEW_OUTER_RADIUS = ATMOS_OUTER_RADIUS;
+const float SKYVIEW_RAYLEIGH_SCALE_HEIGHT = ATMOS_RAYLEIGH_SCALE_HEIGHT;
+const float SKYVIEW_MIE_SCALE_HEIGHT = ATMOS_MIE_SCALE_HEIGHT;
+const float SKYVIEW_MIE_ALBEDO = ATMOS_MIE_ALBEDO;
+const float SKYVIEW_OBSTRUCTION_RADIUS = ATMOS_PLANET_RADIUS;
 const vec3 SKYVIEW_GROUND_ALBEDO = vec3(0.19, 0.18, 0.17);
 const float SKYVIEW_SUN_ANGULAR_RADIUS = SUN_ANGULAR_RADIUS * degree;
 const float SKYVIEW_MOON_ANGULAR_RADIUS = MOON_ANGULAR_RADIUS * degree;
 
-const vec3 SKYVIEW_RAYLEIGH_COEFFICIENT
-    = vec3(6.800000000e-06, 1.671209429e-05, 4.080133294e-05)
-        * rec709_to_rec2020;
-const vec3 SKYVIEW_MIE_COEFFICIENT
-    = vec3(1.666442358e-06, 1.812685127e-06, 1.958927896e-06)
-        * rec709_to_rec2020;
-const vec3 SKYVIEW_OZONE_COEFFICIENT
-    = vec3(8.304280072e-07, 1.314911970e-06, 5.440679729e-08)
-        * rec709_to_rec2020
-        * vec3(OZONE_COLOR_R, OZONE_COLOR_G, OZONE_COLOR_B);
+const vec3 SKYVIEW_RAYLEIGH_COEFFICIENT = ATMOS_RAYLEIGH_COEFFICIENT;
+const vec3 SKYVIEW_MIE_COEFFICIENT = ATMOS_MIE_COEFFICIENT;
+const vec3 SKYVIEW_OZONE_COEFFICIENT = ATMOS_OZONE_COEFFICIENT;
 
 float skyview_ozone_density(float altitude_km) {
     return atmos_ozone_density(altitude_km);
@@ -105,81 +96,27 @@ vec3 skyview_extinction(vec3 density) {
 }
 
 vec3 skyview_mie_phase_sun(float nu) {
-    float mie = nvidia_phase_area(nu, 0.86, 1.0, SKYVIEW_SUN_ANGULAR_RADIUS);
-    return vec3(mie) * 0.2; // artistic scale, must match world0/prepare_a.csh
+    return vec3(atmos_mie_phase_sun(nu));
 }
 
 vec3 skyview_mie_phase_moon(float nu) {
-    float moon_intensity = 1.02;
-
-    float t = float(moonPhase) / 4.0;
-    t = t > 1.0 ? 2.0 - t : t;
-    t = sqr(1.0 - t) * 0.04 + 0.96; // small phase difference
-
-    float radius = 2.0 * SKYVIEW_MOON_ANGULAR_RADIUS;
-    float mie = nvidia_phase_area(nu, 0.90 * t, 1.0, radius);
-    return vec3(mie) * moon_intensity;
+    return vec3(atmos_mie_phase_moon(nu, moonPhase));
 }
 
 vec3 skyview_transmittance_to_light(vec3 position, vec3 light_dir) {
-    float r = length(position);
-    float mu = dot(position / r, light_dir);
-
-    // Planet occlusion: rays through the solid planet carry no light.
-    if (intersect_sphere(mu, r, SKYVIEW_PLANET_RADIUS).x >= 0.0) {
-        return vec3(0.0);
-    }
-
-    const float H = sqrt(
-        max(
-            SKYVIEW_OUTER_RADIUS * SKYVIEW_OUTER_RADIUS
-                - SKYVIEW_INNER_RADIUS * SKYVIEW_INNER_RADIUS,
-            0.0
-        )
-    );
-    float rho = sqrt(
-        max(r * r - SKYVIEW_INNER_RADIUS * SKYVIEW_INNER_RADIUS, 0.0)
-    );
-
-    float d = intersect_sphere(mu, r, SKYVIEW_OUTER_RADIUS).y;
-    float d_min = SKYVIEW_OUTER_RADIUS - r;
-    float d_max = rho + H;
-
-    float u_mu = get_uv_from_unit_range(
-        clamp((d - d_min) / max(d_max - d_min, eps), 0.0, 1.0),
-        SKYVIEW_TRANSMITTANCE_RES.x
-    );
-    float u_r = get_uv_from_unit_range(
-        clamp(rho / max(H, eps), 0.0, 1.0),
-        SKYVIEW_TRANSMITTANCE_RES.y
-    );
-
-    return textureLod(
+    return atmos_sample_transmittance(
         atmosphere_transmittance_lut_sampler,
-        vec2(u_mu, u_r),
-        0.0
-    ).rgb;
+        position,
+        light_dir
+    );
 }
 
 vec4 skyview_multiple_scattering(vec3 position, vec3 light_dir) {
-    float r = length(position);
-    float mu_s = dot(position / r, light_dir);
-
-    float altitude = clamp(
-        (r - SKYVIEW_PLANET_RADIUS)
-            / (SKYVIEW_OUTER_RADIUS - SKYVIEW_PLANET_RADIUS
-                - SKYVIEW_SURFACE_OFFSET)
-            - SKYVIEW_ALTITUDE_OFFSET,
-        0.0,
-        1.0
+    return atmos_sample_multiscatter(
+        atmosphere_multiple_scattering_lut_sampler,
+        position,
+        light_dir
     );
-
-    vec2 uv = vec2(mu_s * 0.5 + 0.5, altitude);
-    uv = vec2(
-        from_unit_to_sub_uvs(uv.x, float(SKYVIEW_MULTI_SCATTER_RES.x)),
-        from_unit_to_sub_uvs(uv.y, float(SKYVIEW_MULTI_SCATTER_RES.y))
-    );
-    return textureLod(atmosphere_multiple_scattering_lut_sampler, uv, 0.0);
 }
 
 float skyview_earth_shadow(vec3 position, vec3 light_dir) {

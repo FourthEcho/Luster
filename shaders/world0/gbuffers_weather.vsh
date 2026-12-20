@@ -26,9 +26,7 @@ out vec2 uv;
 
 flat out vec4 tint;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;

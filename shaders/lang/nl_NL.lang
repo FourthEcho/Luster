@@ -8,21 +8,31 @@ profile.ultra=§dUltiem
 # Screens
 
 screen.lighting=Licht
+screen.indirect_light=Indirect licht
+screen.air_coefficients=Luchtcoëfficiënten
+screen.sky=Hemel
+screen.volumetric_clouds=Volumetrische wolken
+screen.planar_clouds=Vlakke wolken
+screen.ozone=Ozon
+screen.atmosphere=Sfeer
 screen.fog=Mist
+screen.terrain=Terrein
 screen.water=Water
 screen.post=Filters & Effecten
 screen.misc=Overig
 
 screen.weather=Weer
 screen.reflections=Reflecties
+screen.pom=Parallax-occlusie in kaart brengen
 screen.light_sources=Lichtbronnen
-screen.indirect_light=Indirect licht
 screen.direct_lighting=Directe verlichting
 screen.exposure=Belichting
 screen.box=Selectievak
-screen.distant_horizons=Verre horizonten
 screen.developer=Ontwikkelaars-opties
 
+screen.distant_horizons=Verre horizonten
+
+screen.clouds=Wolken
 screen.clouds_cumulus=Cumuluswolk Instellingen
 screen.clouds_altocumulus=Altocumuluswolk Instellingen
 screen.clouds_cumulus_congestus=Cumulus Congestuswolk Instellingen
@@ -35,6 +45,7 @@ screen.mie_density=Dichtheid
 screen.mie_color=Kleur
 screen.sunlight_color=Zonlicht Kleur
 screen.moonlight_color=Maanlicht Kleur
+screen.skylight_color=Dakraam kleuren
 screen.sunlight_morning=Ochtend
 screen.sunlight_noon=Middag
 screen.sunlight_evening=Avond
@@ -72,6 +83,8 @@ value.INFO.3=§ddoor FourthEcho
 
 # World settings
 
+option.WIND_EFFECTS=Windeffecten
+option.WIND_EFFECTS.comment=Laat grondplanten en bladeren zwaaien in de wind.\n\nOm meer zwaaiende blokken toe te voegen, voegt u ze toe aan categorieën 10016, 10017, 10018 of 10019 in shaders/block.properties.
 option.RAIN_OPACITY=Regen Ondoorzichtigheid
 option.RAIN_OPACITY.comment=De ondoorzichtigheid van regendruppels.
 option.SEA_LEVEL=Zeeniveau
@@ -81,10 +94,14 @@ option.SNOW_OPACITY.comment=De ondoorzichtigheid van sneeuwvlokken.
 
 # Weather
 option.RANDOM_WEATHER_VARIATION=Willekeurige Variatie
+option.RANDOM_WEATHER_VARIATION.comment=Introduceert natuurlijke variatie in lokale weersomstandigheden.
 option.BIOME_WEATHER_VARIATION=Bioom-gebaseerde Variatie
+option.BIOME_WEATHER_VARIATION.comment=Zorgt ervoor dat weerpatronen reageren op het klimaat van het huidige bioom.
 option.WEATHER_TEMPERATURE_BIAS=Temperatuursaanpassing
 option.WEATHER_HUMIDITY_BIAS=Vochtigheidsaanpassing
 option.WEATHER_WIND_BIAS=Winderigheidsaanpassing
+option.WIND_INTENSITY_OVERRIDE=Intensiteit
+option.WIND_INTENSITY_OVERRIDE.comment=Stelt de basislijnwindintensiteit in wanneer Willekeurige Variatie is uitgeschakeld. Weersomstandigheden en winderigheid kunnen nog steeds van invloed zijn op de uiteindelijke windsterkte.
 option.WEATHER_TEMPERATURE_VARIATION_SPEED=Temperatuursvariatie-snelheid
 option.WEATHER_HUMIDITY_VARIATION_SPEED=Vochtigheidsvariatie-snelheid
 option.WEATHER_WIND_VARIATION_SPEED=Winderigheidsvariatie-snelheid
@@ -100,6 +117,7 @@ option.CLOUD_SHADOWS_INTENSITY.comment=Wijzigt de intensiteit van wolkschaduwen.
 
 option.SSS_SHEEN=SSS Glans
 option.SSS_SHEEN.comment=Creëert een glans-effect op planten en bladeren. Dit helpt planten om minder ruw tegen het glimmende gras op te laten vallen.
+option.SSS_INTENSITY=SSS-intensiteit
 option.SSS_INTENSITY.comment=Wijzigt de felheid van 'Subsurface Scattering (SSS)'.
 
 option.SHADOW_SSRT_STEPS=SSRT Schaduw Stappen
@@ -109,13 +127,77 @@ option.shadowMapResolution=Shaduwmap Resolutie
 option.shadowDistance=Schaduw Afstand
 option.sunPathRotation=Zonnepad Links/rechts Rotatie
 option.SHADOW_PENUMBRA_SCALE=Shaduw Zachtheid
+option.CONTACT_SHADOWS=Contactschaduwen
+option.CONTACT_SHADOWS.comment=Schermruimte-contactschaduwen voor direct zon- en maanlicht.
 option.SHADOW_PENUMBRA_SCALE.comment=Wijzigt de initiële zachtheid van schaduwen en verandert hoe snel schaduwen zachter worden door Bijschaduwen.
+option.SHADOW_SOFTNESS=Schaduwzachtheid
+option.SHADOW_SOFTNESS.comment=Past de algehele zachtheid van gefilterde schaduwen aan.
 option.SSS_STEPS=SSS Stappen
 option.SSS_STEPS.comment=Hogere waarden verminderen ruis maar verslechteren de prestaties.
 option.SSS_SHEEN_INTENSITY=SSS glansintensiteit
 option.SSS_SHEEN_INTENSITY.comment=Past de sterkte van het spiegelende glanseffect op planten en bladeren aan.
+screen.sss=Ondergrondse verstrooiing
+
+screen.sspt_filter_settings=SVGF Filter
+
+option.sspt_res_scale=Indirecte verlichting Res
+option.sspt_res_scale.comment=Rendert SSPT met een lagere resolutie om prestaties te besparen. Het resultaat wordt gefilterd en opgeschaald naar volledige resolutie.
+value.sspt_res_scale.1=100%
+value.sspt_res_scale.2=50%
+value.sspt_res_scale.3=33%
+value.sspt_res_scale.4=25%
+
+option.sspt_enabled=SSPT
+option.sspt_enabled.comment=Gebruik Screen-space Path Tracing om globale verlichting, dakraamocclusie en bloklichtemissie te berekenen.\nGrote prestatie-impact.
+option.sspt_full_range_rt=Lange afstand SSPT
+option.sspt_full_range_rt.comment=Traceert stralen over het hele dieptebereik, zodat verre geometrie kan bijdragen aan weerkaatst licht, tegen lage prestatiekosten. Schakel uit voor een korter traceerbereik en betere frametijden.
+
+option.sspt_spp=Voorbeelden per pixel
+option.sspt_spp.comment=Stralen getraceerd per pixel per frame. Meer stralen verminderen het geluid; de temporele accumulatie en het SSPT-filter verzachten de rest.
+value.sspt_spp.1=1
+value.sspt_spp.2=2
+value.sspt_spp.3=3
+value.sspt_spp.4=4
+value.sspt_spp.5= 5
+value.sspt_spp.6= 6
+value.sspt_spp.7= 7
+value.sspt_spp.8= 8
+
+option.sspt_bounces=Stuitert
+option.sspt_bounces.comment=Aantal lichtweerkaatsingen per straal. Meer weerkaatsingen verlichten besloten ruimtes en vangen meer scèneverlichting op, tegen lage prestatiekosten.
+value.sspt_bounces.1=1
+value.sspt_bounces.2=2
+value.sspt_bounces.3=3
+value.sspt_bounces.4=4
+value.sspt_bounces.5= 5
+value.sspt_bounces.6= 6
+
+option.sspt_emission_distance=Emissie afstand
+option.sspt_lightmap_blend=Lightmap-menging
+option.sspt_lightmap_blend.comment=Bepaalt hoe sterk de vanille-dakraamkaart de skylight-omgeving doorlaat. 0,00 verwijdert de poorten en vult schaduwen, 1,00 is de standaard falloff, 2,00 poorten twee keer zo hard voor donkere, besloten ruimtes.
+
+option.sspt_emission_distance.comment=Afstand in blokken tot waar emitterende oppervlakken weerkaatsend licht toevoegen aan nabijgelegen geometrie.
+
+option.pbr_emission_curve=Emissiecurve
+option.pbr_emission_curve.comment=Vormt de emissiecurve van LabPBR en OldPBR. Waarden boven de 1,0 zorgen ervoor dat zwakke emissieve texturen zwakker worden en sterke opvallen; onder de 1,0 worden ze gelijkmatiger.
+
+option.sspt_filter=Filteren
+option.sspt_filter.comment=Variantiegeleid randbewust filter dat SSPT-ruis verwijdert. Aanbevolen om door te gaan, tenzij er veel stralen per pixel worden gevolgd.
+option.sspt_max_frames=Max tijdelijke frames
+option.sspt_max_frames.comment=Maximaal aantal frames in de filtergeschiedenis.
+
+option.sspt_filter_radius=Filterradius
+option.sspt_filter_radius.comment=Kernelradius van elke atrous pass. Grotere waarden verzachten meer, maar kunnen fijne indirecte schaduwen opeten.
+
+option.sspt_filter_strictness=Filter strengheid
+option.sspt_filter_strictness.comment=Randstopkracht van het filter. Hogere waarden behouden kleinschalige indirecte schaduwen, maar laten meer ruis achter.
+
+option.sspt_filter_normal_exp=Normale striktheid
+option.sspt_filter_normal_exp.comment=Exponent van het normaal gebaseerde randremgewicht. Hogere waarden verscherpen de filtering over de randen van de geometrie.
 
 option.VANILLA_AO=Vanille AO
+option.DSSAO_ENABLED= SSAO
+option.DSSAO_ENABLED.comment=Alleen gebruikt voor kleinschalige indirecte schaduwen wanneer SSPT actief is om detailverlies door het SSPT-filter te beperken. Bepaalt het gebruik van SSAO als terugvaloptie wanneer SSPT is uitgeschakeld.
 option.VANILLA_AO.comment=Minecraft's ingebouwde omgevingsocclusie.
 
 option.SUN_NR=§c▍ §fRood
@@ -132,6 +214,9 @@ option.MOON_R=§c▍ §fRood
 option.MOON_G=§a▍ §fGroen
 option.MOON_B=§9▍ §fBlauw
 option.MOON_I=Maanlicht Intensiteit
+option.SKYLIGHT_R=§c▍ §fRood
+option.SKYLIGHT_G=§a▍ §fGroen
+option.SKYLIGHT_B=§9▍ §fBlauw
 option.SKYLIGHT_I=Luchtlicht Intensiteit
 option.BOUNCED_LIGHT_I=Gestuiterd Zonlicht Intensiteit
 option.BOUNCED_LIGHT_I.comment=Analytische indirecte lichtweerkaatsing\nUitgeschakeld wanneer SSPT is ingeschakeld.
@@ -148,9 +233,9 @@ option.END_AMBIENT_R=§c▍ §fRood
 option.END_AMBIENT_G=§a▍ §fGroen
 option.END_AMBIENT_B=§9▍ §fBlauw
 option.END_AMBIENT_I=Omgevingsintensiteit
+option.BLOCKLIGHT_TEMPERATURE=Bloklichttemperatuur
+option.BLOCKLIGHT_TEMPERATURE.comment=Kleurtemperatuur van bloklicht. Lagere waarden zijn warmer (kaarslicht), hogere waarden zijn koeler (daglicht).
 option.BLOCKLIGHT_I=Bloklicht Intensiteit
-
-
 
 suffix.shadowMapResolution=²
 suffix.sunPathRotation=°
@@ -181,12 +266,40 @@ value.shadowDistance.4096.0=256 stukjes
 
 option.SUN_ANGULAR_RADIUS=Zon Radius
 option.MOON_ANGULAR_RADIUS=Maan Radius
-option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Atmosfeer Verzadiging Boost Intensiteit
-option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=verandert de intensiteit van Atmosfeer Verzadiging Boost.
 option.GALAXY=Sterrenstelsel
 option.GALAXY.comment=Sterrenstelsel-afbeelding in de nachtlucht.
 option.LIGHTNING_FLASH_INTENSITY=Bliksemflitsintensiteit
+option.LIGHTNING_FLASH_INTENSITY.comment=Past de helderheid van de wolkenverlichting aan tijdens bliksemflitsen.
 option.RAINBOWS=Regenbogen
+option.TRANSMITTANCE_STEPS=Transmissiestappen
+option.TRANSMITTANCE_STEPS.comment=Aantal integratiestappen dat is gebruikt om de opzoektabel voor atmosferische transmissie te maken. Hoger is vloeiender aan de horizon, wat ten koste gaat van de herlaadtijd.
+option.MULTISCATTER_STEPS=Multiscatter-stappen
+option.MULTISCATTER_STEPS.comment=Aantal integratiestappen dat is gebruikt om de atmosferische opzoektabel met meervoudige verstrooiing samen te stellen. Hoger is soepeler, wat ten koste gaat van de herlaadtijd.
+option.MULTISCATTER_STRENGTH=Multiscatter-sterkte
+option.MULTISCATTER_STRENGTH.comment=Schaalt de hoeveelheid meervoudige verstrooiing in de lucht. Lagere waarden maken de lucht donkerder, hogere waarden maken deze helderder.
+option.SKYVIEW_STEPS=Skyview-stappen
+option.SKYVIEW_STEPS.comment=Aantal straalmarsstappen dat is gebruikt om de atmosferische opzoektabellen in het luchtruim te maken. Hoger is soepeler, wat ten koste gaat van de herlaadtijd.
+option.ALTERNATIVE_OZONE_CURVE=Alternatieve ozoncurve
+option.ALTERNATIVE_OZONE_CURVE.comment=Gebruikt een driehoekige ozonlaag in plaats van de standaardcurve. Verandert de kleur van de lucht bij zonsopgang en zonsondergang.
+option.CALCULATE_BOUNCED_LIGHT=Bereken het teruggekaatste licht
+option.CALCULATE_BOUNCED_LIGHT.comment=Voegt zonlicht dat van het planeetoppervlak weerkaatst toe aan de opzoektabel voor meervoudige verstrooiing.
+option.PLANET_SURFACE_PROXY=Planeetoppervlak-proxy
+option.PLANET_SURFACE_PROXY.comment=Rendert een verlicht planeetoppervlak-proxy met horizon-Fresnelreflectie onder de horizon wanneer Onder de horizon renderen is ingeschakeld.
+option.RENDER_BELOW_HORIZON=Atmosfeer Grond
+option.RENDER_BELOW_HORIZON.comment=Maakt de onderste helft van de lucht donkerder, alsof er een oneindige oceaan is.
+option.OZONE_DENSITY=Dichtheid
+option.OZONE_DENSITY.comment=Schaalt het atmosferische ozondichtheidsprofiel. Heeft een sterke invloed op de kleur van de lucht bij zonsopgang en zonsondergang.
+option.OZONE_COLOR_R=§c▍ §fRood
+option.OZONE_COLOR_R.comment=Ozonabsorptiesterkte in het rode kanaal. Samen met groen en blauw benadert dit de Chappuis-absorptieband.
+option.OZONE_COLOR_G=§a▍ §fGroen
+option.OZONE_COLOR_G.comment=Ozonabsorptiesterkte in het groene kanaal.
+option.OZONE_COLOR_B=§9▍ §fBlauw
+option.OZONE_COLOR_B.comment=Ozonabsorptiesterkte in het blauwe kanaal.
+option.RAINBOWS.comment=Geeft regenbogen weer wanneer de weers- en zonlichtomstandigheden dit toelaten.
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Atmosfeer Verzadiging Boost Intensiteit
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=verandert de intensiteit van Atmosfeer Verzadiging Boost.
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Desaturatie-intensiteit
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Pas de intensiteit van de desaturatie van atmosfeerregen aan
 
 # Clouds
 option.CLOUDS_CUMULUS=Cumulus Wolken
@@ -198,9 +311,12 @@ option.CLOUDS_CUMULUS_AMBIENT_STEPS=Omgevings Stappen
 option.CLOUDS_CUMULUS_ALTITUDE=Hoogte
 suffix.CLOUDS_CUMULUS_ALTITUDE=m
 option.CLOUDS_CUMULUS_DEPTH=Dikte
+suffix.CLOUDS_CUMULUS_DEPTH=m
 option.CLOUDS_CUMULUS_DENSITY=Dichtheid
 option.COVERAGE=Dekking
 option.COVERAGE.comment=Algemene cumuluswolkendekking
+option.CLOUDS_CUMULUS_COVERAGE_BIAS=Dekkingsbias
+option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=Verschuift de dekkingsdrempel van de cumulusweerkaart; negatieve waarden betekenen meer wolken
 option.CLOUDS_CUMULUS_SIZE=Grootte
 option.CLOUDS_CUMULUS_WIND_SPEED=Windsnelheid
 suffix.CLOUDS_CUMULUS_WIND_SPEED=m/s
@@ -244,10 +360,9 @@ option.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=Windrichting
 suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=°
 
 option.CLOUDS_NOCTILUCENT=Noctilucent Wolken
-
+option.CLOUDS_NOCTILUCENT.comment=Maakt nachtlichtende wolken op grote hoogte mogelijk.
 
 option.CLOUDS_TEMPORAL_UPSCALING=Accumulerende Opschaling
-option.CLOUDS_TEMPORAL_UPSCALING.comment=Vermindert de prestatiekosten van de wolken enorm door middel van frame-accumulatie, maar creëert artefacten.
 option.CLOUDS_AERIAL_PERSPECTIVE_BOOST=Luchtperspectief Boost
 option.CLOUDS_SCALE=Grootte
 option.CLOUDS_SCALE.comment=Wijzigt de hoogte en grootte van de wolken zodat ze bereikbaar zijn in normale gameplay. Bij een grootte van 1x is de eerste laag wolken op een hoogte van 800 blokken.
@@ -280,9 +395,6 @@ option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH=Cirrocumulus Krul Intensiteit
 option.CLOUDS_NOCTILUCENT_INTENSITY=Intensiteit
 option.CLOUDS_NOCTILUCENT_RARITY=Zeldzaamheid
 
-
-
-
 # Fog settings
 
 option.BORDER_FOG=Chunk Rand Mist
@@ -297,10 +409,8 @@ option.OVERWORLD_FOG_INTENSITY=Overworld Mist Intensiteit
 option.NETHER_FOG_INTENSITY=Nether Mist Intensiteit
 option.VL=Volumetrische Mist
 option.VL.comment=Voegt lichtstralen en variabele mist-dichtheid toe.
-option.VL_RENDER_SCALE=VM Resolutie Vermenigvuldiger
 option.AIR_FOG_CLOUDY_NOISE=Wolkerige Mist
 option.AIR_FOG_CLOUDY_NOISE.comment=Subtiele wolkerige vormen in de mist voor een interessanter resultaat.\nVereist Volumetrische Mist!
-
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Rayleigh Vervaging Start
@@ -364,13 +474,34 @@ option.AIR_FOG_MIE_ANISOTROPY.comment=Voorwaarts verstrooiende anisotropie van d
 option.AIR_FOG_MIE_SKY_ANISOTROPY=Sky Mie-anisotropie
 option.AIR_FOG_MIE_SKY_ANISOTROPY.comment=Voorwaarts verstrooiende anisotropie van de Mie-nevel in de hemelgradiënt.
 
-
 # Materials settings
 
+option.MATERIAL_MAPPING_MODE=Materiaaltoewijzingsmodus
+option.MATERIAL_MAPPING_MODE.comment=Selecteert welke materiaaleigenschappen worden gebruikt. Het ingebouwde Specular gebruikt voor sommige blokken hardgecodeerde waarden, de andere modi gebruiken de kaarten die door het resourcepakket worden geleverd. Schakel "Specular Mapping" of "Normal Mapping" in als u een "PBR"-bronpakket gebruikt
+value.MATERIAL_MAPPING_MODE.0=Uit
+value.MATERIAL_MAPPING_MODE.1=Ingebouwde spiegel
+value.MATERIAL_MAPPING_MODE.2=Spiegelende mapping
+value.MATERIAL_MAPPING_MODE.3=Normale mapping
+value.MATERIAL_MAPPING_MODE.4=Spiegelend + Normalen
 option.POM=Parralax-Occlusie Mapping
 option.POM.comment=Creëert een nep 3D-effect op de oppervlakte van blokken door middel van lagen.
 option.TEXTURE_FORMAT=Textuur-format
 option.TEXTURE_FORMAT.comment=Het textuur-format dat het bronpakket gebruikt. De meeste moderne bronpakketten gebruiken LabPBR, en oude bronpakketten gebruiken waarschijnlijk OldPBR.
+option.SSS_MODE=Ondergrondse verstrooiing
+option.SSS_MODE.comment=Stelt de ondergrondse verstrooiingsmodus in. Hardcoded gebruikt ingebouwde waarden voor sommige blokken (bijvoorbeeld bladeren), LabPBR gebruikt het SSS-kanaal van LabPBR-bronpakketten, OldPBR gebruikt het alfakanaal van OldPBR-spiegelkaarten.
+value.SSS_MODE.0=Uit
+value.SSS_MODE.1=Hardgecodeerd
+value.SSS_MODE.2=Hardgecodeerd + LabPBR
+value.SSS_MODE.3=Hardgecodeerd + oude PBR
+value.SSS_MODE.4=Alleen LabPBR
+value.SSS_MODE.5=Alleen oude PBR
+option.WETNESS_MODE=Natheidsmodus
+option.WETNESS_MODE.comment=Regelt hoe nat oppervlakken worden tijdens regen. Puddles creëert plassen op geschikte plekken. Everywhere bevochtigt elk oppervlak waar regen kan komen.
+value.WETNESS_MODE.WETNESS_MODE_OFF=Uit
+value.WETNESS_MODE.WETNESS_MODE_PUDDLES=Plassen
+value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=Overal
+option.RAIN_RIPPLE_SPEED=Rimpel snelheid
+option.RAIN_RIPPLE_SPEED.comment=Past aan hoe snel de regenrimpelingen zijn die de plasoppervlakken animeren.
 option.DIRECTIONAL_LIGHTMAPS=Directionele Lichtmappen
 option.DIRECTIONAL_LIGHTMAPS.comment=Zorgt ervoor dat licht reageert op de 'normal maps' van blokken. Dit creëert een nep-effect dat licht op randen in bloktexturen schijnt.
 option.DIRECTIONAL_LIGHTMAPS_INTENSITY=Sterkte
@@ -384,8 +515,12 @@ option.POM_SHADOW.comment=Zelf-beschaduwing voor POM. Vereist 'Specular Mapping'
 option.POM_SHADOW_SAMPLES=POM Zelf-Beschaduwing Kwaliteit
 option.POM_SHADOW_SAMPLES.comment=Wijzigt de kwaliteit van POM Zelf-beschaduwing. Hogere waarden kosten veel meer prestaties!
 option.POM_SLOPE_NORMALS=POM Hellingen
+option.POM_SLOPE_NORMALS.comment=Benadert de oppervlaktenormaal vanuit het hoogteveld op steile hellingen. Aanbevolen voor bronpakketten met een lagere resolutie
+option.POM_DEPTH_WRITE=Diepte Schrijven
+option.POM_DEPTH_WRITE.comment=Schrijft de door POM getraceerde oppervlaktediepte naar de dieptebuffer, zodat parallaxoppervlakken correct kunnen worden afgedekt door de geometrie aan de voorkant. Vereist POM.
 option.POM_DISTANCE=POM Afstand
 option.REFRACTIONS=Refractie
+option.REFRACTIONS.comment=Schakelt brekingen in de schermruimte in of uit.
 
 suffix.POM_DEPTH=m
 suffix.POM_DISTANCE=m
@@ -432,6 +567,7 @@ value.WATER_TEXTURE.WATER_TEXTURE_VANILLA=Vanille
 value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT_UNDERGROUND=Highlights (Alleen ondergronds)
 
 option.WATER_WAVES=Water Golven
+option.WATER_WAVES.comment=Maakt geanimeerde golfpatronen op het wateroppervlak mogelijk.
 option.WATER_WAVE_ITERATIONS=Ruis Lagen
 option.WATER_WAVE_STRENGTH=Intensiteit
 option.WATER_WAVE_FREQUENCY=Grootte
@@ -461,25 +597,49 @@ option.WATER_SCATTERING_UNDERWATER=Verstrooing - Onderwater
 option.BLOOM=Bloom
 option.BLOOM.comment=Een zachte gloed rond felle voorwerpen.
 option.BLOOM_INTENSITY=Intensiteit
+option.BLOOM_INTENSITY.comment=Wijzigt de intensiteit van Gloed.
 option.BLOOM_SPREAD=Spreiding
 option.BLOOM_UPSAMPLING_FILTER=Upsamplingfilter
-option.BLOOM_INTENSITY.comment=Wijzigt de intensiteit van Gloed.
+option.BLOOM_UPSAMPLING_FILTER.comment=Selecteert het filter dat wordt gebruikt bij het opschalen van het bloeieffect.
+value.BLOOM_UPSAMPLING_FILTER.texture=Bilineair
+value.BLOOM_UPSAMPLING_FILTER.bicubic_filter=Bicubisch
+option.BLOOM_SPREAD.comment=Past aan hoeveel de bloei zich verspreidt
 option.DOF=Depth Of Field
 option.DOF.comment=Een focus effect, voorwerpen buiten focus worden vervaagd.
-option.DOF_SAMPLES=DoF Kwaliteit
-option.DOF_SAMPLES.comment=Wijzigt de kwaliteit van DoF, hogere waarden maken de vervaging mooier maar kosten meer prestaties.
 option.MOTION_BLUR=Motion Blur
 option.MOTION_BLUR.comment=Vervaagt snel bewegende voorwerpen. Dit kan lage framerates vloeiender laten lijken, maar kan ook misselijkheid veroorzaken.
 option.MOTION_BLUR_INTENSITY=Intensiteit
 option.MOTION_BLUR_INTENSITY.comment=Wijzigt de intensiteit van bewegegingsvervaging.
+option.MOTION_BLUR_SAMPLES=Monsters
+option.MOTION_BLUR_SAMPLES.comment=Aantal monsters gebruikt voor bewegingsonscherpte. Hogere waarden geven een vloeiendere onscherpte tegen hogere prestatiekosten
+screen.motion_blur=Bewegingsonscherpte
 option.VIGNETTE=Vignette
 option.VIGNETTE.comment=Maakt de randen van het scherm donkerder.
 option.VIGNETTE_INTENSITY=Intensiteit
 option.VIGNETTE_INTENSITY.comment=Wijzigt de intensiteit van Vignette.
+option.VIGNETTE_START=Begin
+option.VIGNETTE_START.comment=Afstand vanaf het midden van het scherm waar het vignet donkerder begint te worden
+option.VIGNETTE_END=Einde
+option.VIGNETTE_END.comment=Afstand vanaf het midden van het scherm waar het vignet zijn volledige sterkte bereikt
+option.VIGNETTE_EXPONENT=Exponent
+option.VIGNETTE_EXPONENT.comment=Past de afvalcurve van het vignet aan
+screen.vignette=Vignet
 
-value.DOF_FOCUS.-1.0=Automatisch
+# Framing Tool
 
-
+option.FRAMING_TOOL=Ingeschakeld
+option.FRAMING_TOOL.comment=Tekent een compositie-overlay over de uiteindelijke afbeelding om schermafbeeldingen te helpen kaderen. Het verandert de scène zelf niet.
+option.FRAMING_THIRDS_GUIDELINES=Derde richtlijnen
+option.FRAMING_THIRDS_GUIDELINES.comment=Tekent een regel-van-derde-raster over het scherm
+option.FRAMING_ASPECT_RATIO_GUIDELINES=Richtlijnen voor beeldverhouding
+option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=Tekent brievenbusrichtlijnen voor algemene filmische beeldverhoudingen (1,85:1, 2:1 en 2,39:1)
+option.FRAMING_HORIZONTAL_RATIO=Horizontale verhouding
+option.FRAMING_HORIZONTAL_RATIO.comment=Stelt de horizontale positie van het kaderpunt in
+option.FRAMING_VERTICAL_RATIO=Verticale verhouding
+option.FRAMING_VERTICAL_RATIO.comment=Stelt de verticale positie van het kadreringspunt in
+option.FRAMING_CENTER=Centrum
+option.FRAMING_CENTER.comment=Mengt het framepunt van de geselecteerde horizontale en verticale verhoudingen (0,0) tot het exacte schermmidden (1,0).
+screen.framing_tool=Kaderhulpmiddel
 
 # Color Grading
 
@@ -489,11 +649,19 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 option.PURKINJE_SHIFT=Purkinje-effect
 option.PURKINJE_SHIFT.comment=Simuleert het effect van duisternis op menselijk beeld, vermindert de verzadiging van elke kleur en maakt rode tinten donkerder in donker belichting.
 option.PURKINJE_SHIFT_INTENSITY=Purkinje-effect Intensiteit
+option.PURKINJE_SHIFT_EXPONENT=Exponent
+option.PURKINJE_SHIFT_EXPONENT.comment=Past aan hoe snel de purkinjeverschuiving ingaat bij weinig licht
+option.PURKINJE_R=§c▍ §fRode tint
+option.PURKINJE_G=§a▍ §fGroene tint
+option.PURKINJE_B=§b▍ §fBlauwe tint
+screen.purkinje_shift=Purkinje-verschuiving
 
 # Exposure
 
 option.ADVANCED_EXPOSURE=Automatische Belichting
+option.ADVANCED_EXPOSURE.comment=Past de belichting aan de scène aan met behulp van een luminantiehistogram.
 option.LOCAL_EXPOSURE=Lokale blootstelling
+option.LOCAL_EXPOSURE.comment=Past de belichting per pixel aan de omgeving aan.
 option.AUTO_EXPOSURE_MIN=Minimum Belichting
 option.AUTO_EXPOSURE_MAX=Maximum Belichting
 option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT=Belichting Snelheid - Toenemend
@@ -503,8 +671,6 @@ option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=Gebruik Helderheids Instelling
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=Gebruikt de helderheids instelling van vanilla minecraft om de belichting aan te passen.
 option.HISTOGRAM_BINS=Histogrambakken
 option.HISTOGRAM_TARGET=Histogram CDF Doel
-option.HISTOGRAM_TARGET.comment=Past het doel van het Histogram aan, hogere waarden betekent een donkerdere afbeelding.
-
 
 # Misc settings
 
@@ -541,7 +707,7 @@ value.tonemap_right.tonemap_ozius=Ozius
 value.tonemap_right.tonemap_reinhard=Reinhard
 value.tonemap_right.tonemap_reinhard_jodie=Reinhard-Jodie
 
-# Distance View 
+# Distance View
 
 option.DISTANCE_VIEW=Afstandsweergave
 option.DISTANCE_VIEW_METHOD=Methode
@@ -576,6 +742,15 @@ option.NOISE_ON_DH_TERRAIN.comment=Past shaderruis toe op Distant Horizons-terre
 
 option.END_FOG_INTENSITY=Endmistintensiteit
 option.END_FOG_INTENSITY.comment=Past de dichtheid van volumetrische mist in de End aan. Vereist volumetrische mist.
+
+option.EMISSION_MODE=Emissiemodus
+option.EMISSION_MODE.comment=Selecteert welke emissiebronnen worden gebruikt.
+value.EMISSION_MODE.EMISSION_MODE_OFF=Uit
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED=Hardgecodeerd
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=Hardgecodeerd + LabPBR
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=Hardgecodeerd + oude PBR
+value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=Alleen LabPBR
+value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=Alleen oude PBR
 screen.fog_mist_coefficients=Mist
 screen.fog_mist_coefficients.comment=Regelt de basisdichtheid van Mist, RGB-uitdoving/verstrooiingstint en enkelverstrooiingalbedo.
 screen.fog_mist=Mist
@@ -600,10 +775,42 @@ option.AIR_FOG_MIST_ANISOTROPY=Mist Mie-anisotropie
 option.AIR_FOG_MIST_ANISOTROPY.comment=Regelt de voorwaartse verstrooiingsvoorspanning van de mistaërosolfasefunctie.
 option.AIR_FOG_MIST_LIGHTING_STEPS=Mistverlichting stappen
 option.AIR_FOG_MIST_LIGHTING_STEPS.comment=Aantal monsters langs de zonrichting gebruikt door Advanced Mist Shading. Meer stappen verbeteren de nauwkeurigheid van de lichtverzwakking tegen extra prestatiekosten.
+
+# Galaxy screen
+
+# Refractions screen
+
+# DOF options
+option.DOF_SAMPLES=DoF Kwaliteit
+option.DOF_SAMPLES.comment=Wijzigt de kwaliteit van DoF, hogere waarden maken de vervaging mooier maar kosten meer prestaties.
+option.DOF_FOCUS_MODE=Focusmodus
+option.DOF_FOCUS_MODE.comment=Selecteert hoe de camera de scherpstelafstand kiest. Handmatige modi gebruiken de vaste focusafstand, helderheidsmodi verschuiven de focus met de schuifregelaar Helderheid in het menu Video-instellingen.
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=Automatisch
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=Handmatig
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=Handmatig + Helderheid
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=Automatisch + Helderheid
+option.DOF_FOCUS_DISTANCE=Focusafstand
+option.DOF_FOCUS_DISTANCE.comment=Brandpuntsafstand voor scherptediepte in meters, gebruikt door de handmatige scherpstelmodi.
+suffix.DOF_FOCUS_DISTANCE=m
+option.DOF_CHROMATIC_DISPERSION=Chromatische spreiding
+option.DOF_CHROMATIC_DISPERSION.comment=Splitst onscherpe highlights op in rode/groene/blauwe randen, waardoor chromatische aberratie van de lens wordt gesimuleerd.
+option.DOF_DISPERSION_SCALE=Chromatische offsetschaal
+option.DOF_DISPERSION_SCALE.comment=Regelt hoe ver de kleurkanalen uit elkaar gaan voor DOF-chromatische dispersie.
+option.DOF_SHOW_FOCUS_PLANE=Toon focusvlak
+option.DOF_SHOW_FOCUS_PLANE.comment=Markeert het scherpstelvlak met een groene tint, zodat u precies kunt zien waarop de camera is scherpgesteld.
+option.DOF_SENSOR_WIDTH=Sensorbreedte (mm)
+option.DOF_SENSOR_WIDTH.comment=Virtuele camerasensorbreedte in millimeters. Bredere sensoren produceren een kleinere scherptediepte bij dezelfde f-stop; heeft alleen invloed op de scherptediepte.
+suffix.DOF_SENSOR_WIDTH=mm
+option.DOF_FSTOP=F-stop
+option.DOF_FSTOP.comment=Camera-opening. Lagere f-stopwaarden produceren een ondiepere, meer wazige scherptediepte; heeft alleen invloed op de scherptediepte.
+option.DOF_FOCUS_HALFLIFE=Focushalfwaardetijd
+option.DOF_FOCUS_HALFLIFE.comment=Hoe snel de camera opnieuw scherpstelt wanneer de afstand tot het onderwerp verandert. Lagere waarden zijn vlotter; hogere waarden zijn vloeiender; heeft alleen invloed op de scherptediepte.
+option.DOF_ANAMORPHIC_STRETCH=Anamorfe rek
+option.DOF_ANAMORPHIC_STRETCH.comment=Schaalt de virtuele sensor horizontaal. Rekt onscherpe bokeh-highlights uit en verbreedt ook lensflare-schijnbeelden en de halo, waardoor een anamorfe lens wordt gesimuleerd.
+suffix.DOF_ANAMORPHIC_STRETCH=x
 screen.water_surface=Wateroppervlak
 option.WATER_TEXTURE_INTENSITY=Intensiteit
 option.WATER_TEXTURE_INTENSITY.comment=Regelt de sterkte van de hoogtepunten van de watertextuur.
-option.REFRACTIONS.comment=Schakelt brekingen in de schermruimte in of uit.
 screen.tonemap_comparison=Tonemapvergelijking
 option.TONEMAP_SPLIT=Splitsingspositie
 
@@ -693,219 +900,20 @@ option.TAAU_FXAA_POST_PASS=FXAA-pas
 option.TAAU_FXAA_POST_PASS.comment=Past een extra passage van FXAA toe na de TAA(U) om de resterende aliasing glad te strijken.
 option.CAS_STRENGTH=Beeld verscherpt kracht
 option.CAS_STRENGTH.comment=Regelt de sterkte van contrast-adaptieve verscherping die op het uiteindelijke beeld wordt toegepast.
-screen.crepuscular_rays=Crepusculaire stralen
-option.CREPUSCULAR_RAYS=Ingeschakeld
-option.CREPUSCULAR_RAYS.comment=Lichtschachten door de wolken
-option.CREPUSCULAR_RAYS_INTENSITY=Intensiteit
-option.CREPUSCULAR_RAYS_STEPS_HORIZON=Horizonstappen
-option.CREPUSCULAR_RAYS_STEPS_ZENITH=Zenith-stappen
+option.TAAU_MIN_SAMPLE_WEIGHT=Minimaal samplegewicht
+option.TAAU_MIN_SAMPLE_WEIGHT.comment=Stelt de minimale bijdrage van het huidige frame voor TAAU in. Hogere waarden verminderen ghosting maar kunnen flikkering vergroten.
+option.TAAU_CONFIDENCE_REJECTION=Betrouwbaarheidsafwijzing
+option.TAAU_CONFIDENCE_REJECTION.comment=Bepaalt hoe sterk de reconstructiebetrouwbaarheid de bijdrage van het huidige frame verlaagt. Hogere waarden geven bij lage betrouwbaarheid meer voorkeur aan historie.
+option.TAAU_FLICKER_REDUCTION=Flikkerreductie
+option.TAAU_FLICKER_REDUCTION.comment=Verlaagt de bijdrage van het huidige frame wanneer historie veilig binnen de buurgrenzen valt. Hogere waarden verminderen flikkering maar kunnen ghosting vergroten.
+option.TAAU_LUMA_REJECTION=Luminantie-afwijzing
+option.TAAU_LUMA_REJECTION.comment=Vermindert de bijdrage van het huidige frame bij scherpe helderheidspieken tussen frames. Helpt flikkerend gebladerte en dunne spiegelende randen te kalmeren.
+option.TAA_OFFCENTER_REJECTION=Uit-het-midden-afwijzing
+option.TAA_OFFCENTER_REJECTION.comment=Vermindert historie-invloed wanneer herprojectie tussen pixelcentra valt. Hogere waarden verbeteren bewegingsrespons maar kunnen glinstering vergroten.
 option.MIN_AMBIENT_I=Minimale omgevingsverlichting
 option.MIN_AMBIENT_I.comment=Minimale helderheid van omgevingslicht in grotten en schaduwen.
-screen.air_coefficients=Luchtcoëfficiënten
-screen.sky=Hemel
-screen.volumetric_clouds=Volumetrische wolken
-screen.planar_clouds=Vlakke wolken
-screen.ozone=Ozon
-screen.atmosphere=Sfeer
-screen.terrain=Terrein
-screen.pom=Parallax-occlusie in kaart brengen
-screen.clouds=Wolken
-screen.skylight_color=Dakraam kleuren
-option.WIND_EFFECTS=Windeffecten
-option.WIND_EFFECTS.comment=Laat grondplanten en bladeren zwaaien in de wind.\n\nOm meer zwaaiende blokken toe te voegen, voegt u ze toe aan categorieën 10016, 10017, 10018 of 10019 in shaders/block.properties.
-option.RANDOM_WEATHER_VARIATION.comment=Introduceert natuurlijke variatie in lokale weersomstandigheden.
-option.BIOME_WEATHER_VARIATION.comment=Zorgt ervoor dat weerpatronen reageren op het klimaat van het huidige bioom.
-option.WIND_INTENSITY_OVERRIDE=Intensiteit
-option.WIND_INTENSITY_OVERRIDE.comment=Stelt de basislijnwindintensiteit in wanneer Willekeurige Variatie is uitgeschakeld. Weersomstandigheden en winderigheid kunnen nog steeds van invloed zijn op de uiteindelijke windsterkte.
-option.SSS_INTENSITY=SSS-intensiteit
-option.SHADOW_SOFTNESS=Schaduwzachtheid
-option.SHADOW_SOFTNESS.comment=Past de algehele zachtheid van gefilterde schaduwen aan.
-screen.sss=Ondergrondse verstrooiing
-screen.sspt_filter_settings=SVGF Filter
-option.sspt_res_scale=Indirecte verlichting Res
-option.sspt_res_scale.comment=Rendert SSPT met een lagere resolutie om prestaties te besparen. Het resultaat wordt gefilterd en opgeschaald naar volledige resolutie.
-value.sspt_res_scale.1=100%
-value.sspt_res_scale.2=50%
-value.sspt_res_scale.3=33%
-value.sspt_res_scale.4=25%
-option.sspt_enabled=SSPT
-option.sspt_enabled.comment=Gebruik Screen-space Path Tracing om globale verlichting, dakraamocclusie en bloklichtemissie te berekenen.\nGrote prestatie-impact.
-option.sspt_full_range_rt=Lange afstand SSPT
-option.sspt_full_range_rt.comment=Traceert stralen over het hele dieptebereik, zodat verre geometrie kan bijdragen aan weerkaatst licht, tegen lage prestatiekosten. Schakel uit voor een korter traceerbereik en betere frametijden.
-option.sspt_spp=Voorbeelden per pixel
-option.sspt_spp.comment=Stralen getraceerd per pixel per frame. Meer stralen verminderen het geluid; de temporele accumulatie en het SSPT-filter verzachten de rest.
-value.sspt_spp.1=1
-value.sspt_spp.2=2
-value.sspt_spp.3=3
-value.sspt_spp.4=4
-value.sspt_spp.5= 5
-value.sspt_spp.6= 6
-option.sspt_bounces=Stuitert
-option.sspt_bounces.comment=Aantal lichtweerkaatsingen per straal. Meer weerkaatsingen verlichten besloten ruimtes en vangen meer scèneverlichting op, tegen lage prestatiekosten.
-value.sspt_bounces.1=1
-value.sspt_bounces.2=2
-value.sspt_bounces.3=3
-value.sspt_bounces.4=4
-value.sspt_bounces.5= 5
-value.sspt_bounces.6= 6
-option.sspt_emission_distance=Emissie afstand
-option.sspt_lightmap_blend=Lightmap-menging
-option.sspt_lightmap_blend.comment=Bepaalt hoe sterk de vanille-dakraamkaart de skylight-omgeving doorlaat. 0,00 verwijdert de poorten en vult schaduwen, 1,00 is de standaard falloff, 2,00 poorten twee keer zo hard voor donkere, besloten ruimtes.
-option.sspt_emission_distance.comment=Afstand in blokken tot waar emitterende oppervlakken weerkaatsend licht toevoegen aan nabijgelegen geometrie.
-option.pbr_emission_curve=Emissiecurve
-option.pbr_emission_curve.comment=Vormt de emissiecurve van LabPBR en OldPBR. Waarden boven de 1,0 zorgen ervoor dat zwakke emissieve texturen zwakker worden en sterke opvallen; onder de 1,0 worden ze gelijkmatiger.
-option.sspt_filter=Filteren
-option.sspt_filter.comment=Variantiegeleid randbewust filter dat SSPT-ruis verwijdert. Aanbevolen om door te gaan, tenzij er veel stralen per pixel worden gevolgd.
-option.sspt_max_frames=Max tijdelijke frames
-option.sspt_max_frames.comment=Maximaal aantal frames in de filtergeschiedenis.
-option.sspt_filter_radius=Filterradius
-option.sspt_filter_radius.comment=Kernelradius van elke atrous pass. Grotere waarden verzachten meer, maar kunnen fijne indirecte schaduwen opeten.
-option.sspt_filter_strictness=Filter strengheid
-option.sspt_filter_strictness.comment=Randstopkracht van het filter. Hogere waarden behouden kleinschalige indirecte schaduwen, maar laten meer ruis achter.
-option.sspt_filter_normal_exp=Normale striktheid
-option.sspt_filter_normal_exp.comment=Exponent van het normaal gebaseerde randremgewicht. Hogere waarden verscherpen de filtering over de randen van de geometrie.
-option.SKYLIGHT_R=§c▍ §fRood
-option.SKYLIGHT_G=§a▍ §fGroen
-option.SKYLIGHT_B=§9▍ §fBlauw
-option.BLOCKLIGHT_TEMPERATURE=Bloklichttemperatuur
-option.BLOCKLIGHT_TEMPERATURE.comment=Kleurtemperatuur van bloklicht. Lagere waarden zijn warmer (kaarslicht), hogere waarden zijn koeler (daglicht).
-option.LIGHTNING_FLASH_INTENSITY.comment=Past de helderheid van de wolkenverlichting aan tijdens bliksemflitsen.
-option.TRANSMITTANCE_STEPS=Transmissiestappen
-option.TRANSMITTANCE_STEPS.comment=Aantal integratiestappen dat is gebruikt om de opzoektabel voor atmosferische transmissie te maken. Hoger is vloeiender aan de horizon, wat ten koste gaat van de herlaadtijd.
-option.MULTISCATTER_STEPS=Multiscatter-stappen
-option.MULTISCATTER_STEPS.comment=Aantal integratiestappen dat is gebruikt om de atmosferische opzoektabel met meervoudige verstrooiing samen te stellen. Hoger is soepeler, wat ten koste gaat van de herlaadtijd.
-option.MULTISCATTER_STRENGTH=Multiscatter-sterkte
-option.MULTISCATTER_STRENGTH.comment=Schaalt de hoeveelheid meervoudige verstrooiing in de lucht. Lagere waarden maken de lucht donkerder, hogere waarden maken deze helderder.
-option.SKYVIEW_STEPS=Skyview-stappen
-option.SKYVIEW_STEPS.comment=Aantal straalmarsstappen dat is gebruikt om de atmosferische opzoektabellen in het luchtruim te maken. Hoger is soepeler, wat ten koste gaat van de herlaadtijd.
-option.ALTERNATIVE_OZONE_CURVE=Alternatieve ozoncurve
-option.ALTERNATIVE_OZONE_CURVE.comment=Gebruikt een driehoekige ozonlaag in plaats van de standaardcurve. Verandert de kleur van de lucht bij zonsopgang en zonsondergang.
-option.CALCULATE_BOUNCED_LIGHT=Bereken het teruggekaatste licht
-option.CALCULATE_BOUNCED_LIGHT.comment=Voegt zonlicht dat van het planeetoppervlak weerkaatst toe aan de opzoektabel voor meervoudige verstrooiing.
-option.RENDER_BELOW_HORIZON=Atmosfeer Grond
-option.RENDER_BELOW_HORIZON.comment=Maakt de onderste helft van de lucht donkerder, alsof er een oneindige oceaan is.
-option.OZONE_DENSITY=Dichtheid
-option.OZONE_DENSITY.comment=Schaalt het atmosferische ozondichtheidsprofiel. Heeft een sterke invloed op de kleur van de lucht bij zonsopgang en zonsondergang.
-option.OZONE_COLOR_R=§c▍ §fRood
-option.OZONE_COLOR_R.comment=Ozonabsorptiesterkte in het rode kanaal. Samen met groen en blauw benadert dit de Chappuis-absorptieband.
-option.OZONE_COLOR_G=§a▍ §fGroen
-option.OZONE_COLOR_G.comment=Ozonabsorptiesterkte in het groene kanaal.
-option.OZONE_COLOR_B=§9▍ §fBlauw
-option.OZONE_COLOR_B.comment=Ozonabsorptiesterkte in het blauwe kanaal.
-option.RAINBOWS.comment=Geeft regenbogen weer wanneer de weers- en zonlichtomstandigheden dit toelaten.
-option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Desaturatie-intensiteit
-option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Pas de intensiteit van de desaturatie van atmosfeerregen aan
-suffix.CLOUDS_CUMULUS_DEPTH=m
-option.CLOUDS_CUMULUS_COVERAGE_BIAS=Dekkingsbias
-option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=Verschuift de dekkingsdrempel van de cumulusweerkaart; negatieve waarden betekenen meer wolken
-option.CLOUDS_NOCTILUCENT.comment=Maakt nachtlichtende wolken op grote hoogte mogelijk.
-option.MATERIAL_MAPPING_MODE=Materiaaltoewijzingsmodus
-option.MATERIAL_MAPPING_MODE.comment=Selecteert welke materiaaleigenschappen worden gebruikt. Het ingebouwde Specular gebruikt voor sommige blokken hardgecodeerde waarden, de andere modi gebruiken de kaarten die door het resourcepakket worden geleverd. Schakel "Specular Mapping" of "Normal Mapping" in als u een "PBR"-bronpakket gebruikt
-value.MATERIAL_MAPPING_MODE.0=Uit
-value.MATERIAL_MAPPING_MODE.1=Ingebouwde spiegel
-value.MATERIAL_MAPPING_MODE.2=Spiegelende mapping
-value.MATERIAL_MAPPING_MODE.3=Normale mapping
-value.MATERIAL_MAPPING_MODE.4=Spiegelend + Normalen
-option.SSS_MODE=Ondergrondse verstrooiing
-option.SSS_MODE.comment=Stelt de ondergrondse verstrooiingsmodus in. Hardcoded gebruikt ingebouwde waarden voor sommige blokken (bijvoorbeeld bladeren), LabPBR gebruikt het SSS-kanaal van LabPBR-bronpakketten, OldPBR gebruikt het alfakanaal van OldPBR-spiegelkaarten.
-value.SSS_MODE.0=Uit
-value.SSS_MODE.1=Hardgecodeerd
-value.SSS_MODE.2=Hardgecodeerd + LabPBR
-value.SSS_MODE.3=Hardgecodeerd + oude PBR
-value.SSS_MODE.4=Alleen LabPBR
-value.SSS_MODE.5=Alleen oude PBR
-option.WETNESS_MODE=Natheidsmodus
-option.WETNESS_MODE.comment=Regelt hoe nat oppervlakken worden tijdens regen. Puddles creëert plassen op geschikte plekken. Everywhere bevochtigt elk oppervlak waar regen kan komen.
-value.WETNESS_MODE.WETNESS_MODE_OFF=Uit
-value.WETNESS_MODE.WETNESS_MODE_PUDDLES=Plassen
-value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=Overal
-option.RAIN_RIPPLE_SPEED=Rimpel snelheid
-option.RAIN_RIPPLE_SPEED.comment=Past aan hoe snel de regenrimpelingen zijn die de plasoppervlakken animeren.
-option.POM_SLOPE_NORMALS.comment=Benadert de oppervlaktenormaal vanuit het hoogteveld op steile hellingen. Aanbevolen voor bronpakketten met een lagere resolutie
-option.POM_DEPTH_WRITE=Diepte Schrijven
-option.POM_DEPTH_WRITE.comment=Schrijft de door POM getraceerde oppervlaktediepte naar de dieptebuffer, zodat parallaxoppervlakken correct kunnen worden afgedekt door de geometrie aan de voorkant. Vereist POM.
-option.WATER_WAVES.comment=Maakt geanimeerde golfpatronen op het wateroppervlak mogelijk.
-option.BLOOM_UPSAMPLING_FILTER.comment=Selecteert het filter dat wordt gebruikt bij het opschalen van het bloeieffect.
-value.BLOOM_UPSAMPLING_FILTER.texture=Bilineair
-value.BLOOM_UPSAMPLING_FILTER.bicubic_filter=Bicubisch
-option.BLOOM_SPREAD.comment=Past aan hoeveel de bloei zich verspreidt
-option.MOTION_BLUR_SAMPLES=Monsters
-option.MOTION_BLUR_SAMPLES.comment=Aantal monsters gebruikt voor bewegingsonscherpte. Hogere waarden geven een vloeiendere onscherpte tegen hogere prestatiekosten
-screen.motion_blur=Bewegingsonscherpte
-option.VIGNETTE_START=Begin
-option.VIGNETTE_START.comment=Afstand vanaf het midden van het scherm waar het vignet donkerder begint te worden
-option.VIGNETTE_END=Einde
-option.VIGNETTE_END.comment=Afstand vanaf het midden van het scherm waar het vignet zijn volledige sterkte bereikt
-option.VIGNETTE_EXPONENT=Exponent
-option.VIGNETTE_EXPONENT.comment=Past de afvalcurve van het vignet aan
-screen.vignette=Vignet
-option.FRAMING_TOOL=Ingeschakeld
-option.FRAMING_TOOL.comment=Tekent een compositie-overlay over de uiteindelijke afbeelding om schermafbeeldingen te helpen kaderen. Het verandert de scène zelf niet.
-option.FRAMING_THIRDS_GUIDELINES=Derde richtlijnen
-option.FRAMING_THIRDS_GUIDELINES.comment=Tekent een regel-van-derde-raster over het scherm
-option.FRAMING_ASPECT_RATIO_GUIDELINES=Richtlijnen voor beeldverhouding
-option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=Tekent brievenbusrichtlijnen voor algemene filmische beeldverhoudingen (1,85:1, 2:1 en 2,39:1)
-option.FRAMING_HORIZONTAL_RATIO=Horizontale verhouding
-option.FRAMING_HORIZONTAL_RATIO.comment=Stelt de horizontale positie van het kaderpunt in
-option.FRAMING_VERTICAL_RATIO=Verticale verhouding
-option.FRAMING_VERTICAL_RATIO.comment=Stelt de verticale positie van het kadreringspunt in
-option.FRAMING_CENTER=Centrum
-option.FRAMING_CENTER.comment=Mengt het framepunt van de geselecteerde horizontale en verticale verhoudingen (0,0) tot het exacte schermmidden (1,0).
-screen.framing_tool=Kaderhulpmiddel
-option.PURKINJE_SHIFT_EXPONENT=Exponent
-option.PURKINJE_SHIFT_EXPONENT.comment=Past aan hoe snel de purkinjeverschuiving ingaat bij weinig licht
-option.PURKINJE_R=§c▍ §fRode tint
-option.PURKINJE_G=§a▍ §fGroene tint
-option.PURKINJE_B=§b▍ §fBlauwe tint
-screen.purkinje_shift=Purkinje-verschuiving
-option.ADVANCED_EXPOSURE.comment=Past de belichting aan de scène aan met behulp van een luminantiehistogram.
-option.LOCAL_EXPOSURE.comment=Past de belichting per pixel aan de omgeving aan.
-option.EMISSION_MODE=Emissiemodus
-option.EMISSION_MODE.comment=Selecteert welke emissiebronnen worden gebruikt.
-value.EMISSION_MODE.EMISSION_MODE_OFF=Uit
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED=Hardgecodeerd
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=Hardgecodeerd + LabPBR
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=Hardgecodeerd + oude PBR
-value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=Alleen LabPBR
-value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=Alleen oude PBR
-option.DOF_FOCUS_MODE=Focusmodus
-option.DOF_FOCUS_MODE.comment=Selecteert hoe de camera de scherpstelafstand kiest. Handmatige modi gebruiken de vaste focusafstand, helderheidsmodi verschuiven de focus met de schuifregelaar Helderheid in het menu Video-instellingen.
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=Automatisch
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=Handmatig
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=Handmatig + Helderheid
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=Automatisch + Helderheid
-option.DOF_FOCUS_DISTANCE=Focusafstand
-option.DOF_FOCUS_DISTANCE.comment=Brandpuntsafstand voor scherptediepte in meters, gebruikt door de handmatige scherpstelmodi.
-suffix.DOF_FOCUS_DISTANCE=m
-option.DOF_CHROMATIC_DISPERSION=Chromatische spreiding
-option.DOF_CHROMATIC_DISPERSION.comment=Splitst onscherpe highlights op in rode/groene/blauwe randen, waardoor chromatische aberratie van de lens wordt gesimuleerd.
-option.DOF_DISPERSION_SCALE=Chromatische offsetschaal
-option.DOF_DISPERSION_SCALE.comment=Regelt hoe ver de kleurkanalen uit elkaar gaan voor DOF-chromatische dispersie.
-option.DOF_SHOW_FOCUS_PLANE=Toon focusvlak
-option.DOF_SHOW_FOCUS_PLANE.comment=Markeert het scherpstelvlak met een groene tint, zodat u precies kunt zien waarop de camera is scherpgesteld.
-option.DOF_SENSOR_WIDTH=Sensorbreedte (mm)
-option.DOF_SENSOR_WIDTH.comment=Virtuele camerasensorbreedte in millimeters. Bredere sensoren produceren een kleinere scherptediepte bij dezelfde f-stop; heeft alleen invloed op de scherptediepte.
-suffix.DOF_SENSOR_WIDTH=mm
-option.DOF_FSTOP=F-stop
-option.DOF_FSTOP.comment=Camera-opening. Lagere f-stopwaarden produceren een ondiepere, meer wazige scherptediepte; heeft alleen invloed op de scherptediepte.
-option.DOF_FOCUS_HALFLIFE=Focushalfwaardetijd
-option.DOF_FOCUS_HALFLIFE.comment=Hoe snel de camera opnieuw scherpstelt wanneer de afstand tot het onderwerp verandert. Lagere waarden zijn vlotter; hogere waarden zijn vloeiender; heeft alleen invloed op de scherptediepte.
-option.DOF_ANAMORPHIC_STRETCH=Anamorfe rek
-option.DOF_ANAMORPHIC_STRETCH.comment=Schaalt de virtuele sensor horizontaal. Rekt onscherpe bokeh-highlights uit en verbreedt ook lensflare-schijnbeelden en de halo, waardoor een anamorfe lens wordt gesimuleerd.
-suffix.DOF_ANAMORPHIC_STRETCH=x
-option.DSSAO_ENABLED                   = SSAO
-option.TAAU_MIN_SAMPLE_WEIGHT=Minimaal samplegewicht
-option.TAAU_CONFIDENCE_REJECTION=Betrouwbaarheidsafwijzing
-option.TAAU_FLICKER_REDUCTION=Flikkerreductie
-option.TAA_OFFCENTER_REJECTION=Uit-het-midden-afwijzing
-value.sspt_spp.7                       = 7
-value.sspt_spp.8                       = 8
-option.CONTACT_SHADOWS=Contactschaduwen
-option.CONTACT_SHADOWS.comment=Schermruimte-contactschaduwen voor direct zon- en maanlicht.
-option.DSSAO_ENABLED.comment=Alleen gebruikt voor kleinschalige indirecte schaduwen wanneer SSPT actief is om detailverlies door het SSPT-filter te beperken. Bepaalt het gebruik van SSAO als terugvaloptie wanneer SSPT is uitgeschakeld.
-option.TAAU_MIN_SAMPLE_WEIGHT.comment=Stelt de minimale bijdrage van het huidige frame voor TAAU in. Hogere waarden verminderen ghosting maar kunnen flikkering vergroten.
-option.TAAU_CONFIDENCE_REJECTION.comment=Bepaalt hoe sterk de reconstructiebetrouwbaarheid de bijdrage van het huidige frame verlaagt. Hogere waarden geven bij lage betrouwbaarheid meer voorkeur aan historie.
-option.TAAU_FLICKER_REDUCTION.comment=Verlaagt de bijdrage van het huidige frame wanneer historie veilig binnen de buurgrenzen valt. Hogere waarden verminderen flikkering maar kunnen ghosting vergroten.
-option.TAA_OFFCENTER_REJECTION.comment=Vermindert historie-invloed wanneer herprojectie tussen pixelcentra valt. Hogere waarden verbeteren bewegingsrespons maar kunnen glinstering vergroten.
-option.PLANET_SURFACE_PROXY=Planeetoppervlak-proxy
-option.PLANET_SURFACE_PROXY.comment=Rendert een verlicht planeetoppervlak-proxy met horizon-Fresnelreflectie onder de horizon wanneer Onder de horizon renderen is ingeschakeld.
+
+# Extra keys
+option.CLOUDS_TEMPORAL_UPSCALING.comment=Vermindert de prestatiekosten van de wolken enorm door middel van frame-accumulatie, maar creëert artefacten.
+value.DOF_FOCUS.-1.0=Automatisch
+option.HISTOGRAM_TARGET.comment=Past het doel van het Histogram aan, hogere waarden betekent een donkerdere afbeelding.

@@ -35,9 +35,7 @@ flat in vec3 tint;
 flat in vec3 sun_color;
 flat in vec3 moon_color;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D gtexture;
 uniform sampler2D noisetex;

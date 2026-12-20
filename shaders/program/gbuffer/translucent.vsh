@@ -45,17 +45,13 @@ flat out vec2 atlas_tile_scale;
 flat out OverworldFogParameters fog_params;
 #endif
 
-// --------------
-//   Attributes
-// --------------
+/* ------ attributes ------ */
 
 attribute vec4 at_tangent;
 attribute vec3 mc_Entity;
 attribute vec2 mc_midTexCoord;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 

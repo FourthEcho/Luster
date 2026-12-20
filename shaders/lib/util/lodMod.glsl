@@ -23,9 +23,7 @@
  */
 
 #if defined DISTANT_HORIZONS
-// --------------------
-//   Distant Horizons
-// --------------------
+/* ------ distant horizons ------ */
 
 uniform sampler2D colortex15;
 
@@ -77,9 +75,7 @@ uniform vec4 combined_projection_matrix_inverse_3;
         combined_projection_matrix_inverse_3 \
     )
 #elif defined VOXY
-// --------
-//   Voxy
-// --------
+/* ------ voxy ------ */
 
 uniform sampler2D colortex15;
 

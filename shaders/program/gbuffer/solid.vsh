@@ -50,17 +50,13 @@ out vec2 uv_local;
 #endif
 
 
-// --------------
-//   Attributes
-// --------------
+/* ------ attributes ------ */
 
 attribute vec4 at_tangent;
 attribute vec3 mc_Entity;
 attribute vec2 mc_midTexCoord;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 

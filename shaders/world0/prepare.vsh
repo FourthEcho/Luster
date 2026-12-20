@@ -31,9 +31,7 @@ flat out vec3 moon_dir_fixed;
 flat out vec3 light_dir_fixed;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform int worldTime;
 uniform int worldDay;

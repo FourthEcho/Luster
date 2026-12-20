@@ -42,9 +42,7 @@ flat in vec3 ambient_color;
 flat in vec3 light_color;
 
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -143,9 +141,7 @@ const bool colortex5MipmapEnabled = true;
 const bool colortex11MipmapEnabled = true;
 */
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #define TEMPORAL_REPROJECTION
 
@@ -786,7 +782,7 @@ void main() {
         atmosphere_view_height(eyeAltitude)
     );
 
-    // Read cloud scattering and crepuscular rays
+    // Read cloud scattering
 
     float clouds_apparent_distance;
     vec4 clouds_result

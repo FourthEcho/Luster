@@ -41,9 +41,7 @@ flat out CloudsParameters clouds_params;
 flat out OverworldFogParameters fog_params;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform float blindness;
 uniform float eyeAltitude;
@@ -88,9 +86,7 @@ uniform float biome_humidity;
 
 uniform float desert_sandstorm;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #if defined WORLD_OVERWORLD
 #include "/lib/light/colors.glsl"

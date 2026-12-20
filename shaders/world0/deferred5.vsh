@@ -28,9 +28,7 @@ flat out vec3 ambient_color;
 flat out vec3 light_color;
 
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 
 uniform sampler2D colortex4; // Sky map, lighting colors
@@ -83,9 +81,7 @@ flat out OverworldFogParameters fog_params;
 flat out float rainbow_amount;
 #endif
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 
 #if defined WORLD_OVERWORLD

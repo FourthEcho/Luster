@@ -35,9 +35,7 @@ flat out vec3 sky_color;
 flat out float rainbow_amount;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform float blindness;
 uniform float eyeAltitude;
@@ -82,9 +80,7 @@ uniform float biome_humidity;
 
 uniform float desert_sandstorm;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #if defined WORLD_OVERWORLD
 #include "/lib/atmos/clouds/core.glsl"

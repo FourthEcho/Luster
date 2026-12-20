@@ -224,7 +224,6 @@ vec3 draw_rainbows(
 
 #if defined PROGRAM_DEFERRED0
 #include "/lib/atmos/clouds/common.glsl"
-#include "/lib/atmos/clouds/shadow.glsl"
 
 #endif
 
@@ -254,10 +253,9 @@ vec4 draw_moon(vec3 ray_dir) {
     const float angle = 0.7;
     const mat2 rot = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
 
-    const vec3 lit_color
-        = vec3(MOON_R, MOON_G <= 0.03 ? 0.0 : MOON_G - 0.03, MOON_B);
-    const vec3 glow_color
-        = vec3(MOON_R <= 0.05 ? 0.0 : MOON_R - 0.05, MOON_G, MOON_B);
+    vec3 moon_tint = get_moon_tint();
+    vec3 lit_color = moon_tint;
+    vec3 glow_color = moon_tint;
 
     // Cut out the moon disc.
     float MoV = dot(ray_dir, moon_dir);
@@ -388,7 +386,7 @@ vec3 draw_sky(
     sky += atmosphere;
 
 
-    // Clouds and crepuscular rays
+    // Clouds
 
     sky *= clouds_result.a; // Transmittance
     sky += clouds_result.rgb; // Scattering
@@ -463,13 +461,6 @@ vec4 get_clouds_result(
         result.transmittance
     );
 
-    // Crepuscular rays
-#ifdef CREPUSCULAR_RAYS
-    vec4 crepuscular_rays
-        = draw_crepuscular_rays(colortex8, ray_dir, false, 0.5);
-    clouds_result *= crepuscular_rays.w;
-    clouds_result.rgb += crepuscular_rays.xyz;
-#endif
 
 
 

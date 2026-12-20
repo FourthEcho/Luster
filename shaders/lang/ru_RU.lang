@@ -8,20 +8,29 @@ profile.ultra=§dУльтра
 # Screens
 
 screen.lighting=Освещение
+screen.indirect_light=Непрямой свет
+screen.air_coefficients=Воздушные коэффициенты
+screen.sky=Небо
+screen.volumetric_clouds=Объемные облака
+screen.planar_clouds=Плоские облака
+screen.ozone=Озон
+screen.atmosphere=Атмосфера
 screen.fog=Туман
+screen.terrain=Местность
 screen.water=Вода
 screen.post=Пост-обработка
 screen.misc=Разное
 
 screen.weather=Система ежедневной погоды
 screen.reflections=Отражения
+screen.pom=Отображение параллакса и окклюзии
 screen.light_sources=Источники света
-screen.indirect_light=Непрямой свет
 screen.direct_lighting=Прямое освещение
 screen.exposure=Экспозиция
 screen.box=Контур блоков
-screen.distant_horizons=Далекие горизонты
 screen.developer=Настройки разработчика
+
+screen.distant_horizons=Далекие горизонты
 
 screen.clouds=Облака
 screen.clouds_cumulus=Настройки кучевых облаков
@@ -36,6 +45,7 @@ screen.mie_density=Плотность
 screen.mie_color=Цвет
 screen.sunlight_color=Цвет солнечного света
 screen.moonlight_color=Цвет лунного света
+screen.skylight_color=Цвета мансардного окна
 screen.sunlight_morning=Утро
 screen.sunlight_noon=Полдень
 screen.sunlight_evening=Вечер
@@ -73,18 +83,25 @@ value.INFO.3=§dсделано FourthEcho
 
 # World settings
 
+option.WIND_EFFECTS=Эффекты ветра
+option.WIND_EFFECTS.comment=Заставляет раскачиваться наземные растения и листья на ветру. \n\nЧтобы добавить больше развевающихся блоков, добавьте их в категории 10016, 10017, 10018 или 10019 в файлеshaders/block.properties.
 option.RAIN_OPACITY=Непрозрачность дождя
 option.RAIN_OPACITY.comment=Регулировка непрозрачности частиц дождя
 option.SEA_LEVEL=Уровень моря
 option.SEA_LEVEL.comment=Y-координата моря/суши.\n\n-60.0: Суперплоский после-1.18.\n4.0: Суперплоский до-1.18.\n63.0: Нормальный.
 option.SNOW_OPACITY=Непрозрачность снега
 option.SNOW_OPACITY.comment=Регулировка непрозрачности частиц снега
+
 # Weather
 option.RANDOM_WEATHER_VARIATION=Случайная
+option.RANDOM_WEATHER_VARIATION.comment=Вносит естественные изменения в местные погодные условия.
 option.BIOME_WEATHER_VARIATION=На основе биомов
+option.BIOME_WEATHER_VARIATION.comment=Заставляет погодные условия реагировать на климат текущего биома.
 option.WEATHER_TEMPERATURE_BIAS=Смещение температуры
-option.WEATHER_HUMIDITY_BIAS=Смещение влажности 
+option.WEATHER_HUMIDITY_BIAS=Смещение влажности
 option.WEATHER_WIND_BIAS=Смещение по ветрености
+option.WIND_INTENSITY_OVERRIDE=Интенсивность
+option.WIND_INTENSITY_OVERRIDE.comment=Устанавливает базовую интенсивность ветра, когда случайное изменение отключено. Погодные условия и смещение ветра по-прежнему могут влиять на конечную силу ветра.
 option.WEATHER_TEMPERATURE_VARIATION_SPEED=Скорость изменения температуры
 option.WEATHER_HUMIDITY_VARIATION_SPEED=Скорость изменения влажности
 option.WEATHER_WIND_VARIATION_SPEED=Скорость изменения ветрености
@@ -110,13 +127,77 @@ option.shadowMapResolution=Разрешение теней
 option.shadowDistance=Дальность теней
 option.sunPathRotation=Вращение солнечной траектории
 option.SHADOW_PENUMBRA_SCALE=Мягкость теней
+option.CONTACT_SHADOWS=Контактные тени
+option.CONTACT_SHADOWS.comment=Контактные тени в экранном пространстве от прямого солнечного и лунного света.
 option.SHADOW_PENUMBRA_SCALE.comment=Регулирует мягкость теней
-option.SSS_STEPS=Шагов SSS 
+option.SHADOW_SOFTNESS=Мягкость теней
+option.SHADOW_SOFTNESS.comment=Регулирует общую мягкость отфильтрованных теней.
+option.SSS_STEPS=Шагов SSS
 option.SSS_STEPS.comment=Увеличьте, чтобы уменьшить количество шума на листве и других материалов с подповерхностным рассеиванием (SSS), ценой производительности.
 option.SSS_SHEEN_INTENSITY=Интенсивность блеска SSS
 option.SSS_SHEEN_INTENSITY.comment=Регулирует силу зеркального эффекта блеска на растениях и листьях.
+screen.sss=Подповерхностное рассеяние
+
+screen.sspt_filter_settings=SVGF Filter
+
+option.sspt_res_scale=Непрямое освещение
+option.sspt_res_scale.comment=Рендерит SSPT с уменьшенным разрешением для экономии производительности. Результат фильтруется и масштабируется до полного разрешения.
+value.sspt_res_scale.1=100%
+value.sspt_res_scale.2=50%
+value.sspt_res_scale.3=33%
+value.sspt_res_scale.4=25%
+
+option.sspt_enabled=ССПТ
+option.sspt_enabled.comment=Используйте трассировку пути в экранном пространстве для расчета глобального освещения, затенения небесного света и излучения блоков.\nСильное влияние на производительность.
+option.sspt_full_range_rt=SSPT дальнего действия
+option.sspt_full_range_rt.comment=Отслеживает лучи по всему диапазону глубин, поэтому удаленная геометрия может способствовать отражению света при небольших затратах производительности. Отключите, чтобы сократить диапазон трассировки и улучшить время формирования кадра.
+
+option.sspt_spp=Выборок на пиксель
+option.sspt_spp.comment=Лучи трассируются по пикселям на кадр. Больше лучей снижает шум; временное накопление и фильтр SSPT сглаживают остальное.
+value.sspt_spp.1=1
+value.sspt_spp.2=2
+value.sspt_spp.3=3
+value.sspt_spp.4=4
+value.sspt_spp.5= 5
+value.sspt_spp.6= 6
+value.sspt_spp.7= 7
+value.sspt_spp.8= 8
+
+option.sspt_bounces=Отскакивает
+option.sspt_bounces.comment=Количество отражений света, отслеживаемых на луч. Большее количество отражений делает закрытые помещения ярче и улавливает больше освещения сцены при небольших затратах производительности.
+value.sspt_bounces.1=1
+value.sspt_bounces.2=2
+value.sspt_bounces.3=3
+value.sspt_bounces.4=4
+value.sspt_bounces.5= 5
+value.sspt_bounces.6= 6
+
+option.sspt_emission_distance=Расстояние излучения
+option.sspt_lightmap_blend=Смешивание световых карт
+option.sspt_lightmap_blend.comment=Управляет тем, насколько сильно ванильная карта просвета закрывает окружающую среду небесный свет. 0,00 удаляет ворота и заполняет тени, 1,00 — это спад по умолчанию, 2,00 — ворота в два раза сложнее для более темных закрытых пространств.
+
+option.sspt_emission_distance.comment=Расстояние в блоках, до которого излучающие поверхности добавляют отраженный свет к близлежащей геометрии.
+
+option.pbr_emission_curve=Кривая выбросов
+option.pbr_emission_curve.comment=Формирует кривую излучения LabPBR и OldPBR. Значения выше 1.0 делают слабые излучающие текстуры более тусклыми, а сильные — выделяющимися; ниже 1,0 их выравнивает.
+
+option.sspt_filter=Фильтрация
+option.sspt_filter.comment=Фильтр с учетом границ дисперсии, который удаляет шум SSPT. Рекомендуется продолжать, пока не будет трассироваться много лучей на пиксель.
+option.sspt_max_frames=Макс. временных кадров
+option.sspt_max_frames.comment=Максимальное число кадров в истории фильтра.
+
+option.sspt_filter_radius=Фильтр Радиус
+option.sspt_filter_radius.comment=Радиус ядра каждого прохода. Большие значения сглаживают лучше, но могут разъедать мелкие непрямые тени.
+
+option.sspt_filter_strictness=Строгость фильтра
+option.sspt_filter_strictness.comment=Краевая останавливающая способность фильтра. Более высокие значения сохраняют мелкомасштабное косвенное затенение, но оставляют больше шума.
+
+option.sspt_filter_normal_exp=Нормальная строгость
+option.sspt_filter_normal_exp.comment=Экспонента нормального останавливающего веса края. Более высокие значения усиливают фильтрацию по краям геометрии.
 
 option.VANILLA_AO=Ванильный AO
+option.DSSAO_ENABLED= SSAO
+option.DSSAO_ENABLED.comment=Используется только для мелкомасштабного непрямого затенения при активном SSPT, чтобы компенсировать потерю деталей от фильтра SSPT. Управляет использованием SSAO в качестве запасного варианта при отключённом SSPT.
 option.VANILLA_AO.comment=Встроенная в Майнкрафт окружающая окклюзия
 
 option.SUN_NR=§c▍ §fКрасный
@@ -133,6 +214,9 @@ option.MOON_R=§c▍ §fКрасный
 option.MOON_G=§a▍ §fЗеленый
 option.MOON_B=§9▍ §fСиний
 option.MOON_I=Интенсивность лунного света
+option.SKYLIGHT_R=§c▍ §fКрасный
+option.SKYLIGHT_G=§a▍ §fЗеленый
+option.SKYLIGHT_B=§9▍ §fСиний
 option.SKYLIGHT_I=Интенсивность солнечного света
 option.BOUNCED_LIGHT_I=Сила отраженного солнечного света
 option.BOUNCED_LIGHT_I.comment=Аналитический отскок непрямого освещения\nОтключено, когда включен SSPT.
@@ -149,9 +233,9 @@ option.END_AMBIENT_R=§c▍ §fКрасный
 option.END_AMBIENT_G=§a▍ §fЗеленый
 option.END_AMBIENT_B=§9▍ §fСиний
 option.END_AMBIENT_I=Интенсивность окружающей среды
+option.BLOCKLIGHT_TEMPERATURE=Температура блокировки света
+option.BLOCKLIGHT_TEMPERATURE.comment=Цветовая температура блочного света. Более низкие значения соответствуют более теплому (свет свечей), более высокие значения — более прохладному (дневной свет).
 option.BLOCKLIGHT_I=Сила света от блоков
-
-
 
 suffix.shadowMapResolution=²
 suffix.sunPathRotation=°
@@ -182,12 +266,40 @@ value.shadowDistance.4096.0=256 чанков
 
 option.SUN_ANGULAR_RADIUS=Угол солнца
 option.MOON_ANGULAR_RADIUS=Угол луны
-option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Интенсивность усиления насыщенности атмосферы
-option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=Регулирует интенсивность усиления насыщенности атмосферы
 option.GALAXY=Галактика
 option.GALAXY.comment=Изображение галактики в ночном небе
 option.LIGHTNING_FLASH_INTENSITY=Интенсивность вспышки молнии
+option.LIGHTNING_FLASH_INTENSITY.comment=Регулирует яркость освещения облаков во время вспышек молний.
 option.RAINBOWS=Радуги
+option.TRANSMITTANCE_STEPS=Шаги пропускания
+option.TRANSMITTANCE_STEPS.comment=Количество шагов интегрирования, используемых для запекания справочной таблицы коэффициента пропускания атмосферы. Чем выше, тем плавнее у горизонта за счет времени перезарядки.
+option.MULTISCATTER_STEPS=Шаги мультирассеяния
+option.MULTISCATTER_STEPS.comment=Количество шагов интегрирования, используемых для запекания справочной таблицы атмосферного многократного рассеяния. Чем выше, тем плавнее за счет времени перезарядки.
+option.MULTISCATTER_STRENGTH=Сила мультирассеяния
+option.MULTISCATTER_STRENGTH.comment=Масштабирует количество многократного рассеяния на небе. Более низкие значения затемняют небо, более высокие значения делают его ярче.
+option.SKYVIEW_STEPS=Ступеньки с видом на небо
+option.SKYVIEW_STEPS.comment=Количество шагов луча, используемых для запекания справочных таблиц атмосферного неба. Чем выше, тем плавнее за счет времени перезарядки.
+option.ALTERNATIVE_OZONE_CURVE=Альтернативная кривая озона
+option.ALTERNATIVE_OZONE_CURVE.comment=Вместо кривой по умолчанию используется треугольный озоновый слой. Меняет цвет неба на восходе и закате.
+option.CALCULATE_BOUNCED_LIGHT=Рассчитать отраженный свет
+option.CALCULATE_BOUNCED_LIGHT.comment=Добавляет солнечный свет, отражающийся от поверхности планеты, в таблицу поиска многократного рассеяния.
+option.PLANET_SURFACE_PROXY=Прокси поверхности планеты
+option.PLANET_SURFACE_PROXY.comment=Рендерит освещённую поверхность планеты с френелевским отражением на горизонте ниже линии горизонта, когда включён рендеринг ниже горизонта.
+option.RENDER_BELOW_HORIZON=Небо у земли
+option.RENDER_BELOW_HORIZON.comment=Видимая поверхность планеты за горизонтом
+option.OZONE_DENSITY=Плотность
+option.OZONE_DENSITY.comment=Масштабирует профиль плотности атмосферного озона. Сильно влияет на цвет неба на восходе и закате.
+option.OZONE_COLOR_R=§c▍ §fКрасный
+option.OZONE_COLOR_R.comment=Сила поглощения озона в красном канале. Вместе с зеленым и синим это приближает полосу поглощения Шаппюи.
+option.OZONE_COLOR_G=§a▍ §fЗеленый
+option.OZONE_COLOR_G.comment=Сила поглощения озона в зеленом канале.
+option.OZONE_COLOR_B=§9▍ §fСиний
+option.OZONE_COLOR_B.comment=Сила поглощения озона в синем канале.
+option.RAINBOWS.comment=Отображает радугу, когда погода и солнечный свет позволяют ей появиться.
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY=Интенсивность усиления насыщенности атмосферы
+option.ATMOSPHERE_SATURATION_BOOST_INTENSITY.comment=Регулирует интенсивность усиления насыщенности атмосферы
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Интенсивность обесцвечивания
+option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Отрегулируйте интенсивность обесцвечивания атмосферного дождя.
 
 # Clouds
 option.CLOUDS_CUMULUS=Кучевые облака
@@ -199,9 +311,12 @@ option.CLOUDS_CUMULUS_AMBIENT_STEPS=Шагов окружающего освещ
 option.CLOUDS_CUMULUS_ALTITUDE=Высота
 suffix.CLOUDS_CUMULUS_ALTITUDE=м
 option.CLOUDS_CUMULUS_DEPTH=Толщина
+suffix.CLOUDS_CUMULUS_DEPTH=м
 option.CLOUDS_CUMULUS_DENSITY=Плотность
 option.COVERAGE=Покрытие
 option.COVERAGE.comment=Общее покрытие кучевой облачностью
+option.CLOUDS_CUMULUS_COVERAGE_BIAS=Смещение охвата
+option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=Смещает порог покрытия карты погоды кучевых облаков; отрицательные значения означают больше облаков
 option.CLOUDS_CUMULUS_SIZE=Размер
 option.CLOUDS_CUMULUS_WIND_SPEED=Сила ветра
 suffix.CLOUDS_CUMULUS_WIND_SPEED=м/с
@@ -245,7 +360,7 @@ option.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=Направление ветра
 suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE=°
 
 option.CLOUDS_NOCTILUCENT=Серебристые облака
-
+option.CLOUDS_NOCTILUCENT.comment=Включает высотные серебристые облака.
 
 option.CLOUDS_TEMPORAL_UPSCALING=Временное масштабирование
 option.CLOUDS_AERIAL_PERSPECTIVE_BOOST=Увеличение перспективы с воздуха
@@ -280,9 +395,6 @@ option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH=Степень завитков пер�
 option.CLOUDS_NOCTILUCENT_INTENSITY=Интенсивность
 option.CLOUDS_NOCTILUCENT_RARITY=Редкость
 
-
-
-
 # Fog settings
 
 option.BORDER_FOG=Пограничный туман
@@ -297,10 +409,8 @@ option.OVERWORLD_FOG_INTENSITY=Сила тумана верхнего мира
 option.NETHER_FOG_INTENSITY=Сила тумана нижнего мира
 option.VL=Объемное освещение (VL)
 option.VL.comment=Создает световые волны и переменную плотность тумана
-option.VL_RENDER_SCALE=Масштаб рендеринга VL
 option.AIR_FOG_CLOUDY_NOISE=Облачный туман
 option.AIR_FOG_CLOUDY_NOISE.comment=Едва заметные облачные формы в тумане лучше всего видны утром.\nТребует включённого объемного тумана!
-
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Начало уменьшения Рэлея
@@ -364,12 +474,34 @@ option.AIR_FOG_MIE_ANISOTROPY.comment=Анизотропия прямого ра
 option.AIR_FOG_MIE_SKY_ANISOTROPY=Скай Ми Анизотропия
 option.AIR_FOG_MIE_SKY_ANISOTROPY.comment=Анизотропия прямого рассеяния дымки Ми в градиенте неба.
 
-
 # Materials settings
 
+option.MATERIAL_MAPPING_MODE=Режим отображения материалов
+option.MATERIAL_MAPPING_MODE.comment=Выбор используемых свойств материала. Встроенный Specular использует жестко закодированные значения для некоторых блоков, другие режимы используют карты, предоставленные пакетом ресурсов. Включите «Зеркальное отображение» или «Нормальное отображение», если вы используете пакет ресурсов «PBR».
+value.MATERIAL_MAPPING_MODE.0=Выкл.
+value.MATERIAL_MAPPING_MODE.1=Встроенный зеркальный эффект
+value.MATERIAL_MAPPING_MODE.2=Зеркальное картографирование
+value.MATERIAL_MAPPING_MODE.3=Нормальное отображение
+value.MATERIAL_MAPPING_MODE.4=Зеркальное + Нормали
 option.POM=Отображение параллаксной окклюзии
+option.POM.comment=Включает отображение параллакса-окклюзии для поддерживаемых текстур пакетов ресурсов.
 option.TEXTURE_FORMAT=Формат текстур
 option.TEXTURE_FORMAT.comment=Формат текстуры, используемый пакетом ресурсов. Большинство современных пакетов ресурсов используют LabPBR, в то время как пакеты, предназначенные для работы с SEUS, могут использовать OldPBR
+option.SSS_MODE=Подповерхностное рассеяние
+option.SSS_MODE.comment=Устанавливает режим подповерхностного рассеяния. Hardcoded использует встроенные значения для некоторых блоков (например, листьев), LabPBR использует канал SSS пакетов ресурсов LabPBR, OldPBR использует альфа-канал зеркальных карт OldPBR.
+value.SSS_MODE.0=Выкл.
+value.SSS_MODE.1=Жестко закодировано
+value.SSS_MODE.2=Жестко запрограммировано + LabPBR
+value.SSS_MODE.3=Жестко запрограммировано + OldPBR
+value.SSS_MODE.4=Только LabPBR
+value.SSS_MODE.5=Только старый PBR
+option.WETNESS_MODE=Режим влажности
+option.WETNESS_MODE.comment=Контролирует степень намокания поверхностей во время дождя. Лужи создают лужи в подходящих местах. Повсюду смачивает каждую поверхность, до которой может добраться дождь.
+value.WETNESS_MODE.WETNESS_MODE_OFF=Выкл.
+value.WETNESS_MODE.WETNESS_MODE_PUDDLES=Лужи
+value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=Везде
+option.RAIN_RIPPLE_SPEED=Скорость пульсации
+option.RAIN_RIPPLE_SPEED.comment=Регулирует скорость дождевой ряби, анимирующей поверхность луж.
 option.DIRECTIONAL_LIGHTMAPS=Карты направленного света
 option.DIRECTIONAL_LIGHTMAPS.comment=Свет от блоков и неба будет затронут картами нормалей. Может вызвать некоторые визуальные проблемы из-за ограничений метода
 option.DIRECTIONAL_LIGHTMAPS_INTENSITY=Сила
@@ -383,8 +515,12 @@ option.POM_SHADOW.comment=Самозатенение для POM. Требуют�
 option.POM_SHADOW_SAMPLES=Образцов самозатенения POM
 option.POM_SHADOW_SAMPLES.comment=Регулирует качество параллаксных теней в ущерб производительности
 option.POM_SLOPE_NORMALS=Нормали наклона POM
+option.POM_SLOPE_NORMALS.comment=Аппроксимирует нормаль к поверхности по полю высот на крутых склонах. Рекомендуется для пакетов ресурсов с более низким разрешением.
+option.POM_DEPTH_WRITE=Глубина записи
+option.POM_DEPTH_WRITE.comment=Записывает глубину поверхности, отслеживаемую POM, в буфер глубины, чтобы поверхности параллакса могли быть правильно перекрыты геометрией спереди. Требуется ПОМ.
 option.POM_DISTANCE=Дальность POM
-option.REFRACTIONS=Преломление  
+option.REFRACTIONS=Преломление
+option.REFRACTIONS.comment=Включает или отключает преломления экранного пространства.
 
 suffix.POM_DEPTH=м
 suffix.POM_DISTANCE=м
@@ -431,12 +567,13 @@ value.WATER_TEXTURE.WATER_TEXTURE_VANILLA=Ванильное
 value.WATER_TEXTURE.WATER_TEXTURE_HIGHLIGHT_UNDERGROUND=Подсветка (только под землёй)
 
 option.WATER_WAVES=Включено
+option.WATER_WAVES.comment=Включает анимированные волновые узоры на поверхности воды.
 option.WATER_WAVE_ITERATIONS=Повторения
 option.WATER_WAVE_STRENGTH=Сила
 option.WATER_WAVE_FREQUENCY=Частота
 option.WATER_WAVE_SPEED_STILL=Скорость (Спокойная)
 option.WATER_WAVE_SPEED_FLOWING=Скорость (Текущая)
-option.WATER_WAVE_PERSISTENCE=Стойкость 
+option.WATER_WAVE_PERSISTENCE=Стойкость
 option.WATER_WAVE_LACUNARITY=Лакунарность
 option.WATER_PARALLAX=Параллакс воды
 option.WATER_PARALLAX.comment=Делает волны на воде трехмерными
@@ -460,25 +597,49 @@ option.WATER_SCATTERING_UNDERWATER=Рассеяние - Под водой
 option.BLOOM=Свечение
 option.BLOOM.comment=Эффект мягкого "свечения" вокруг ярких областей и источников света
 option.BLOOM_INTENSITY=Интенсивность
+option.BLOOM_INTENSITY.comment=Определяет, насколько сильно свечение влияет на конечное изображение
 option.BLOOM_SPREAD=Распространение
 option.BLOOM_UPSAMPLING_FILTER=Фильтр увеличения
-option.BLOOM_INTENSITY.comment=Определяет, насколько сильно свечение влияет на конечное изображение
+option.BLOOM_UPSAMPLING_FILTER.comment=Выбор фильтра, используемого при масштабировании эффекта цветения.
+value.BLOOM_UPSAMPLING_FILTER.texture=Билинейный
+value.BLOOM_UPSAMPLING_FILTER.bicubic_filter=Бикубический
+option.BLOOM_SPREAD.comment=Регулирует степень распространения цветения.
 option.DOF=Глубина резкости (DoF)
 option.DOF.comment=Эффект фокусировки камеры - размывает области, находящиеся не в фокусе
-option.DOF_SAMPLES=Образцов DoF
-option.DOF_SAMPLES.comment=Количество отснятых проб для определения глубины резкости. Большее количество отснятых проб приводит к более качественному размытию, но требует большей производительности
 option.MOTION_BLUR=Размытие движения
 option.MOTION_BLUR.comment=Кинематографическое размытие в движении также полезно для сглаживания низкой частоты кадров, но может вызвать укачивание
 option.MOTION_BLUR_INTENSITY=Интенсивность
 option.MOTION_BLUR_INTENSITY.comment=Регулирует силу размытия движения
+option.MOTION_BLUR_SAMPLES=Образцы
+option.MOTION_BLUR_SAMPLES.comment=Количество сэмплов, используемых для размытия в движении. Более высокие значения дают более плавное размытие при более высоких затратах производительности.
+screen.motion_blur=Размытие в движении
 option.VIGNETTE=Виньетка
 option.VIGNETTE.comment=Затемняет края экрана
 option.VIGNETTE_INTENSITY=Интенсивность
 option.VIGNETTE_INTENSITY.comment=Регулирует силу виньетки
+option.VIGNETTE_START=Старт
+option.VIGNETTE_START.comment=Расстояние от центра экрана, где виньетка начинает темнеть
+option.VIGNETTE_END=Конец
+option.VIGNETTE_END.comment=Расстояние от центра экрана, где виньетка достигает полной силы
+option.VIGNETTE_EXPONENT=Экспонента
+option.VIGNETTE_EXPONENT.comment=Регулирует кривую спада виньетки
+screen.vignette=Виньетка
 
-value.DOF_FOCUS.-1.0=Автоматически
+# Framing Tool
 
-
+option.FRAMING_TOOL=Включено
+option.FRAMING_TOOL.comment=Рисует наложение композиции поверх окончательного изображения, чтобы облегчить кадрирование снимков экрана. Это не меняет саму сцену.
+option.FRAMING_THIRDS_GUIDELINES=Рекомендации по третям
+option.FRAMING_THIRDS_GUIDELINES.comment=Рисует сетку по правилу третей на экране
+option.FRAMING_ASPECT_RATIO_GUIDELINES=Рекомендации по соотношению сторон
+option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=Рисует рекомендации по почтовому ящику для распространенных кинематографических соотношений сторон (1,85:1, 2:1 и 2,39:1).
+option.FRAMING_HORIZONTAL_RATIO=Горизонтальное соотношение
+option.FRAMING_HORIZONTAL_RATIO.comment=Устанавливает горизонтальное положение точки кадрирования.
+option.FRAMING_VERTICAL_RATIO=Вертикальное соотношение
+option.FRAMING_VERTICAL_RATIO.comment=Устанавливает вертикальное положение точки кадрирования.
+option.FRAMING_CENTER=Центр
+option.FRAMING_CENTER.comment=Смешивает точку кадрирования с выбранными соотношениями по горизонтали и вертикали (0,0) с точным центром экрана (1,0).
+screen.framing_tool=Инструмент для обрамления
 
 # Color Grading
 
@@ -488,11 +649,19 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 option.PURKINJE_SHIFT=Сдвиг Пуркинье
 option.PURKINJE_SHIFT.comment=Имитирует воздействие слабого освещения на зрение человека, снижая насыщенность всех цветов и затемняя красные оттенки
 option.PURKINJE_SHIFT_INTENSITY=Сила сдвига Пуркинье
+option.PURKINJE_SHIFT_EXPONENT=Экспонента
+option.PURKINJE_SHIFT_EXPONENT.comment=Регулирует скорость наступления сдвига Пуркинье при низком уровне освещенности.
+option.PURKINJE_R=§c▍ §fКрасный оттенок
+option.PURKINJE_G=§a▍ §fЗеленый оттенок
+option.PURKINJE_B=§b▍ §fСиний оттенок
+screen.purkinje_shift=Сдвиг Пуркинье
 
 # Exposure
 
 option.ADVANCED_EXPOSURE=Автоматическая экспозиция
+option.ADVANCED_EXPOSURE.comment=Адаптирует экспозицию к сцене с помощью гистограммы яркости.
 option.LOCAL_EXPOSURE=Местное воздействие
+option.LOCAL_EXPOSURE.comment=Адаптирует экспозицию на пиксель к окружающей области.
 option.AUTO_EXPOSURE_MIN=Минимальная экспозиция
 option.AUTO_EXPOSURE_MAX=Максимальная экспозиция
 option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT=Скорость экспозиции - Увеличение
@@ -502,7 +671,6 @@ option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=Использовать ползу
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=Значение экспозиции интерполируется между минимальной и максимальной экспозицией на основе ползунка яркости в меню настроек видео
 option.HISTOGRAM_BINS=Ячейки гистограммы
 option.HISTOGRAM_TARGET=Целевое значение CDF гистограммы
-
 
 # Misc settings
 
@@ -539,7 +707,7 @@ value.tonemap_right.tonemap_ozius=Озиус
 value.tonemap_right.tonemap_reinhard=Рейнхард
 value.tonemap_right.tonemap_reinhard_jodie=Рейнхард-Джоди
 
-# Distance View 
+# Distance View
 
 option.DISTANCE_VIEW=Включена
 option.DISTANCE_VIEW_METHOD=Метод
@@ -574,6 +742,15 @@ option.NOISE_ON_DH_TERRAIN.comment=Применяет шейдерный шум 
 
 option.END_FOG_INTENSITY=Плотность тумана Энда
 option.END_FOG_INTENSITY.comment=Настраивает плотность объёмного тумана в Энде. Требуется объёмный туман.
+
+option.EMISSION_MODE=Режим излучения
+option.EMISSION_MODE.comment=Выбирает, какие источники излучения используются.
+value.EMISSION_MODE.EMISSION_MODE_OFF=Выкл.
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED=Жестко закодировано
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=Жестко запрограммировано + LabPBR
+value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=Жестко запрограммировано + OldPBR
+value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=Только LabPBR
+value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=Только старый PBR
 screen.fog_mist_coefficients=Туман
 screen.fog_mist_coefficients.comment=Управляет базовой плотностью Тумана, оттенком затухания/рассеяния RGB и альбедо однократного рассеяния.
 screen.fog_mist=Туман
@@ -598,10 +775,42 @@ option.AIR_FOG_MIST_ANISOTROPY=Анизотропия тумана Ми
 option.AIR_FOG_MIST_ANISOTROPY.comment=Управляет смещением прямого рассеяния фазовой функции тумана и аэрозоля.
 option.AIR_FOG_MIST_LIGHTING_STEPS=Этапы освещения туманом
 option.AIR_FOG_MIST_LIGHTING_STEPS.comment=Количество образцов вдоль направления солнца, используемых Advanced Mist Shading. Дополнительные шаги улучшают точность ослабления света за счет дополнительных затрат на производительность.
+
+# Galaxy screen
+
+# Refractions screen
+
+# DOF options
+option.DOF_SAMPLES=Образцов DoF
+option.DOF_SAMPLES.comment=Количество отснятых проб для определения глубины резкости. Большее количество отснятых проб приводит к более качественному размытию, но требует большей производительности
+option.DOF_FOCUS_MODE=Режим фокусировки
+option.DOF_FOCUS_MODE.comment=Выбор способа выбора фокусного расстояния камерой. В ручных режимах используется фиксированное расстояние фокусировки, в режимах яркости фокус смещается с помощью ползунка «Яркость» в меню «Настройки видео».
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=Автоматический
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=Руководство
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=Ручной + Яркость
+value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=Автоматический + Яркость
+option.DOF_FOCUS_DISTANCE=Расстояние фокусировки
+option.DOF_FOCUS_DISTANCE.comment=Фокусное расстояние для глубины резкости в метрах, используемое в режимах ручной фокусировки.
+suffix.DOF_FOCUS_DISTANCE=м
+option.DOF_CHROMATIC_DISPERSION=Хроматическая дисперсия
+option.DOF_CHROMATIC_DISPERSION.comment=Разделяет расфокусированные светлые участки на красную, зеленую и синюю окантовку, имитируя хроматическую аберрацию объектива.
+option.DOF_DISPERSION_SCALE=Хроматическая офсетная шкала
+option.DOF_DISPERSION_SCALE.comment=Управляет тем, насколько далеко расходятся цветовые каналы для хроматической дисперсии глубины резкости.
+option.DOF_SHOW_FOCUS_PLANE=Показать фокальную плоскость
+option.DOF_SHOW_FOCUS_PLANE.comment=Выделяет плоскость фокусировки зеленым оттенком, чтобы вы могли точно видеть, где сфокусирована камера.
+option.DOF_SENSOR_WIDTH=Ширина датчика (мм)
+option.DOF_SENSOR_WIDTH.comment=Ширина сенсора виртуальной камеры в миллиметрах. Более широкие сенсоры обеспечивают меньшую глубину резкости при той же диафрагме; влияет только на глубину резкости.
+suffix.DOF_SENSOR_WIDTH=мм
+option.DOF_FSTOP=F-стоп
+option.DOF_FSTOP.comment=Апертура камеры. Более низкие значения диафрагмы обеспечивают меньшую и более размытую глубину резкости; влияет только на глубину резкости.
+option.DOF_FOCUS_HALFLIFE=Период полураспада фокуса
+option.DOF_FOCUS_HALFLIFE.comment=Насколько быстро камера перефокусируется при изменении расстояния до объекта. Более низкие значения более быстрые; более высокие значения более плавные; влияет только на глубину резкости.
+option.DOF_ANAMORPHIC_STRETCH=Анаморфное растяжение
+option.DOF_ANAMORPHIC_STRETCH.comment=Масштабирует виртуальный датчик по горизонтали. Растягивает расфокусированные блики боке, а также расширяет призраки бликов и ореол, имитируя анаморфотный объектив.
+suffix.DOF_ANAMORPHIC_STRETCH=х
 screen.water_surface=Поверхность воды
 option.WATER_TEXTURE_INTENSITY=Интенсивность
 option.WATER_TEXTURE_INTENSITY.comment=Управляет интенсивностью бликов текстуры воды.
-option.REFRACTIONS.comment=Включает или отключает преломления экранного пространства.
 screen.tonemap_comparison=Сравнение тональных карт
 option.TONEMAP_SPLIT=Положение разделителя
 
@@ -691,218 +900,18 @@ option.TAAU_FXAA_POST_PASS=Пропуск FXAA
 option.TAAU_FXAA_POST_PASS.comment=Применяет дополнительный проход FXAA после TAA(U) для сглаживания оставшихся псевдонимов.
 option.CAS_STRENGTH=Увеличение резкости изображения
 option.CAS_STRENGTH.comment=Управляет силой контрастно-адаптивной резкости, применяемой к окончательному изображению.
-screen.crepuscular_rays=Сумеречные лучи
-option.CREPUSCULAR_RAYS=Включено
-option.CREPUSCULAR_RAYS.comment=Световые валы сквозь облака
-option.CREPUSCULAR_RAYS_INTENSITY=Интенсивность
-option.CREPUSCULAR_RAYS_STEPS_HORIZON=Ступени горизонта
-option.CREPUSCULAR_RAYS_STEPS_ZENITH=Зенитные ступени
+option.TAAU_MIN_SAMPLE_WEIGHT=Минимальный вес выборки
+option.TAAU_MIN_SAMPLE_WEIGHT.comment=Задаёт минимальный вклад текущего кадра для TAAU. Более высокие значения уменьшают шлейфы, но могут усилить мерцание.
+option.TAAU_CONFIDENCE_REJECTION=Отклонение по достоверности
+option.TAAU_CONFIDENCE_REJECTION.comment=Определяет, насколько сильно достоверность реконструкции снижает вклад текущего кадра. Более высокие значения сильнее опираются на историю при низкой достоверности.
+option.TAAU_FLICKER_REDUCTION=Снижение мерцания
+option.TAAU_FLICKER_REDUCTION.comment=Снижает вклад текущего кадра, когда история уверенно находится в пределах окрестности. Более высокие значения уменьшают мерцание, но могут усилить шлейфы.
+option.TAAU_LUMA_REJECTION=Отсечение яркости
+option.TAAU_LUMA_REJECTION.comment=Снижает вклад текущего кадра при резких скачках яркости между кадрами. Помогает уменьшить мерцание листвы и тонких бликовых граней.
+option.TAA_OFFCENTER_REJECTION=Отклонение вне центра
+option.TAA_OFFCENTER_REJECTION.comment=Снижает влияние истории, когда репроекция попадает между центрами пикселей. Более высокие значения улучшают отклик в движении, но могут усилить рябь.
 option.MIN_AMBIENT_I=Минимальный рассеянный свет
 option.MIN_AMBIENT_I.comment=Минимальная яркость рассеянного света в пещерах и тенях.
-screen.air_coefficients=Воздушные коэффициенты
-screen.sky=Небо
-screen.volumetric_clouds=Объемные облака
-screen.planar_clouds=Плоские облака
-screen.ozone=Озон
-screen.atmosphere=Атмосфера
-screen.terrain=Местность
-screen.pom=Отображение параллакса и окклюзии
-screen.skylight_color=Цвета мансардного окна
-option.WIND_EFFECTS=Эффекты ветра
-option.WIND_EFFECTS.comment=Заставляет раскачиваться наземные растения и листья на ветру. \n\nЧтобы добавить больше развевающихся блоков, добавьте их в категории 10016, 10017, 10018 или 10019 в файлеshaders/block.properties.
-option.RANDOM_WEATHER_VARIATION.comment=Вносит естественные изменения в местные погодные условия.
-option.BIOME_WEATHER_VARIATION.comment=Заставляет погодные условия реагировать на климат текущего биома.
-option.WIND_INTENSITY_OVERRIDE=Интенсивность
-option.WIND_INTENSITY_OVERRIDE.comment=Устанавливает базовую интенсивность ветра, когда случайное изменение отключено. Погодные условия и смещение ветра по-прежнему могут влиять на конечную силу ветра.
-option.SHADOW_SOFTNESS=Мягкость теней
-option.SHADOW_SOFTNESS.comment=Регулирует общую мягкость отфильтрованных теней.
-screen.sss=Подповерхностное рассеяние
-screen.sspt_filter_settings=SVGF Filter
-option.sspt_res_scale=Непрямое освещение
-option.sspt_res_scale.comment=Рендерит SSPT с уменьшенным разрешением для экономии производительности. Результат фильтруется и масштабируется до полного разрешения.
-value.sspt_res_scale.1=100%
-value.sspt_res_scale.2=50%
-value.sspt_res_scale.3=33%
-value.sspt_res_scale.4=25%
-option.sspt_enabled=ССПТ
-option.sspt_enabled.comment=Используйте трассировку пути в экранном пространстве для расчета глобального освещения, затенения небесного света и излучения блоков.\nСильное влияние на производительность.
-option.sspt_full_range_rt=SSPT дальнего действия
-option.sspt_full_range_rt.comment=Отслеживает лучи по всему диапазону глубин, поэтому удаленная геометрия может способствовать отражению света при небольших затратах производительности. Отключите, чтобы сократить диапазон трассировки и улучшить время формирования кадра.
-option.sspt_spp=Выборок на пиксель
-option.sspt_spp.comment=Лучи трассируются по пикселям на кадр. Больше лучей снижает шум; временное накопление и фильтр SSPT сглаживают остальное.
-value.sspt_spp.1=1
-value.sspt_spp.2=2
-value.sspt_spp.3=3
-value.sspt_spp.4=4
-value.sspt_spp.5= 5
-value.sspt_spp.6= 6
-option.sspt_bounces=Отскакивает
-option.sspt_bounces.comment=Количество отражений света, отслеживаемых на луч. Большее количество отражений делает закрытые помещения ярче и улавливает больше освещения сцены при небольших затратах производительности.
-value.sspt_bounces.1=1
-value.sspt_bounces.2=2
-value.sspt_bounces.3=3
-value.sspt_bounces.4=4
-value.sspt_bounces.5= 5
-value.sspt_bounces.6= 6
-option.sspt_emission_distance=Расстояние излучения
-option.sspt_lightmap_blend=Смешивание световых карт
-option.sspt_lightmap_blend.comment=Управляет тем, насколько сильно ванильная карта просвета закрывает окружающую среду небесный свет. 0,00 удаляет ворота и заполняет тени, 1,00 — это спад по умолчанию, 2,00 — ворота в два раза сложнее для более темных закрытых пространств.
-option.sspt_emission_distance.comment=Расстояние в блоках, до которого излучающие поверхности добавляют отраженный свет к близлежащей геометрии.
-option.pbr_emission_curve=Кривая выбросов
-option.pbr_emission_curve.comment=Формирует кривую излучения LabPBR и OldPBR. Значения выше 1.0 делают слабые излучающие текстуры более тусклыми, а сильные — выделяющимися; ниже 1,0 их выравнивает.
-option.sspt_filter=Фильтрация
-option.sspt_filter.comment=Фильтр с учетом границ дисперсии, который удаляет шум SSPT. Рекомендуется продолжать, пока не будет трассироваться много лучей на пиксель.
-option.sspt_max_frames=Макс. временных кадров
-option.sspt_max_frames.comment=Максимальное число кадров в истории фильтра.
-option.sspt_filter_radius=Фильтр Радиус
-option.sspt_filter_radius.comment=Радиус ядра каждого прохода. Большие значения сглаживают лучше, но могут разъедать мелкие непрямые тени.
-option.sspt_filter_strictness=Строгость фильтра
-option.sspt_filter_strictness.comment=Краевая останавливающая способность фильтра. Более высокие значения сохраняют мелкомасштабное косвенное затенение, но оставляют больше шума.
-option.sspt_filter_normal_exp=Нормальная строгость
-option.sspt_filter_normal_exp.comment=Экспонента нормального останавливающего веса края. Более высокие значения усиливают фильтрацию по краям геометрии.
-option.SKYLIGHT_R=§c▍ §fКрасный
-option.SKYLIGHT_G=§a▍ §fЗеленый
-option.SKYLIGHT_B=§9▍ §fСиний
-option.BLOCKLIGHT_TEMPERATURE=Температура блокировки света
-option.BLOCKLIGHT_TEMPERATURE.comment=Цветовая температура блочного света. Более низкие значения соответствуют более теплому (свет свечей), более высокие значения — более прохладному (дневной свет).
-option.LIGHTNING_FLASH_INTENSITY.comment=Регулирует яркость освещения облаков во время вспышек молний.
-option.TRANSMITTANCE_STEPS=Шаги пропускания
-option.TRANSMITTANCE_STEPS.comment=Количество шагов интегрирования, используемых для запекания справочной таблицы коэффициента пропускания атмосферы. Чем выше, тем плавнее у горизонта за счет времени перезарядки.
-option.MULTISCATTER_STEPS=Шаги мультирассеяния
-option.MULTISCATTER_STEPS.comment=Количество шагов интегрирования, используемых для запекания справочной таблицы атмосферного многократного рассеяния. Чем выше, тем плавнее за счет времени перезарядки.
-option.MULTISCATTER_STRENGTH=Сила мультирассеяния
-option.MULTISCATTER_STRENGTH.comment=Масштабирует количество многократного рассеяния на небе. Более низкие значения затемняют небо, более высокие значения делают его ярче.
-option.SKYVIEW_STEPS=Ступеньки с видом на небо
-option.SKYVIEW_STEPS.comment=Количество шагов луча, используемых для запекания справочных таблиц атмосферного неба. Чем выше, тем плавнее за счет времени перезарядки.
-option.ALTERNATIVE_OZONE_CURVE=Альтернативная кривая озона
-option.ALTERNATIVE_OZONE_CURVE.comment=Вместо кривой по умолчанию используется треугольный озоновый слой. Меняет цвет неба на восходе и закате.
-option.CALCULATE_BOUNCED_LIGHT=Рассчитать отраженный свет
-option.CALCULATE_BOUNCED_LIGHT.comment=Добавляет солнечный свет, отражающийся от поверхности планеты, в таблицу поиска многократного рассеяния.
-option.RENDER_BELOW_HORIZON=Небо у земли
-option.RENDER_BELOW_HORIZON.comment=Видимая поверхность планеты за горизонтом
-option.OZONE_DENSITY=Плотность
-option.OZONE_DENSITY.comment=Масштабирует профиль плотности атмосферного озона. Сильно влияет на цвет неба на восходе и закате.
-option.OZONE_COLOR_R=§c▍ §fКрасный
-option.OZONE_COLOR_R.comment=Сила поглощения озона в красном канале. Вместе с зеленым и синим это приближает полосу поглощения Шаппюи.
-option.OZONE_COLOR_G=§a▍ §fЗеленый
-option.OZONE_COLOR_G.comment=Сила поглощения озона в зеленом канале.
-option.OZONE_COLOR_B=§9▍ §fСиний
-option.OZONE_COLOR_B.comment=Сила поглощения озона в синем канале.
-option.RAINBOWS.comment=Отображает радугу, когда погода и солнечный свет позволяют ей появиться.
-option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY=Интенсивность обесцвечивания
-option.ATMOSPHERE_RAIN_DESATURATION_INTENSITY.comment=Отрегулируйте интенсивность обесцвечивания атмосферного дождя.
-suffix.CLOUDS_CUMULUS_DEPTH=м
-option.CLOUDS_CUMULUS_COVERAGE_BIAS=Смещение охвата
-option.CLOUDS_CUMULUS_COVERAGE_BIAS.comment=Смещает порог покрытия карты погоды кучевых облаков; отрицательные значения означают больше облаков
-option.CLOUDS_NOCTILUCENT.comment=Включает высотные серебристые облака.
-option.MATERIAL_MAPPING_MODE=Режим отображения материалов
-option.MATERIAL_MAPPING_MODE.comment=Выбор используемых свойств материала. Встроенный Specular использует жестко закодированные значения для некоторых блоков, другие режимы используют карты, предоставленные пакетом ресурсов. Включите «Зеркальное отображение» или «Нормальное отображение», если вы используете пакет ресурсов «PBR».
-value.MATERIAL_MAPPING_MODE.0=Выкл.
-value.MATERIAL_MAPPING_MODE.1=Встроенный зеркальный эффект
-value.MATERIAL_MAPPING_MODE.2=Зеркальное картографирование
-value.MATERIAL_MAPPING_MODE.3=Нормальное отображение
-value.MATERIAL_MAPPING_MODE.4=Зеркальное + Нормали
-option.POM.comment=Включает отображение параллакса-окклюзии для поддерживаемых текстур пакетов ресурсов.
-option.SSS_MODE=Подповерхностное рассеяние
-option.SSS_MODE.comment=Устанавливает режим подповерхностного рассеяния. Hardcoded использует встроенные значения для некоторых блоков (например, листьев), LabPBR использует канал SSS пакетов ресурсов LabPBR, OldPBR использует альфа-канал зеркальных карт OldPBR.
-value.SSS_MODE.0=Выкл.
-value.SSS_MODE.1=Жестко закодировано
-value.SSS_MODE.2=Жестко запрограммировано + LabPBR
-value.SSS_MODE.3=Жестко запрограммировано + OldPBR
-value.SSS_MODE.4=Только LabPBR
-value.SSS_MODE.5=Только старый PBR
-option.WETNESS_MODE=Режим влажности
-option.WETNESS_MODE.comment=Контролирует степень намокания поверхностей во время дождя. Лужи создают лужи в подходящих местах. Повсюду смачивает каждую поверхность, до которой может добраться дождь.
-value.WETNESS_MODE.WETNESS_MODE_OFF=Выкл.
-value.WETNESS_MODE.WETNESS_MODE_PUDDLES=Лужи
-value.WETNESS_MODE.WETNESS_MODE_EVERYWHERE=Везде
-option.RAIN_RIPPLE_SPEED=Скорость пульсации
-option.RAIN_RIPPLE_SPEED.comment=Регулирует скорость дождевой ряби, анимирующей поверхность луж.
-option.POM_SLOPE_NORMALS.comment=Аппроксимирует нормаль к поверхности по полю высот на крутых склонах. Рекомендуется для пакетов ресурсов с более низким разрешением.
-option.POM_DEPTH_WRITE=Глубина записи
-option.POM_DEPTH_WRITE.comment=Записывает глубину поверхности, отслеживаемую POM, в буфер глубины, чтобы поверхности параллакса могли быть правильно перекрыты геометрией спереди. Требуется ПОМ.
-option.WATER_WAVES.comment=Включает анимированные волновые узоры на поверхности воды.
-option.BLOOM_UPSAMPLING_FILTER.comment=Выбор фильтра, используемого при масштабировании эффекта цветения.
-value.BLOOM_UPSAMPLING_FILTER.texture=Билинейный
-value.BLOOM_UPSAMPLING_FILTER.bicubic_filter=Бикубический
-option.BLOOM_SPREAD.comment=Регулирует степень распространения цветения.
-option.MOTION_BLUR_SAMPLES=Образцы
-option.MOTION_BLUR_SAMPLES.comment=Количество сэмплов, используемых для размытия в движении. Более высокие значения дают более плавное размытие при более высоких затратах производительности.
-screen.motion_blur=Размытие в движении
-option.VIGNETTE_START=Старт
-option.VIGNETTE_START.comment=Расстояние от центра экрана, где виньетка начинает темнеть
-option.VIGNETTE_END=Конец
-option.VIGNETTE_END.comment=Расстояние от центра экрана, где виньетка достигает полной силы
-option.VIGNETTE_EXPONENT=Экспонента
-option.VIGNETTE_EXPONENT.comment=Регулирует кривую спада виньетки
-screen.vignette=Виньетка
-option.FRAMING_TOOL=Включено
-option.FRAMING_TOOL.comment=Рисует наложение композиции поверх окончательного изображения, чтобы облегчить кадрирование снимков экрана. Это не меняет саму сцену.
-option.FRAMING_THIRDS_GUIDELINES=Рекомендации по третям
-option.FRAMING_THIRDS_GUIDELINES.comment=Рисует сетку по правилу третей на экране
-option.FRAMING_ASPECT_RATIO_GUIDELINES=Рекомендации по соотношению сторон
-option.FRAMING_ASPECT_RATIO_GUIDELINES.comment=Рисует рекомендации по почтовому ящику для распространенных кинематографических соотношений сторон (1,85:1, 2:1 и 2,39:1).
-option.FRAMING_HORIZONTAL_RATIO=Горизонтальное соотношение
-option.FRAMING_HORIZONTAL_RATIO.comment=Устанавливает горизонтальное положение точки кадрирования.
-option.FRAMING_VERTICAL_RATIO=Вертикальное соотношение
-option.FRAMING_VERTICAL_RATIO.comment=Устанавливает вертикальное положение точки кадрирования.
-option.FRAMING_CENTER=Центр
-option.FRAMING_CENTER.comment=Смешивает точку кадрирования с выбранными соотношениями по горизонтали и вертикали (0,0) с точным центром экрана (1,0).
-screen.framing_tool=Инструмент для обрамления
-option.PURKINJE_SHIFT_EXPONENT=Экспонента
-option.PURKINJE_SHIFT_EXPONENT.comment=Регулирует скорость наступления сдвига Пуркинье при низком уровне освещенности.
-option.PURKINJE_R=§c▍ §fКрасный оттенок
-option.PURKINJE_G=§a▍ §fЗеленый оттенок
-option.PURKINJE_B=§b▍ §fСиний оттенок
-screen.purkinje_shift=Сдвиг Пуркинье
-option.ADVANCED_EXPOSURE.comment=Адаптирует экспозицию к сцене с помощью гистограммы яркости.
-option.LOCAL_EXPOSURE.comment=Адаптирует экспозицию на пиксель к окружающей области.
-option.EMISSION_MODE=Режим излучения
-option.EMISSION_MODE.comment=Выбирает, какие источники излучения используются.
-value.EMISSION_MODE.EMISSION_MODE_OFF=Выкл.
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED=Жестко закодировано
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED_LABPBR=Жестко запрограммировано + LabPBR
-value.EMISSION_MODE.EMISSION_MODE_HARDCODED_OLDPBR=Жестко запрограммировано + OldPBR
-value.EMISSION_MODE.EMISSION_MODE_LABPBR_ONLY=Только LabPBR
-value.EMISSION_MODE.EMISSION_MODE_OLDPBR_ONLY=Только старый PBR
-option.DOF_FOCUS_MODE=Режим фокусировки
-option.DOF_FOCUS_MODE.comment=Выбор способа выбора фокусного расстояния камерой. В ручных режимах используется фиксированное расстояние фокусировки, в режимах яркости фокус смещается с помощью ползунка «Яркость» в меню «Настройки видео».
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO=Автоматический
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL=Руководство
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_MANUAL_PLUS=Ручной + Яркость
-value.DOF_FOCUS_MODE.DOF_FOCUS_MODE_AUTO_PLUS=Автоматический + Яркость
-option.DOF_FOCUS_DISTANCE=Расстояние фокусировки
-option.DOF_FOCUS_DISTANCE.comment=Фокусное расстояние для глубины резкости в метрах, используемое в режимах ручной фокусировки.
-suffix.DOF_FOCUS_DISTANCE=м
-option.DOF_CHROMATIC_DISPERSION=Хроматическая дисперсия
-option.DOF_CHROMATIC_DISPERSION.comment=Разделяет расфокусированные светлые участки на красную, зеленую и синюю окантовку, имитируя хроматическую аберрацию объектива.
-option.DOF_DISPERSION_SCALE=Хроматическая офсетная шкала
-option.DOF_DISPERSION_SCALE.comment=Управляет тем, насколько далеко расходятся цветовые каналы для хроматической дисперсии глубины резкости.
-option.DOF_SHOW_FOCUS_PLANE=Показать фокальную плоскость
-option.DOF_SHOW_FOCUS_PLANE.comment=Выделяет плоскость фокусировки зеленым оттенком, чтобы вы могли точно видеть, где сфокусирована камера.
-option.DOF_SENSOR_WIDTH=Ширина датчика (мм)
-option.DOF_SENSOR_WIDTH.comment=Ширина сенсора виртуальной камеры в миллиметрах. Более широкие сенсоры обеспечивают меньшую глубину резкости при той же диафрагме; влияет только на глубину резкости.
-suffix.DOF_SENSOR_WIDTH=мм
-option.DOF_FSTOP=F-стоп
-option.DOF_FSTOP.comment=Апертура камеры. Более низкие значения диафрагмы обеспечивают меньшую и более размытую глубину резкости; влияет только на глубину резкости.
-option.DOF_FOCUS_HALFLIFE=Период полураспада фокуса
-option.DOF_FOCUS_HALFLIFE.comment=Насколько быстро камера перефокусируется при изменении расстояния до объекта. Более низкие значения более быстрые; более высокие значения более плавные; влияет только на глубину резкости.
-option.DOF_ANAMORPHIC_STRETCH=Анаморфное растяжение
-option.DOF_ANAMORPHIC_STRETCH.comment=Масштабирует виртуальный датчик по горизонтали. Растягивает расфокусированные блики боке, а также расширяет призраки бликов и ореол, имитируя анаморфотный объектив.
-suffix.DOF_ANAMORPHIC_STRETCH=х
-option.DSSAO_ENABLED                   = SSAO
-option.TAAU_MIN_SAMPLE_WEIGHT=Минимальный вес выборки
-option.TAAU_CONFIDENCE_REJECTION=Отклонение по достоверности
-option.TAAU_FLICKER_REDUCTION=Снижение мерцания
-option.TAA_OFFCENTER_REJECTION=Отклонение вне центра
-value.sspt_spp.7                       = 7
-value.sspt_spp.8                       = 8
-option.CONTACT_SHADOWS=Контактные тени
-option.CONTACT_SHADOWS.comment=Контактные тени в экранном пространстве от прямого солнечного и лунного света.
-option.DSSAO_ENABLED.comment=Используется только для мелкомасштабного непрямого затенения при активном SSPT, чтобы компенсировать потерю деталей от фильтра SSPT. Управляет использованием SSAO в качестве запасного варианта при отключённом SSPT.
-option.TAAU_MIN_SAMPLE_WEIGHT.comment=Задаёт минимальный вклад текущего кадра для TAAU. Более высокие значения уменьшают шлейфы, но могут усилить мерцание.
-option.TAAU_CONFIDENCE_REJECTION.comment=Определяет, насколько сильно достоверность реконструкции снижает вклад текущего кадра. Более высокие значения сильнее опираются на историю при низкой достоверности.
-option.TAAU_FLICKER_REDUCTION.comment=Снижает вклад текущего кадра, когда история уверенно находится в пределах окрестности. Более высокие значения уменьшают мерцание, но могут усилить шлейфы.
-option.TAA_OFFCENTER_REJECTION.comment=Снижает влияние истории, когда репроекция попадает между центрами пикселей. Более высокие значения улучшают отклик в движении, но могут усилить рябь.
-option.PLANET_SURFACE_PROXY=Прокси поверхности планеты
-option.PLANET_SURFACE_PROXY.comment=Рендерит освещённую поверхность планеты с френелевским отражением на горизонте ниже линии горизонта, когда включён рендеринг ниже горизонта.
+
+# Extra keys
+value.DOF_FOCUS.-1.0=Автоматически

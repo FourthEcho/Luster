@@ -35,9 +35,7 @@ flat in vec3 moon_dir_fixed;
 flat in vec3 light_dir_fixed;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -105,7 +103,7 @@ const vec3 sky_color = vec3(0.0);
 #include "/lib/atmos/clouds/shadow.glsl"
 #include "/lib/util/lodMod.glsl"
 
-// ---- Weather map ----------------------------------------------------------------
+/* ------ weather map ------ */
 
 // Filtered sample of the Perlin-Worley noise texture
 float vol_noise_pw_cubic(vec2 pos) {

@@ -21,7 +21,7 @@ screen.water                           = Water
 screen.post = Post Processing
 screen.misc                            = Misc
 
-screen.weather                         = Weather 
+screen.weather                         = Weather
 screen.reflections                     = Reflections
 screen.pom                             = Parallax Occlusion Mapping
 screen.light_sources                   = Colors
@@ -132,7 +132,7 @@ option.CONTACT_SHADOWS.comment=Screenspace contact shadows on direct sunlight an
 option.SHADOW_PENUMBRA_SCALE.comment   = Scales the penumbra size used by the variable-penumbra shadow filter.
 option.SHADOW_SOFTNESS                  = Shadow Softness
 option.SHADOW_SOFTNESS.comment          = Adjusts the overall softness of filtered shadows.
-option.SSS_STEPS                       = SSS Steps 
+option.SSS_STEPS                       = SSS Steps
 option.SSS_STEPS.comment               = Increase to reduce noise on foliage and other materials with SSS, at the cost of performance.
 option.SSS_SHEEN_INTENSITY              = Sheen Intensity
 option.SSS_SHEEN_INTENSITY.comment      = Adjusts the strength of the specular sheen effect on plants and leaves.
@@ -171,7 +171,6 @@ value.sspt_bounces.3                   = 3
 value.sspt_bounces.4                   = 4
 value.sspt_bounces.5                   = 5
 value.sspt_bounces.6                   = 6
-
 
 option.sspt_emission_distance          = Emission Distance
 option.sspt_lightmap_blend             = Lightmap Blending
@@ -238,9 +237,6 @@ option.BLOCKLIGHT_TEMPERATURE          = Blocklight Temperature
 option.BLOCKLIGHT_TEMPERATURE.comment  = Color temperature of blocklight. Lower values are warmer (candlelight), higher values are cooler (daylight).
 option.BLOCKLIGHT_I                    = Blocklight Strength
 
-
-
-
 suffix.shadowMapResolution             = ²
 suffix.sunPathRotation                 = °
 
@@ -276,7 +272,7 @@ option.LIGHTNING_FLASH_INTENSITY         = Lightning Flash Intensity
 option.LIGHTNING_FLASH_INTENSITY.comment = Adjusts the brightness of cloud illumination during lightning flashes.
 option.RAINBOWS                        = Rainbows
 option.TRANSMITTANCE_STEPS              = Transmittance Steps
-option.TRANSMITTANCE_STEPS.comment      = Number of integration steps used to bake the atmospheric transmittance lookup table. Higher is smoother near the horizon at the cost of reload time.
+option.TRANSMITTANCE_STEPS.comment      = Number of samples used to integrate the atmospheric transmittance lookup table. Higher values improve integration accuracy at the cost of reload time.
 option.MULTISCATTER_STEPS               = Multiscatter Steps
 option.MULTISCATTER_STEPS.comment       = Number of integration steps used to bake the atmospheric multiple scattering lookup table. Higher is smoother at the cost of reload time.
 option.MULTISCATTER_STRENGTH            = Multiscatter Strength
@@ -366,7 +362,6 @@ suffix.CLOUDS_CUMULUS_CONGESTUS_WIND_ANGLE            = °
 option.CLOUDS_NOCTILUCENT               = Noctilucent Clouds
 option.CLOUDS_NOCTILUCENT.comment = Enables high-altitude noctilucent clouds.
 
-
 option.CLOUDS_TEMPORAL_UPSCALING       = Temporal Upscaling
 option.CLOUDS_AERIAL_PERSPECTIVE_BOOST = Aerial Perspective Boost
 option.CLOUDS_SCALE                    = Scale
@@ -400,9 +395,6 @@ option.CLOUDS_CIRROCUMULUS_CURL_STRENGTH   = Cirrocumulus Curl Strength
 option.CLOUDS_NOCTILUCENT_INTENSITY    = Intensity
 option.CLOUDS_NOCTILUCENT_RARITY       = Rarity
 
-
-
-
 # Fog settings
 
 option.BORDER_FOG                           = Border Fog
@@ -417,10 +409,8 @@ option.OVERWORLD_FOG_INTENSITY              = Overworld Fog Intensity
 option.NETHER_FOG_INTENSITY                 = Nether Fog Intensity
 option.VL                                   = Volumetric Fog
 option.VL.comment                           = Adds light shafts and variable fog density
-option.VL_RENDER_SCALE                      = VL Render Scale
 option.AIR_FOG_CLOUDY_NOISE                 = Cloudy Fog
 option.AIR_FOG_CLOUDY_NOISE.comment         = Subtle cloudy shapes in the fog, best visible in the morning.\nRequires volumetric fog!
-
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START             = Rayleigh Falloff Start
@@ -483,7 +473,6 @@ option.AIR_FOG_MIE_ANISOTROPY            = Fog Mie Anisotropy
 option.AIR_FOG_MIE_ANISOTROPY.comment    = Forward-scattering anisotropy of the Mie fog halo. Higher values produce a tighter, brighter sun halo.
 option.AIR_FOG_MIE_SKY_ANISOTROPY        = Sky Mie Anisotropy
 option.AIR_FOG_MIE_SKY_ANISOTROPY.comment = Forward-scattering anisotropy of the Mie haze in the sky gradient.
-
 
 # Materials settings
 
@@ -590,7 +579,7 @@ option.WATER_PARALLAX                  = Water Parallax
 option.WATER_PARALLAX.comment          = Makes water waves appear 3D
 option.WATER_DISPLACEMENT              = Water Displacement
 option.WATER_DISPLACEMENT.comment      = Similar to how waving leaves work, it makes the water geometry itself wave slightly, so the shore line appears less flat
-option.WATER_WAVES_HEIGHT_VARIATION           = Local Height Variation 
+option.WATER_WAVES_HEIGHT_VARIATION           = Local Height Variation
 option.WATER_WAVES_HEIGHT_VARIATION.comment   = The height of water waves varies in space
 
 option.WATER_ABSORPTION_R              = §c▍ §fRed Absorption
@@ -652,9 +641,6 @@ option.FRAMING_CENTER                  = Center
 option.FRAMING_CENTER.comment          = Blends the framing point from the selected Horizontal and Vertical Ratios (0.0) to the exact screen center (1.0).
 screen.framing_tool                    = Framing Tool
 
-
-
-
 # Color Grading
 
 suffix.GRADE_WHITE_BALANCE             = K
@@ -685,7 +671,6 @@ option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS = Use Brightness Slider
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment = Exposure value interpolates between Minimum Exposure and Maximum Exposure based on the Brightness slider in the Video Settings menu
 option.HISTOGRAM_BINS                        = Histogram Bins
 option.HISTOGRAM_TARGET                      = Histogram Target CDF Value
-
 
 # Misc settings
 
@@ -722,7 +707,7 @@ value.tonemap_right.tonemap_ozius          = Ozius
 value.tonemap_right.tonemap_reinhard       = Reinhard
 value.tonemap_right.tonemap_reinhard_jodie = Reinhard-Jodie
 
-# Distance View 
+# Distance View
 
 option.DISTANCE_VIEW                   = Enabled
 option.DISTANCE_VIEW_METHOD            = Method
@@ -754,10 +739,6 @@ option.DH_OVERDRAW_FADE_LENGTH  = Overdraw Fade Length
 option.DH_OVERDRAW_FADE_LENGTH.comment = Controls the distance over which Distant Horizons terrain fades out at the edge of its overdraw range.
 option.NOISE_ON_DH_TERRAIN      = Noise on DH Terrain
 option.NOISE_ON_DH_TERRAIN.comment = Applies shader noise to Distant Horizons terrain.
-
-
-
-
 
 option.END_FOG_INTENSITY                    = End Fog Intensity
 option.END_FOG_INTENSITY.comment            = Adjusts the density of volumetric fog in The End. Requires Volumetric Fog.
@@ -841,7 +822,7 @@ screen.GRADING_CURVE=Perceptual Curve
 screen.GRADING_SPLIT=Split Toning
 screen.GRADING_SELECTIVE=Selective Color
 screen.ACES=Academy Color (ACES)
-option.DO_COLOR_GRADING=Color Grading
+option.DO_COLOR_GRADING=Color-Grading
 option.DO_COLOR_GRADING.comment=Enables the adjustable color-grading pipeline and its grading controls.
 option.GRADE_BRIGHTNESS=Brightness
 option.GRADE_CONTRAST=Contrast
@@ -929,11 +910,5 @@ option.TAAU_LUMA_REJECTION=Luma Rejection
 option.TAAU_LUMA_REJECTION.comment=Reduces current-frame contribution during sharp frame-to-frame luminance spikes. Helps calm shimmering foliage and thin specular edges.
 option.TAA_OFFCENTER_REJECTION=Off-Center Rejection
 option.TAA_OFFCENTER_REJECTION.comment=Reduces history influence when reprojection lands between pixel centers. Higher values improve motion response but can increase shimmer.
-screen.crepuscular_rays = Crepuscular Rays
-option.CREPUSCULAR_RAYS = Enabled
-option.CREPUSCULAR_RAYS.comment = Light shafts through the clouds
-option.CREPUSCULAR_RAYS_INTENSITY = Intensity
-option.CREPUSCULAR_RAYS_STEPS_HORIZON = Horizon Steps
-option.CREPUSCULAR_RAYS_STEPS_ZENITH = Zenith Steps
 option.MIN_AMBIENT_I              = Minimum Ambient Light
 option.MIN_AMBIENT_I.comment = Minimum ambient light brightness in caves and shadow.

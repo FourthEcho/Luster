@@ -31,9 +31,7 @@ flat out vec3 moon_color;
 flat out vec3 sky_color;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform int worldTime;
 uniform int worldDay;
@@ -73,9 +71,7 @@ uniform float biome_humidity;
 
 uniform float desert_sandstorm;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 
 #if defined WORLD_OVERWORLD

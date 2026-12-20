@@ -24,9 +24,7 @@ layout(location = 1) out vec4 filter_gbuffer;   // view normal, sqrt distance
 
 in vec2 uv;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -61,9 +59,7 @@ uniform mat4 gbufferModelViewInverse;
 uniform mat4 gbufferProjection;
 uniform mat4 gbufferProjectionInverse;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #include "/lib/util/lodMod.glsl"
 #include "/lib/util/math.glsl"
@@ -76,9 +72,7 @@ uniform mat4 gbufferProjectionInverse;
 
 #include "/lib/brdf/hammon.glsl"
 
-// -------------------
-//   Cosine sampling
-// -------------------
+/* ------ cosine sampling ------ */
 
 // Lambertian BRDF sampling without a tangent frame
 vec3 cosine_vector(vec3 vector, vec2 xy) {
@@ -101,9 +95,7 @@ vec3 cosine_vector(vec3 vector, vec2 xy) {
     );
 }
 
-// ----------------------------
-//   Screen-space ray tracing
-// ----------------------------
+/* ------ screen-space ray tracing ------ */
 
 ivec2 full_res_texel(vec2 coord, sampler2D sampler) {
     ivec2 size = textureSize(sampler, 0);
@@ -299,9 +291,7 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
 }
 #endif
 
-// --------------------
-//   Hit surface data
-// --------------------
+/* ------ hit surface data ------ */
 
 void decode_gbuffer_0(
     vec4 gbuffer_data_0,
@@ -394,9 +384,7 @@ vec3 sample_sspt_skylight(vec3 ray_direction, float sky_lightmap) {
 }
 #endif
 
-// ----------------
-//   Path tracing
-// ----------------
+/* ------ path tracing ------ */
 
 vec3 trace_indirect(
     vec3 view_pos,
@@ -600,9 +588,7 @@ vec3 trace_indirect(
     return emission + bounce + skylight;
 }
 
-// ------------
-//   Main
-// ------------
+/* ------ main ------ */
 
 void main() {
     // This pass renders at the sspt buffer resolution; uv spans the screen

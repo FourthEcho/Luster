@@ -35,9 +35,7 @@ flat out vec3 moon_color;
 attribute vec2 mc_midTexCoord;
 #endif
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform float sunAngle;
 uniform float rainStrength;

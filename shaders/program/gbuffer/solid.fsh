@@ -124,9 +124,7 @@ in vec2 uv_local;
 #endif
 
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -570,7 +568,7 @@ void main() {
 
 #if defined PROGRAM_GBUFFERS_TERRAIN && defined POM && defined POM_DEPTH_WRITE
     if (has_pom && pom_depth > 0.0) {
-        // Move the fragment to the surface height traced by POM using Kappa's
+        // Move the fragment to the surface height traced by POM using the
         // perspective depth linearization so it is occluded by geometry in front
         float f = max(tangent_dir.z, 0.00001);
         float pom_dist = pom_depth * rcp(f);

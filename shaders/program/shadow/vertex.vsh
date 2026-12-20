@@ -37,18 +37,14 @@ out vec3 scene_pos;
     flat out vec2 atlas_tile_scale;
 #endif
 
-// --------------
-//   Attributes
-// --------------
+/* ------ attributes ------ */
 
 attribute vec3 at_midBlock;
 attribute vec4 at_tangent;
 attribute vec3 mc_Entity;
 attribute vec2 mc_midTexCoord;
 
-// ------------
-//   Uniforms
-// ------------
+/* ------ uniforms ------ */
 
 uniform sampler2D noisetex;
 
@@ -80,9 +76,7 @@ uniform float time_midnight;
 uniform float biome_temperature;
 uniform float biome_humidity;
 
-// ------------
-//   Includes
-// ------------
+/* ------ includes ------ */
 
 #include "/lib/light/pcss.glsl"
 #include "/lib/vertex/displacement.glsl"
