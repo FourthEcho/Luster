@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=Distancia en bloques hasta la cual las sup
 option.pbr_emission_curve=Curva de emisión
 option.pbr_emission_curve.comment=Da forma a la curva emisiva LabPBR y OldPBR. Los valores superiores a 1,0 hacen que las texturas emisivas débiles se atenúen y las fuertes se destaquen; por debajo de 1,0 los iguala.
 
-option.sspt_filter=Filtrado
-option.sspt_filter.comment=Filtro consciente de bordes guiado por variación que elimina el ruido SSPT. Se recomienda continuar a menos que se tracen muchos rayos por píxel.
+option.SVGF_FILTER=Filtrado
+option.SVGF_FILTER.comment=Filtro consciente de bordes guiado por variación que elimina el ruido SSPT. Se recomienda continuar a menos que se tracen muchos rayos por píxel.
 option.sspt_max_frames=Máximos fotogramas temporales
 option.sspt_max_frames.comment=Número máximo de fotogramas en el historial del filtro.
 
-option.sspt_filter_radius=Radio del filtro
-option.sspt_filter_radius.comment=Radio del núcleo de cada paso atroz. Los valores más grandes suavizan más pero pueden comerse sombras indirectas finas.
+option.SVGF_RAD=Radio del filtro
+option.SVGF_RAD.comment=Radio del núcleo de cada paso atroz. Los valores más grandes suavizan más pero pueden comerse sombras indirectas finas.
 
-option.sspt_filter_strictness=Rigor del filtro
-option.sspt_filter_strictness.comment=Fuerza de frenado del borde del filtro. Los valores más altos preservan las sombras indirectas a pequeña escala pero dejan más ruido.
+option.SVGF_STRICTNESS=Rigor del filtro
+option.SVGF_STRICTNESS.comment=Fuerza de frenado del borde del filtro. Los valores más altos preservan las sombras indirectas a pequeña escala pero dejan más ruido.
 
-option.sspt_filter_normal_exp=Severidad normal
-option.sspt_filter_normal_exp.comment=Exponente del peso de parada del borde de base normal. Los valores más altos mejoran el filtrado en los bordes de la geometría.
+option.SVGF_NORMALEXP=Severidad normal
+option.SVGF_NORMALEXP.comment=Exponente del peso de parada del borde de base normal. Los valores más altos mejoran el filtrado en los bordes de la geometría.
 
 option.VANILLA_AO=AO vainilla
 option.DSSAO_ENABLED= SSAO

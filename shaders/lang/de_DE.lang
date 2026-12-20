@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=Abstand in Blöcken, bis zu dem emittieren
 option.pbr_emission_curve=Emissionskurve
 option.pbr_emission_curve.comment=Formt die Emissionskurve von LabPBR und OldPBR. Werte über 1,0 lassen schwach emittierende Texturen dunkler und starke hervortreten; unter 1,0 gleicht sie aus.
 
-option.sspt_filter=Filtern
-option.sspt_filter.comment=Varianzgeführter kantenbewusster Filter, der SSPT-Rauschen entfernt. Es wird empfohlen, beizubehalten, es sei denn, es werden viele Strahlen pro Pixel verfolgt.
+option.SVGF_FILTER=Filtern
+option.SVGF_FILTER.comment=Varianzgeführter kantenbewusster Filter, der SSPT-Rauschen entfernt. Es wird empfohlen, beizubehalten, es sei denn, es werden viele Strahlen pro Pixel verfolgt.
 option.sspt_max_frames=Maximale Temporal-Frames
 option.sspt_max_frames.comment=Maximale Anzahl an Frames in der Filterhistorie.
 
-option.sspt_filter_radius=Filterradius
-option.sspt_filter_radius.comment=Kernradius jedes atrous Durchgangs. Höhere Werte glätten stärker, können aber feine indirekte Schatten auffressen.
+option.SVGF_RAD=Filterradius
+option.SVGF_RAD.comment=Kernradius jedes atrous Durchgangs. Höhere Werte glätten stärker, können aber feine indirekte Schatten auffressen.
 
-option.sspt_filter_strictness=Filterschärfe
-option.sspt_filter_strictness.comment=Kantenstoppstärke des Filters. Höhere Werte bewahren kleine indirekte Schatten, hinterlassen aber mehr Rauschen.
+option.SVGF_STRICTNESS=Filterschärfe
+option.SVGF_STRICTNESS.comment=Kantenstoppstärke des Filters. Höhere Werte bewahren kleine indirekte Schatten, hinterlassen aber mehr Rauschen.
 
-option.sspt_filter_normal_exp=Normale Strenge
-option.sspt_filter_normal_exp.comment=Exponent des normalbasierten Kantenstoppgewichts. Höhere Werte verschärfen die Filterung über Geometriekanten hinweg.
+option.SVGF_NORMALEXP=Normale Strenge
+option.SVGF_NORMALEXP.comment=Exponent des normalbasierten Kantenstoppgewichts. Höhere Werte verschärfen die Filterung über Geometriekanten hinweg.
 
 option.VANILLA_AO=Vanilla-AO
 option.DSSAO_ENABLED= SSAO

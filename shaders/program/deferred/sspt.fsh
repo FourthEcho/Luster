@@ -36,9 +36,7 @@ uniform sampler2D colortex6;  // AO (ambient occlusion)
 uniform sampler2D colortex19; // emitter radiance + material roughness
 uniform sampler2D colortex20; // material albedo + diffuse weight
 uniform sampler2D colortex27; // pre-albedo direct lighting + F0
-#if defined WORLD_OVERWORLD
 uniform sampler2D colortex4;
-#endif
 
 uniform sampler2D depthtex1;
 
@@ -66,9 +64,7 @@ uniform mat4 gbufferProjectionInverse;
 #include "/lib/util/spaceConversion.glsl"
 #include "/lib/util/encode.glsl"
 #include "/lib/util/color.glsl"
-#if defined WORLD_OVERWORLD
 #include "/lib/atmos/projection.glsl"
-#endif
 
 #include "/lib/brdf/hammon.glsl"
 
@@ -340,10 +336,10 @@ float brdf_weight(
     return hammon_path_weight(roughness, f0, NoL, NoV, NoH, LoV);
 }
 
-#if defined WORLD_OVERWORLD
 const vec3 sspt_skylight_color
     = from_srgb(vec3(SKYLIGHT_R, SKYLIGHT_G, SKYLIGHT_B)) * SKYLIGHT_I;
 
+#if defined WORLD_OVERWORLD
 float sspt_skylight_visibility(float lightmap, float exponent) {
     if (sspt_lightmap_blend <= 0.0) {
         return 1.0;
@@ -354,8 +350,16 @@ float sspt_skylight_visibility(float lightmap, float exponent) {
         exponent * sspt_lightmap_blend
     );
 }
+#endif
 
 vec3 sample_sspt_skylight(vec3 ray_direction, float sky_lightmap) {
+    vec3 ambient_color = texelFetch(
+        colortex4,
+        ivec2(sky_map_res.x, 1),
+        0
+    ).rgb;
+
+#if defined WORLD_OVERWORLD
     vec3 world_direction = normalize(
         mat3(gbufferModelViewInverse) * ray_direction
     );
@@ -365,11 +369,6 @@ vec3 sample_sspt_skylight(vec3 ray_direction, float sky_lightmap) {
     vec3 sky_map_color = texture(
         colortex4,
         project_sky(world_direction)
-    ).rgb;
-    vec3 ambient_color = texelFetch(
-        colortex4,
-        ivec2(sky_map_res.x, 1),
-        0
     ).rgb;
 
     vec3 sky_radiance = mix(
@@ -381,8 +380,17 @@ vec3 sample_sspt_skylight(vec3 ray_direction, float sky_lightmap) {
         * (0.5 + 0.5 * ground_visibility);
 
     return sky_radiance * sspt_skylight_color;
-}
+#elif defined WORLD_NETHER
+    // Match world-1/deferred5.fsh ambient brightening and desaturation.
+    vec3 nether_ambient = 16.0
+        * mix(ambient_color, vec3(dot(ambient_color, luminance_weights_rec2020)), 0.5);
+    return nether_ambient * sspt_skylight_color * rcp_pi;
+#elif defined WORLD_END
+    return ambient_color * sspt_skylight_color * rcp_pi;
+#else
+    return vec3(0.0);
 #endif
+}
 
 /* ------ path tracing ------ */
 
@@ -563,12 +571,10 @@ vec3 trace_indirect(
                     break;
                 }
             } else {
-#if defined WORLD_OVERWORLD
                 skylight += sample_sspt_skylight(
                     ray_direction,
                     hit_sky_lightmap
                 ) * contribution;
-#endif
                 break;
             }
         }
@@ -583,7 +589,7 @@ vec3 trace_indirect(
     // Pre-exposure traced emitter channel feeds the lightmap gate
     raw_emitter = emission;
 
-    emission *= 2.718281828459045 * 12.05064701634555;
+    emission *= (7.0 / 128.0) * 2.718281828459045 * 12.05064701634555 * BLOCKLIGHT_I;
 
     return emission + bounce + skylight;
 }
@@ -691,9 +697,8 @@ void main() {
     float emitter_max = max_of(raw_emitter);
     float emitter_avg = dot(raw_emitter, vec3(1.0 / 3.0));
     float surface_emission = max_of(max0(emission_data.rgb));
-    const float scene_to_emitter_scale = 128.0 / 7.0;
     float lightmap_fade = clamp01(
-        1.0 - max(mix(emitter_max, emitter_avg, 0.41), surface_emission) * scene_to_emitter_scale
+        1.0 - max(mix(emitter_max, emitter_avg, 0.41), surface_emission)
     );
     float lightmap_gate = pow(blocklight_level, 5.0)
         * sqr(contact_ao) * sspt_lightmap_blend * lightmap_fade;

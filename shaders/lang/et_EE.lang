@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=Kaugus plokkides, milleni kiirgavad pinnad
 option.pbr_emission_curve=Emissioonikõver
 option.pbr_emission_curve.comment=Kujundab LabPBR ja OldPBR emissioonikõverat. Väärtused üle 1,0 muudavad nõrgad kiirgavad tekstuurid tuhmimaks ja tugevad paistavad silma; alla 1.0 ühtlustab need.
 
-option.sspt_filter=Filtreerimine
-option.sspt_filter.comment=Variatsiooniga juhitav servatundlik filter, mis eemaldab SSPT-müra. Soovitatav on jätkata, kui ei jälgita palju kiiri piksli kohta.
+option.SVGF_FILTER=Filtreerimine
+option.SVGF_FILTER.comment=Variatsiooniga juhitav servatundlik filter, mis eemaldab SSPT-müra. Soovitatav on jätkata, kui ei jälgita palju kiiri piksli kohta.
 option.sspt_max_frames=Max ajutised kaadrid
 option.sspt_max_frames.comment=Filti ajaloo maksimaalne kaadrite arv.
 
-option.sspt_filter_radius=Filtri raadius
-option.sspt_filter_radius.comment=Iga atrouse läbimise tuuma raadius. Suuremad väärtused siluvad rohkem, kuid võivad süüa peeneid kaudseid varje.
+option.SVGF_RAD=Filtri raadius
+option.SVGF_RAD.comment=Iga atrouse läbimise tuuma raadius. Suuremad väärtused siluvad rohkem, kuid võivad süüa peeneid kaudseid varje.
 
-option.sspt_filter_strictness=Filtri rangus
-option.sspt_filter_strictness.comment=Filtri servade pidurdamise tugevus. Kõrgemad väärtused säilitavad väikesemahulise kaudse varju, kuid jätavad rohkem müra.
+option.SVGF_STRICTNESS=Filtri rangus
+option.SVGF_STRICTNESS.comment=Filtri servade pidurdamise tugevus. Kõrgemad väärtused säilitavad väikesemahulise kaudse varju, kuid jätavad rohkem müra.
 
-option.sspt_filter_normal_exp=Tavaline rangus
-option.sspt_filter_normal_exp.comment=Normaalpõhise servapeatusraskuse eksponent. Kõrgemad väärtused teravdavad geomeetria servade filtreerimist.
+option.SVGF_NORMALEXP=Tavaline rangus
+option.SVGF_NORMALEXP.comment=Normaalpõhise servapeatusraskuse eksponent. Kõrgemad väärtused teravdavad geomeetria servade filtreerimist.
 
 option.VANILLA_AO=Vanill AO
 option.DSSAO_ENABLED= SSAO

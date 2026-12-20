@@ -20,9 +20,9 @@
 
 #include "/lib/util/color.glsl"
 
-const vec3 redstone_torch_emission_color = vec3(1.15, 0.0, 0.0);
-const vec3 torch_lantern_emission_color = vec3(1.0, 0.26, 0.03);
-const vec3 soul_emission_color = vec3(0.45, 0.72, 1.0);
+const vec3 redstone_torch_emission_color = vec3(1.0, 0.3, 0.1);
+const vec3 torch_lantern_emission_color = vec3(1.0, 0.55, 0.18);
+const vec3 soul_emission_color = vec3(0.26, 0.42, 1.0);
 
 // Albedo-derived emitter chroma, with saturation from the albedo itself
 vec3 get_emitter_lum_color(vec3 albedo) {
@@ -55,8 +55,8 @@ const vec3[48] emitter_colors = vec3[48](
     vec3(1.00, 0.57, 0.30) * 12.0, // Medium golden light
     vec3(0.45, 0.73, 1.00) * 6.0,  // Soul lights
     vec3(0.45, 0.73, 1.00) * 14.0, // Beacon
-    vec3(0.75, 1.00, 0.83) * 3.0,  // Sculk
     vec3(0.75, 1.00, 0.83) * 1.0,  // End portal frame
+    vec3(0.75, 1.00, 0.83) * 3.0,  // Sculk
     vec3(0.60, 0.10, 1.00) * 2.5,  // Pink glow
     vec3(0.75, 1.00, 0.50) * 1.0,  // Sea pickle
     vec3(1.00, 0.50, 0.25) * 4.0,  // Nether plants
@@ -107,23 +107,23 @@ float get_emitter_brightness(int material_id) {
 
     // Classic emission scales, mapped onto the per-block table
     switch (index) {
-        case 0:  return 200.0; // strong white
-        case 1:  return 160.0; // medium white
-        case 2:  return 80.0;  // weak white
-        case 31: return 10.0;  // very dim
-        case 3:  return 120.0; // strong golden / torch
-        case 4:  return 120.0; // medium golden
-        case 5:  return 120.0; // weak golden
-        case 6:  return 20.0;  // redstone
-        case 7:  return 80.0;  // lava / fire
-        case 9:  return 20.0;  // brewing stand
-        case 11: return 60.0;  // soul
-        case 12: return 80.0;  // beacon
-        case 13: return 20.0;  // dim fire
-        case 14: return 120.0; // copper
+        case 0:  return 320.0; // strong white
+        case 1:  return 260.0; // medium white
+        case 2:  return 130.0; // weak white
+        case 31: return 20.0;  // very dim
+        case 3:  return 200.0; // strong golden / torch
+        case 4:  return 200.0; // medium golden
+        case 5:  return 200.0; // weak golden
+        case 6:  return 35.0;  // redstone
+        case 7:  return 140.0; // lava / fire
+        case 9:  return 35.0;  // brewing stand
+        case 11: return 100.0; // soul
+        case 12: return 130.0; // beacon
+        case 13: return 35.0;  // dim fire
+        case 14: return 200.0; // copper
     }
 
-    return 80.0; // extra emitters
+    return 130.0; // extra emitters
 }
 
 
@@ -158,7 +158,7 @@ int get_emission_id(int material_id) {
         case 43: return 11; // Soul lights
         case 44: return 3;  // Beacon
         case 45: return 4;  // End portal frame
-        case 46: return 4;  // Sculk and ominous trial spawner
+        case 46: return 3;  // Sculk and ominous trial spawner
         case 47: return 3;  // Spawner, dragon head
         case 49: return 4;  // Nether plants (crimson/warped fungus)
         case 51: return 2;  // Ochre froglight
@@ -204,18 +204,18 @@ int get_emission_id(int material_id) {
 
 float get_emission_scale(int emission_id) {
     switch (emission_id) {
-        case 1: return 200.0;
-        case 2: return 160.0;
-        case 3: return 80.0;
-        case 4: return 10.0;
-        case 10: return 120.0;
-        case 11: return 260.0;
-        case 12: return 80.0;
-        case 13: return 20.0;
-        case 14: return 120.0;
-        case 15: return 370.0; // redstone torch, saturated red
+        case 1: return 320.0;
+        case 2: return 260.0;
+        case 3: return 130.0;
+        case 4: return 20.0;
+        case 10: return 200.0;
+        case 11: return 100.0;
+        case 12: return 140.0;
+        case 13: return 35.0;
+        case 14: return 200.0;
+        case 15: return 200.0; // redstone torch
     }
-    return 80.0;
+    return 130.0;
 }
 
 vec3 get_block_emitter_color(int material_id, vec3 albedo) {
@@ -272,7 +272,7 @@ float get_block_emitter_brightness(int material_id) {
     }
 
     if (material_id >= 32 && material_id <= 79) {
-        return 80.0;
+        return 130.0;
     }
 
     return 0.0;
@@ -312,30 +312,30 @@ vec3 get_emission_radiance(
 #endif
 
     switch (emission_id) {
-        case 1: return emission_albedo * 200.0;
-        case 2: return emission_albedo * 160.0;
-        case 3: return emission_albedo * 80.0;
-        case 4: return emission_albedo * 10.0;
+        case 1: return emission_albedo * 320.0;
+        case 2: return emission_albedo * 260.0;
+        case 3: return emission_albedo * 130.0;
+        case 4: return emission_albedo * 20.0;
         case 10:
-            return torch_lantern_emission_color * 120.0 * emitter_lum;
+            return torch_lantern_emission_color * 200.0 * emitter_lum;
         case 11:
-            return soul_emission_color * 260.0 * emitter_lum;
+            return soul_emission_color * 100.0 * emitter_lum;
         case 12:
-            return vec3(1.0, 0.45, 0.12) * 80.0 * emitter_lum;
+            return vec3(1.0, 0.45, 0.12) * 140.0 * emitter_lum;
         case 13:
-            return vec3(1.0, 0.45, 0.12) * 20.0 * emitter_lum;
+            return vec3(1.0, 0.45, 0.12) * 35.0 * emitter_lum;
         case 14:
-            return vec3(0.40, 1.00, 0.50) * 120.0 * emitter_lum;
+            return vec3(0.40, 1.00, 0.50) * 200.0 * emitter_lum;
         case 15:
-            return redstone_torch_emission_color * 370.0 * emitter_lum;
+            return redstone_torch_emission_color * 200.0 * emitter_lum;
     }
 
 #if EMISSION_MODE == EMISSION_MODE_HARDCODED
     return vec3(0.0);
 #elif EMISSION_MODE == EMISSION_MODE_HARDCODED_LABPBR || EMISSION_MODE == EMISSION_MODE_HARDCODED_OLDPBR
-    return albedo * texture_emission * 80.0;
+    return albedo * texture_emission * 130.0;
 #else
-    return emission_albedo * 80.0;
+    return emission_albedo * 130.0;
 #endif
 }
 
@@ -361,12 +361,11 @@ vec3 get_sspt_emission_radiance(
     ));
 
     int emission_id = get_emission_id(material_id);
-    const float emitter_to_scene_scale = 7.0 / 128.0;
     return get_emission_radiance(
         emission_id,
         albedo_709,
         texture_emission
-    ) * rec709_to_rec2020 * emitter_to_scene_scale;
+    ) * rec709_to_rec2020;
 #endif
 }
 

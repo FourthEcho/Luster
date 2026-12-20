@@ -544,7 +544,8 @@ vec3 get_diffuse_lighting(
 
     // Skylight
 
-    // Skylight is handled analytically; SSPT contributes bounce and emission.
+#if !defined SSPT_ACTIVE
+    // Skylight is handled analytically when SSPT is off; SSPT handles it on ray misses.
     lighting += get_sky_lighting(
         material,
         bent_normal,
@@ -554,6 +555,7 @@ vec3 get_diffuse_lighting(
         directional_lighting,
         directional_visibility
     );
+#endif
 
     // Blocklight
 

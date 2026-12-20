@@ -174,7 +174,7 @@ vec4 atrous(ivec2 texel, const int size) {
 
     vec3 variance_std = sqrt(variance[1]);
     vec3 sigma_l = 1.0 / (
-        sigma_mul * sspt_filter_strictness * sigma_dist_mul
+        sigma_mul * SVGF_STRICTNESS * sigma_dist_mul
             * max(variance_std, vec3(1e-3))
         + sigma_bias * sigma_dist_mul
     );
@@ -192,7 +192,7 @@ vec4 atrous(ivec2 texel, const int size) {
         outlier_factor
     );
 
-    float normal_exp = mix(2.0, 8.0, clamp01(frames / 8.0)) * sspt_filter_normal_exp;
+    float normal_exp = mix(2.0, 8.0, clamp01(frames / 8.0)) * SVGF_NORMALEXP;
 
     // Fixed taps with emitter guides keep fine highlights from smearing
     ivec2 tap_offset = ivec2(0);
@@ -216,7 +216,7 @@ vec4 atrous(ivec2 texel, const int size) {
     float total_variance = center_color.a * sqr(center_weight);
     float total_weight_sq = sqr(center_weight);
 
-    const int r = int(sspt_filter_radius);
+    const int r = int(SVGF_RAD);
     for (int y = -r; y <= r; ++y) {
         for (int x = -r; x <= r; ++x) {
             ivec2 p = texel + ivec2(x, y) * size + tap_offset;
@@ -473,7 +473,7 @@ void main() {
     vec3 emitter_radiance = max0(texelFetch(
         colortex19, ivec2(gl_FragCoord.xy), 0
     ).rgb);
-    vec3 self_emission = emitter_radiance * (tau * rcp(pi));
+    vec3 self_emission = emitter_radiance * ((7.0 / 128.0) * tau * rcp(pi));
 
     vec3 final_color = base_color
         + material.rgb * (indirect + self_emission);

@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=Distância em blocos até a qual as superf
 option.pbr_emission_curve=Curva de Emissão
 option.pbr_emission_curve.comment=Modela a curva emissiva LabPBR e OldPBR. Valores acima de 1,0 tornam as texturas emissivas fracas mais escuras e as fortes se destacam; abaixo de 1,0 os equilibra.
 
-option.sspt_filter=Filtragem
-option.sspt_filter.comment=Filtro com reconhecimento de borda guiado por variação que remove ruído SSPT. Recomendado continuar, a menos que trace muitos raios por pixel.
+option.SVGF_FILTER=Filtragem
+option.SVGF_FILTER.comment=Filtro com reconhecimento de borda guiado por variação que remove ruído SSPT. Recomendado continuar, a menos que trace muitos raios por pixel.
 option.sspt_max_frames=Máximo de frames temporais
 option.sspt_max_frames.comment=Número máximo de frames no histórico do filtro.
 
-option.sspt_filter_radius=Raio do filtro
-option.sspt_filter_radius.comment=Raio do núcleo de cada passagem atrosa. Valores maiores suavizam mais, mas podem consumir sombras indiretas finas.
+option.SVGF_RAD=Raio do filtro
+option.SVGF_RAD.comment=Raio do núcleo de cada passagem atrosa. Valores maiores suavizam mais, mas podem consumir sombras indiretas finas.
 
-option.sspt_filter_strictness=Rigor do filtro
-option.sspt_filter_strictness.comment=Força de parada de borda do filtro. Valores mais altos preservam o sombreamento indireto em pequena escala, mas deixam mais ruído.
+option.SVGF_STRICTNESS=Rigor do filtro
+option.SVGF_STRICTNESS.comment=Força de parada de borda do filtro. Valores mais altos preservam o sombreamento indireto em pequena escala, mas deixam mais ruído.
 
-option.sspt_filter_normal_exp=Rigor Normal
-option.sspt_filter_normal_exp.comment=Expoente do peso de parada da borda com base normal. Valores mais altos tornam a filtragem mais nítida nas arestas da geometria.
+option.SVGF_NORMALEXP=Rigor Normal
+option.SVGF_NORMALEXP.comment=Expoente do peso de parada da borda com base normal. Valores mais altos tornam a filtragem mais nítida nas arestas da geometria.
 
 option.VANILLA_AO=AO do Minecraft
 option.DSSAO_ENABLED= SSAO

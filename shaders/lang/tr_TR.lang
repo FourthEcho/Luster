@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=Yayıcı yüzeylerin yakındaki geometriye
 option.pbr_emission_curve=Emisyon Eğrisi
 option.pbr_emission_curve.comment=LabPBR ve OldPBR salım eğrisini şekillendirir. 1,0'ın üzerindeki değerler, zayıf yayıcı dokuların soluklaşmasını ve güçlü olanların öne çıkmasını sağlar; 1,0'ın altı onları eşitler.
 
-option.sspt_filter=Filtreleme
-option.sspt_filter.comment=SSPT gürültüsünü ortadan kaldıran varyans yönlendirmeli kenar duyarlı filtre. Piksel başına çok sayıda ışın izlenmediği sürece devam edilmesi önerilir.
+option.SVGF_FILTER=Filtreleme
+option.SVGF_FILTER.comment=SSPT gürültüsünü ortadan kaldıran varyans yönlendirmeli kenar duyarlı filtre. Piksel başına çok sayıda ışın izlenmediği sürece devam edilmesi önerilir.
 option.sspt_max_frames=Maks Geçici Kare
 option.sspt_max_frames.comment=Filtre geçmişinde tutulan maksimum kare sayısı.
 
-option.sspt_filter_radius=Filtre Yarıçapı
-option.sspt_filter_radius.comment=Her atröz geçişin çekirdek yarıçapı. Daha büyük değerler daha fazla yumuşatır ancak ince dolaylı gölgeleri tüketebilir.
+option.SVGF_RAD=Filtre Yarıçapı
+option.SVGF_RAD.comment=Her atröz geçişin çekirdek yarıçapı. Daha büyük değerler daha fazla yumuşatır ancak ince dolaylı gölgeleri tüketebilir.
 
-option.sspt_filter_strictness=Filtre Katılığı
-option.sspt_filter_strictness.comment=Filtrenin kenar durdurma gücü. Daha yüksek değerler küçük ölçekli dolaylı gölgelemeyi korur ancak daha fazla gürültü bırakır.
+option.SVGF_STRICTNESS=Filtre Katılığı
+option.SVGF_STRICTNESS.comment=Filtrenin kenar durdurma gücü. Daha yüksek değerler küçük ölçekli dolaylı gölgelemeyi korur ancak daha fazla gürültü bırakır.
 
-option.sspt_filter_normal_exp=Normal Sıkılık
-option.sspt_filter_normal_exp.comment=Normal tabanlı kenar durdurma ağırlığının üssü. Daha yüksek değerler geometri kenarları boyunca filtrelemeyi keskinleştirir.
+option.SVGF_NORMALEXP=Normal Sıkılık
+option.SVGF_NORMALEXP.comment=Normal tabanlı kenar durdurma ağırlığının üssü. Daha yüksek değerler geometri kenarları boyunca filtrelemeyi keskinleştirir.
 
 option.VANILLA_AO=Vanilya AO
 option.DSSAO_ENABLED= SSAO

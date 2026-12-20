@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=Afstand in blokken tot waar emitterende op
 option.pbr_emission_curve=Emissiecurve
 option.pbr_emission_curve.comment=Vormt de emissiecurve van LabPBR en OldPBR. Waarden boven de 1,0 zorgen ervoor dat zwakke emissieve texturen zwakker worden en sterke opvallen; onder de 1,0 worden ze gelijkmatiger.
 
-option.sspt_filter=Filteren
-option.sspt_filter.comment=Variantiegeleid randbewust filter dat SSPT-ruis verwijdert. Aanbevolen om door te gaan, tenzij er veel stralen per pixel worden gevolgd.
+option.SVGF_FILTER=Filteren
+option.SVGF_FILTER.comment=Variantiegeleid randbewust filter dat SSPT-ruis verwijdert. Aanbevolen om door te gaan, tenzij er veel stralen per pixel worden gevolgd.
 option.sspt_max_frames=Max tijdelijke frames
 option.sspt_max_frames.comment=Maximaal aantal frames in de filtergeschiedenis.
 
-option.sspt_filter_radius=Filterradius
-option.sspt_filter_radius.comment=Kernelradius van elke atrous pass. Grotere waarden verzachten meer, maar kunnen fijne indirecte schaduwen opeten.
+option.SVGF_RAD=Filterradius
+option.SVGF_RAD.comment=Kernelradius van elke atrous pass. Grotere waarden verzachten meer, maar kunnen fijne indirecte schaduwen opeten.
 
-option.sspt_filter_strictness=Filter strengheid
-option.sspt_filter_strictness.comment=Randstopkracht van het filter. Hogere waarden behouden kleinschalige indirecte schaduwen, maar laten meer ruis achter.
+option.SVGF_STRICTNESS=Filter strengheid
+option.SVGF_STRICTNESS.comment=Randstopkracht van het filter. Hogere waarden behouden kleinschalige indirecte schaduwen, maar laten meer ruis achter.
 
-option.sspt_filter_normal_exp=Normale striktheid
-option.sspt_filter_normal_exp.comment=Exponent van het normaal gebaseerde randremgewicht. Hogere waarden verscherpen de filtering over de randen van de geometrie.
+option.SVGF_NORMALEXP=Normale striktheid
+option.SVGF_NORMALEXP.comment=Exponent van het normaal gebaseerde randremgewicht. Hogere waarden verscherpen de filtering over de randen van de geometrie.
 
 option.VANILLA_AO=Vanille AO
 option.DSSAO_ENABLED= SSAO

@@ -693,7 +693,7 @@ Material material_from(
                         if (material_mask == 46u) { // 46
 #ifdef HARDCODED_EMISSION
                             // Sculk
-                            material.emission = 0.2 * material.albedo
+                            material.emission = 0.5 * material.albedo
                                 * isolate_hue(hsl, 200.0, 40.0)
                                 * smoothstep(0.5, 0.7, hsl.z)
                                 * (1.0

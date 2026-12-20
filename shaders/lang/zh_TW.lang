@@ -181,19 +181,19 @@ option.sspt_emission_distance.comment=发射表面向附近几何体添加反射
 option.pbr_emission_curve=发射曲线
 option.pbr_emission_curve.comment=塑造 LabPBR 和 OldPBR 发射曲线。高于 1.0 的值会使弱发射纹理变暗，而强发射纹理会突出；低于 1.0 则使它们趋于平衡。
 
-option.sspt_filter=过滤
-option.sspt_filter.comment=方差引导边缘感知滤波器可消除 SSPT 噪声。建议继续使用，除非每个像素跟踪许多光线。
+option.SVGF_FILTER=过滤
+option.SVGF_FILTER.comment=方差引导边缘感知滤波器可消除 SSPT 噪声。建议继续使用，除非每个像素跟踪许多光线。
 option.sspt_max_frames=最大時間幀數
 option.sspt_max_frames.comment=濾鏡歷史中保留的最大幀數。
 
-option.sspt_filter_radius=过滤半径
-option.sspt_filter_radius.comment=每个孔道的核半径。较大的值更平滑，但会消耗精细的间接阴影。
+option.SVGF_RAD=过滤半径
+option.SVGF_RAD.comment=每个孔道的核半径。较大的值更平滑，但会消耗精细的间接阴影。
 
-option.sspt_filter_strictness=过滤严格度
-option.sspt_filter_strictness.comment=滤波器的边缘停止强度。较高的值可以保留小规模的间接阴影，但会留下更多的噪点。
+option.SVGF_STRICTNESS=过滤严格度
+option.SVGF_STRICTNESS.comment=滤波器的边缘停止强度。较高的值可以保留小规模的间接阴影，但会留下更多的噪点。
 
-option.sspt_filter_normal_exp=正常严格
-option.sspt_filter_normal_exp.comment=基于法线的边缘停止权重的指数。较高的值会锐化几何边缘的过滤。
+option.SVGF_NORMALEXP=正常严格
+option.SVGF_NORMALEXP.comment=基于法线的边缘停止权重的指数。较高的值会锐化几何边缘的过滤。
 
 option.VANILLA_AO=原版 AO
 option.DSSAO_ENABLED= SSAO
