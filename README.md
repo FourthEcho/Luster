@@ -22,7 +22,7 @@ A realistic shaderpack yet with a stylized edge.
 * Procedural realistic skybox with multiple cloud layers
 * Froxel based volumetric fog and mist
 * Ray-marched atmosphere (following Hillaire's multiple scattering approach)
-* Random per-day and daytime driven weather parameters controlling clouds and fog
+* Random per-day and biome driven weather parameters controlling clouds and fog
 * LabPBR and oldPBR resource pack support
 * Screen-space reflections
 * Various optional camera effects
