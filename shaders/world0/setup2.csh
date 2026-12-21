@@ -39,12 +39,6 @@ const int MULTI_SCATTER_DIRECTION_SQRT_COUNT = 5;
 // Extinction becomes tiny at the top of the atmosphere, so the global eps
 // (1e-6) is far too coarse for the analytic step integral.
 const float MULTI_SCATTER_EXTINCTION_EPS = 1e-15;
-// Offset the LUT's ground row by 1% of the atmosphere thickness, matching
-// Hillaire's reference. This avoids integrating the ground singularity.
-const float MULTI_SCATTER_ALTITUDE_OFFSET = ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET;
-// World-space offset used to avoid self-shadowing at the planet surface.
-const float MULTI_SCATTER_SURFACE_OFFSET = ATMOS_SURFACE_OFFSET;
-
 const float MULTI_SCATTER_PLANET_RADIUS = ATMOS_PLANET_RADIUS;
 const float MULTI_SCATTER_INNER_RADIUS = ATMOS_INNER_RADIUS;
 const float MULTI_SCATTER_ATMOSPHERE_RADIUS = ATMOS_OUTER_RADIUS;
@@ -56,7 +50,7 @@ const float MULTI_SCATTER_MIE_ALBEDO = ATMOS_MIE_ALBEDO;
 // color tint in the atmosphere LUT.
 // Spectral land albedo (mean ~0.18), matching Bruneton's vec3 ground_albedo
 // instead of a single grey scalar.
-const vec3 MULTI_SCATTER_GROUND_ALBEDO = vec3(0.19, 0.18, 0.17);
+const vec3 MULTI_SCATTER_GROUND_ALBEDO = vec3(0.015, 0.02, 0.05);
 
 const vec3 MULTI_SCATTER_RAYLEIGH_COEFFICIENT = ATMOS_RAYLEIGH_COEFFICIENT;
 const vec3 MULTI_SCATTER_MIE_COEFFICIENT = ATMOS_MIE_COEFFICIENT;
@@ -70,7 +64,7 @@ float multi_scatter_ozone_density(float altitude_km) {
 }
 
 vec3 multi_scatter_density(float radius) {
-    float altitude = max(radius - MULTI_SCATTER_PLANET_RADIUS, 0.0);
+    float altitude = radius - MULTI_SCATTER_PLANET_RADIUS;
 
     vec2 rayleigh_mie = exp(
         -altitude
@@ -80,7 +74,7 @@ vec3 multi_scatter_density(float radius) {
         )
     );
 
-    float ozone = multi_scatter_ozone_density(altitude * 1e-3);
+    float ozone = multi_scatter_ozone_density(max(altitude, 0.0) * 1e-3);
 
     return vec3(rayleigh_mie, ozone);
 }
@@ -102,17 +96,6 @@ vec3 multi_scatter_transmittance_to_sun(vec3 position, vec3 sun_dir) {
         position,
         sun_dir
     );
-}
-
-float multi_scatter_earth_shadow(vec3 position, vec3 sun_dir) {
-    vec3 up = normalize(position);
-    vec2 roots = intersect_sphere(
-        position + up * MULTI_SCATTER_SURFACE_OFFSET,
-        sun_dir,
-        MULTI_SCATTER_PLANET_RADIUS
-    );
-
-    return roots.x >= 0.0 ? 0.0 : 1.0;
 }
 
 float multi_scatter_nearest_positive_root(vec2 roots) {
@@ -163,14 +146,11 @@ vec3 multi_scatter_integrate(
 
     vec3 luminance = vec3(0.0);
     vec3 throughput = vec3(1.0);
-    float previous_distance = 0.0;
+    // Integrate the full ray with equal-length segments and midpoint samples.
+    float step_length = t_max / float(MULTI_SCATTER_INTEGRATION_STEPS);
 
     for (int i = 0; i < MULTI_SCATTER_INTEGRATION_STEPS; ++i) {
-        // Midpoint sample each equal-length integration segment.
-        float distance_along_ray = t_max
-            * (float(i) + 0.5) / float(MULTI_SCATTER_INTEGRATION_STEPS);
-        float step_length = distance_along_ray - previous_distance;
-        previous_distance = distance_along_ray;
+        float distance_along_ray = (float(i) + 0.5) * step_length;
 
         vec3 position
             = world_position + world_direction * distance_along_ray;
@@ -182,10 +162,9 @@ vec3 multi_scatter_integrate(
 
         vec3 transmittance_to_sun
             = multi_scatter_transmittance_to_sun(position, sun_direction);
-        float earth_shadow = multi_scatter_earth_shadow(position, sun_direction);
 
         vec3 single_scattering
-            = earth_shadow * transmittance_to_sun * scattering * uniform_phase;
+            = transmittance_to_sun * scattering * uniform_phase;
 
         vec3 integrated_single_scattering
             = (single_scattering - single_scattering * sample_transmittance)
@@ -248,13 +227,11 @@ void main() {
         from_sub_uvs_to_unit(uv.y, float(MULTI_SCATTER_LUT_RES.y))
     );
     float mu_s = uv.x * 2.0 - 1.0;
-    float altitude_normalized
-        = clamp(uv.y + MULTI_SCATTER_ALTITUDE_OFFSET, 0.0, 1.0);
-    float radius = MULTI_SCATTER_PLANET_RADIUS
-        + altitude_normalized
-            * (MULTI_SCATTER_ATMOSPHERE_RADIUS
-                - MULTI_SCATTER_PLANET_RADIUS
-                - MULTI_SCATTER_SURFACE_OFFSET);
+    float radius = mix(
+        MULTI_SCATTER_PLANET_RADIUS,
+        MULTI_SCATTER_ATMOSPHERE_RADIUS,
+        clamp(uv.y, 0.0, 1.0)
+    );
 
     vec3 sun_direction
         = vec3(0.0, mu_s, sqrt(max(0.0, 1.0 - mu_s * mu_s)));
@@ -324,8 +301,7 @@ void main() {
 
         // Sum all scattering orders as a geometric series.
         vec3 multiple_scattering = average_luminance
-            / (vec3(1.0)
-               - min(average_multi_scattering, vec3(0.999)));
+            / max(vec3(1.0) - average_multi_scattering, vec3(eps));
 
         // The alpha channel stores the averaged multiple-scattering fraction
         // f_ms for diagnostics / future de-duplication. The skyview bake

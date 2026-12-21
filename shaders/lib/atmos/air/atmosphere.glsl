@@ -42,8 +42,7 @@ const ivec2 transmittance_res = ATMOS_TRANSMITTANCE_LUT_RES;
 // Keep lookup-coordinate mapping in sync with the 256x128 sun/moon SkyView LUTs.
 const ivec2 skyview_res = ivec2(256, 128);
 
-uniform sampler2D atmosphere_skyview_lut_sun_sampler;
-uniform sampler2D atmosphere_skyview_lut_moon_sampler;
+uniform sampler2D atmosphere_skyview_lut_sampler;
 uniform sampler3D atmosphere_aerial_perspective_lut_sampler;
 
 // Atmosphere boundaries
@@ -80,7 +79,7 @@ vec3 atmosphere_post_processing(vec3 atmosphere) {
 
 // Camera radius used by the skyview LUTs.
 float atmosphere_view_height(float eye_altitude) {
-#if defined(RENDER_BELOW_HORIZON)
+#if defined(RENDER_BELOW_HORIZON) || defined(PLANET_SURFACE_PROXY)
     // Keep the camera just above the surface for below-horizon rays, using
     // Hillaire's 1 cm offset instead of a 1 m floor.
     return planet_radius + max(eye_altitude - SEA_LEVEL, ATMOS_SURFACE_OFFSET);
@@ -89,113 +88,32 @@ float atmosphere_view_height(float eye_altitude) {
 #endif
 }
 
-// Inverse of the skyview LUT parameterisation (Hillaire 2020).
-vec2 atmosphere_skyview_uv(vec3 ray_dir, vec3 light_dir, float view_height) {
-    float view_zenith_cos = clamp(dot(ray_dir, vec3(0.0, 1.0, 0.0)), -1.0, 1.0);
-
-#if !defined RENDER_BELOW_HORIZON
-    // Fold downward views into the sky half's horizon row. There is no
-    // separate below-horizon field to stitch, so no seam line can appear.
-    const float horizon_mu = 0.0;
-    float below_horizon = smoothstep(
-        0.0, 0.04, horizon_mu - view_zenith_cos
-    );
-    view_zenith_cos = mix(view_zenith_cos, horizon_mu, below_horizon);
+// Symmetric 0-degree altitude, full 360-degree azimuth skyview LUT mapping.
+vec2 atmosphere_skyview_uv(vec3 ray_dir) {
+#if !defined(RENDER_BELOW_HORIZON) && !defined(PLANET_SURFACE_PROXY)
+    ray_dir.y = max(ray_dir.y, 0.0);
 #endif
+    vec2 projected_dir = length(ray_dir.xz) > 1e-6
+        ? normalize(ray_dir.xz)
+        : vec2(0.0, -1.0);
 
-    float vhorizon = sqrt(
-        max((view_height - planet_radius) * (view_height + planet_radius), 0.0)
+    float azimuth_angle = pi + atan(projected_dir.x, -projected_dir.y);
+    float altitude_angle = half_pi - fast_acos(clamp(ray_dir.y, -1.0, 1.0));
+
+    vec2 coord = vec2(
+        azimuth_angle * rcp(tau),
+        0.5 + 0.5 * sign(altitude_angle) * sqrt((2.0 / pi) * abs(altitude_angle))
     );
-    float cos_beta = clamp(vhorizon / view_height, -1.0, 1.0);
-    float beta = acos(cos_beta);
-    float zenith_horizon_angle = pi - beta;
 
-    float coord;
-    if (view_zenith_cos < -cos_beta) { // Ray intersects the ground
-        coord = (acos(view_zenith_cos) - zenith_horizon_angle) / max(beta, eps);
-        coord = sqrt(clamp(coord, 0.0, 1.0));
-        coord = coord * 0.5 + 0.5;
-    } else {
-        coord = acos(view_zenith_cos) / zenith_horizon_angle;
-        coord = 1.0 - coord;
-        coord = sqrt(clamp(coord, 0.0, 1.0));
-        coord = 1.0 - coord;
-        coord *= 0.5;
-    }
-
-    vec3 up = vec3(0.0, 1.0, 0.0);
-    vec3 side = cross(up, ray_dir);
-    float side_length_sq = dot(side, side);
-    // At the zenith/nadir the cross product is zero. Use a stable fallback
-    // axis instead of normalizing a zero vector and feeding NaNs to the LUT.
-    side = side_length_sq > 1e-8
-        ? side * inversesqrt(side_length_sq)
-        : vec3(0.0, 0.0, 1.0);
-    vec3 forward = normalize(cross(side, up));
-    vec2 light_on_plane = vec2(dot(light_dir, forward), dot(light_dir, side));
-    float light_view_cos = length(light_on_plane) > 1e-5
-        ? normalize(light_on_plane).x
-        : 1.0;
-    float u = sqrt(clamp(-light_view_cos * 0.5 + 0.5, 0.0, 1.0));
-
-    // Constrain to valid sub-texel coordinates, matching Hillaire's
-    // SkyViewLutParamsToUv, so the zenith/horizon edge cannot show a seam.
     return vec2(
-        from_unit_to_sub_uvs(u, float(skyview_res.x)),
-        from_unit_to_sub_uvs(coord, float(skyview_res.y))
+        from_unit_to_sub_uvs(coord.x, float(skyview_res.x)),
+        from_unit_to_sub_uvs(coord.y, float(skyview_res.y))
     );
 }
 
-// Samples the Hillaire skyview LUT for one light. The LUT stores the
-// single + multiple scattering radiance for unit light illuminance.
-vec3 atmosphere_skyview(
-    sampler2D lut,
-    vec3 ray_dir,
-    vec3 light_dir,
-    float view_height
-) {
-    vec2 uv = atmosphere_skyview_uv(ray_dir, light_dir, view_height);
-
-#if defined(RENDER_BELOW_HORIZON)
-    vec2 res = vec2(skyview_res);
-    vec2 texel = 1.0 / res;
-
-    vec2 position = res * uv;
-    vec2 center_position = floor(position - 0.5) + 0.5;
-    vec2 f = position - center_position;
-    vec2 f2 = f * f;
-    vec2 f3 = f * f2;
-
-    const float sharpness = 0.5;
-    vec2 w0 = -sharpness * f3 + 2.0 * sharpness * f2 - sharpness * f;
-    vec2 w1 = (2.0 - sharpness) * f3 - (3.0 - sharpness) * f2 + 1.0;
-    vec2 w2 = -(2.0 - sharpness) * f3 + (3.0 - 2.0 * sharpness) * f2 + sharpness * f;
-    vec2 w3 = sharpness * f3 - sharpness * f2;
-
-    vec2 w12 = w1 + w2;
-    vec2 tc12 = texel * (center_position + w2 / w12);
-    vec2 tc0 = texel * (center_position - 1.0);
-    vec2 tc3 = texel * (center_position + 2.0);
-
-    float y_min = uv.y < 0.5 ? 0.5 * texel.y : 0.5 + 0.5 * texel.y;
-    float y_max = uv.y < 0.5 ? 0.5 - 0.5 * texel.y : 1.0 - 0.5 * texel.y;
-    tc0.y = clamp(tc0.y, y_min, y_max);
-    tc12.y = clamp(tc12.y, y_min, y_max);
-    tc3.y = clamp(tc3.y, y_min, y_max);
-
-    vec4 color
-        = vec4(texture(lut, vec2(tc12.x, tc0.y)).rgb, 1.0) * (w12.x * w0.y)
-        + vec4(texture(lut, vec2(tc0.x, tc12.y)).rgb, 1.0) * (w0.x * w12.y)
-        + vec4(texture(lut, vec2(tc12.x, tc12.y)).rgb, 1.0) * (w12.x * w12.y)
-        + vec4(texture(lut, vec2(tc3.x, tc12.y)).rgb, 1.0) * (w3.x * w12.y)
-        + vec4(texture(lut, vec2(tc12.x, tc3.y)).rgb, 1.0) * (w12.x * w3.y);
-
-    vec3 result = max(color.rgb / color.a, vec3(0.0));
-#else
-    vec3 result = max(catmull_rom_filter_fast_rgb(lut, uv, 0.5), vec3(0.0));
-#endif
-
-    return result;
+vec3 atmosphere_skyview(vec3 ray_dir) {
+    vec2 uv = atmosphere_skyview_uv(ray_dir);
+    return max(textureLod(atmosphere_skyview_lut_sampler, uv, 0.0).rgb, vec3(0.0));
 }
 
 uniform sampler2D atmosphere_transmittance_lut_sampler;
@@ -204,22 +122,44 @@ vec2 atmosphere_transmittance_uv(float mu, float r) {
     return atmos_transmittance_uv(mu, r);
 }
 
+// Analytic Chapman approximation (http://www.thetenthplanet.de/archives/4519).
+float chapman_function_approx(float x, float cos_theta) {
+    float c = sqrt(half_pi * x);
+
+    if (cos_theta >= 0.0) {
+        return c / ((c - 1.0) * cos_theta + 1.0);
+    } else {
+        float sin_theta = sqrt(clamp(1.0 - sqr(cos_theta), 0.0, 1.0));
+        return c / ((c - 1.0) * cos_theta - 1.0)
+            + 2.0 * c * exp(x - x * sin_theta) * sqrt(sin_theta);
+    }
+}
+
 vec3 atmosphere_transmittance(float mu, float r) {
-    if (r > atmosphere_outer_radius) {
-        // Outside the atmosphere, a ray that does not re-enter the shell is clear.
-        return intersect_sphere(mu, r, atmosphere_outer_radius).x < 0.0
-            ? vec3(1.0)
-            : vec3(0.0);
-    }
-    if (mu < 0.0 && r <= planet_radius) {
-        return vec3(0.0);
-    }
-    if (intersect_sphere(mu, r, planet_radius).x >= 0.0) {
+    if (intersect_sphere(mu, max(r, planet_radius + 10.0), planet_radius).x >= 0.0) {
         return vec3(0.0);
     }
 
-    vec2 uv = atmosphere_transmittance_uv(mu, r);
-    return texture(atmosphere_transmittance_lut_sampler, uv).rgb;
+    float altitude = max(r - planet_radius, 0.0);
+    vec2 scale_heights = vec2(ATMOS_RAYLEIGH_SCALE_HEIGHT, ATMOS_MIE_SCALE_HEIGHT);
+    vec2 density = exp(-altitude / scale_heights);
+
+    vec2 airmass = scale_heights * density;
+    float chapman_r = chapman_function_approx(r / scale_heights.x, mu);
+    float chapman_m = chapman_function_approx(r / scale_heights.y, mu);
+    airmass.x *= chapman_r;
+    airmass.y *= chapman_m;
+
+    // The analytic Chapman approximation covers Rayleigh and Mie only.
+    // Ozone remains included in the baked transmittance LUT.
+    return clamp(
+        exp(-(
+            air_rayleigh_coefficient * airmass.x
+            + air_mie_coefficient * airmass.y
+        )),
+        vec3(0.0),
+        vec3(1.0)
+    );
 }
 
 vec3 atmosphere_transmittance(vec3 ray_origin, vec3 ray_dir) {
@@ -239,22 +179,7 @@ vec3 atmosphere_scattering(
     vec3 moon_dir,
     float view_height
 ) {
-    vec3 sun_atmosphere = atmosphere_post_processing(
-        atmosphere_skyview(
-            atmosphere_skyview_lut_sun_sampler,
-            ray_dir,
-            sun_dir,
-            view_height
-        )
-    ) * sun_color;
-    vec3 moon_atmosphere = atmosphere_skyview(
-        atmosphere_skyview_lut_moon_sampler,
-        ray_dir,
-        moon_dir,
-        view_height
-    ) * moon_color;
-
-    return sun_atmosphere + moon_atmosphere;
+    return atmosphere_post_processing(atmosphere_skyview(ray_dir));
 }
 
 vec3 atmosphere_transmittance_between_points(vec3 a, vec3 b) {
@@ -274,13 +199,17 @@ vec3 atmosphere_transmittance_between_points(vec3 a, vec3 b) {
     }
 
     vec3 direction = normalize(p2 - p1);
-    vec3 transmittance_p1 = atmosphere_transmittance(p1, direction);
-    vec3 transmittance_p2 = atmosphere_transmittance(p2, direction);
-    return clamp(
-        transmittance_p1 / max(transmittance_p2, vec3(1e-6)),
-        vec3(0.0),
-        vec3(1.0)
+    vec3 transmittance_p1 = atmos_sample_transmittance(
+        atmosphere_transmittance_lut_sampler,
+        p1,
+        direction
     );
+    vec3 transmittance_p2 = atmos_sample_transmittance(
+        atmosphere_transmittance_lut_sampler,
+        p2,
+        direction
+    );
+    return transmittance_p1 / transmittance_p2;
 }
 
 mat2x3 atmosphere_aerial_perspective(

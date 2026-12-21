@@ -150,7 +150,7 @@ const float centerDepthSmoothHalflife = DOF_FOCUS_HALFLIFE;
   #define TRANSMITTANCE_STEPS 32 // [16 24 32 40 48 64 96 128]
   #define MULTISCATTER_STEPS 8 // [4 6 8 10 12 16 20]
   #define MULTISCATTER_STRENGTH 1.00 // [0.00 0.10 0.20 0.30 0.40 0.50 0.60 0.70 0.80 0.90 1.00 1.10 1.20 1.30 1.40 1.50 1.60 1.80 2.00]
-  #define SKYVIEW_STEPS 64 // [16 24 32 48 64 96]
+  #define SKYVIEW_STEPS 20 // [8 12 16 20 24 32 48 64 96]
 
 /* ------ aerial perspective ------ */
 

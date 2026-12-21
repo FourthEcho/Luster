@@ -23,7 +23,6 @@
 
 const ivec2 ATMOS_TRANSMITTANCE_LUT_RES = ivec2(256, 64);
 const ivec2 ATMOS_MULTI_SCATTER_LUT_RES = ivec2(32, 32);
-const float ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET = 0.01;
 
 const float ATMOS_PLANET_RADIUS = 6371e3;
 const float ATMOS_INNER_RADIUS = ATMOS_PLANET_RADIUS - 5e3;
@@ -61,39 +60,21 @@ float atmos_ozone_density(float altitude_km) {
 #endif
 }
 
-// Horizon-warped (Bruneton/Hillaire) transmittance LUT UV parameterization.
+// Linear transmittance LUT UV parameterization.
 vec2 atmos_transmittance_uv(float mu, float r) {
-    const float H = sqrt(
-        max(
-            ATMOS_OUTER_RADIUS * ATMOS_OUTER_RADIUS
-                - ATMOS_INNER_RADIUS * ATMOS_INNER_RADIUS,
-            0.0
-        )
+    vec2 uv = vec2(
+        mu * 0.5 + 0.5,
+        linear_step(ATMOS_INNER_RADIUS, ATMOS_OUTER_RADIUS, r)
     );
-    float rho = sqrt(max(r * r - ATMOS_INNER_RADIUS * ATMOS_INNER_RADIUS, 0.0));
-    float d = intersect_sphere(mu, r, ATMOS_OUTER_RADIUS).y;
-    float d_min = ATMOS_OUTER_RADIUS - r;
-    float d_max = rho + H;
     return vec2(
-        get_uv_from_unit_range(
-            clamp((d - d_min) / max(d_max - d_min, eps), 0.0, 1.0),
-            ATMOS_TRANSMITTANCE_LUT_RES.x
-        ),
-        get_uv_from_unit_range(
-            clamp(rho / max(H, eps), 0.0, 1.0),
-            ATMOS_TRANSMITTANCE_LUT_RES.y
-        )
+        from_unit_to_sub_uvs(uv.x, float(ATMOS_TRANSMITTANCE_LUT_RES.x)),
+        from_unit_to_sub_uvs(uv.y, float(ATMOS_TRANSMITTANCE_LUT_RES.y))
     );
 }
 
 vec3 atmos_sample_transmittance(sampler2D lut, vec3 position, vec3 light_dir) {
     float r = length(position);
     float mu = dot(position / r, light_dir);
-
-    // Planet occlusion: rays through the solid planet carry no light.
-    if (intersect_sphere(mu, r, ATMOS_PLANET_RADIUS).x >= 0.0) {
-        return vec3(0.0);
-    }
 
     return textureLod(lut, atmos_transmittance_uv(mu, r), 0.0).rgb;
 }
@@ -102,12 +83,10 @@ vec4 atmos_sample_multiscatter(sampler2D lut, vec3 position, vec3 light_dir) {
     float r = length(position);
     float mu_s = dot(position / r, light_dir);
 
-    float altitude = clamp(
-        (r - ATMOS_PLANET_RADIUS)
-            / (ATMOS_OUTER_RADIUS - ATMOS_PLANET_RADIUS - ATMOS_SURFACE_OFFSET)
-            - ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET,
-        0.0,
-        1.0
+    float altitude = linear_step(
+        ATMOS_PLANET_RADIUS,
+        ATMOS_OUTER_RADIUS,
+        r
     );
 
     vec2 uv = vec2(mu_s * 0.5 + 0.5, altitude);

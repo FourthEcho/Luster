@@ -42,8 +42,8 @@ const vec3 TRANSMITTANCE_MIE_COEFFICIENT = ATMOS_MIE_COEFFICIENT;
 const vec3 TRANSMITTANCE_OZONE_COEFFICIENT = ATMOS_OZONE_COEFFICIENT;
 
 vec3 transmittance_extinction(float radius) {
-    float altitude = max(radius - TRANSMITTANCE_PLANET_RADIUS, 0.0);
-    float altitude_km = altitude * 1e-3;
+    float altitude = radius - TRANSMITTANCE_PLANET_RADIUS;
+    float altitude_km = max(altitude, 0.0) * 1e-3;
 
     float rayleigh_density = exp(-altitude / TRANSMITTANCE_RAYLEIGH_SCALE_HEIGHT);
     float mie_density = exp(-altitude / TRANSMITTANCE_MIE_SCALE_HEIGHT);
@@ -58,40 +58,16 @@ void main() {
     ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
     if (any(greaterThanEqual(pixel, TRANSMITTANCE_LUT_RES))) return;
 
-    // Bruneton/Hillaire horizon-warped parameterization: concentrates texels
-    // near the horizon and avoids interpolating across planet occlusion.
+    // Linear parameterization matching atmos_transmittance_uv().
     vec2 uv = (vec2(pixel) + 0.5) / vec2(TRANSMITTANCE_LUT_RES);
-    float x_mu = clamp(
-        (uv.x - 0.5 / float(TRANSMITTANCE_LUT_RES.x))
-            / (1.0 - 1.0 / float(TRANSMITTANCE_LUT_RES.x)),
-        0.0,
-        1.0
+    float x_mu = from_sub_uvs_to_unit(uv.x, float(TRANSMITTANCE_LUT_RES.x));
+    float x_r = from_sub_uvs_to_unit(uv.y, float(TRANSMITTANCE_LUT_RES.y));
+    float mu = clamp(x_mu * 2.0 - 1.0, -1.0, 1.0);
+    float radius = mix(
+        TRANSMITTANCE_INNER_RADIUS,
+        TRANSMITTANCE_ATMOSPHERE_RADIUS,
+        clamp(x_r, 0.0, 1.0)
     );
-    float x_r = clamp(
-        (uv.y - 0.5 / float(TRANSMITTANCE_LUT_RES.y))
-            / (1.0 - 1.0 / float(TRANSMITTANCE_LUT_RES.y)),
-        0.0,
-        1.0
-    );
-    const float H = sqrt(
-        max(
-            TRANSMITTANCE_ATMOSPHERE_RADIUS * TRANSMITTANCE_ATMOSPHERE_RADIUS
-                - TRANSMITTANCE_INNER_RADIUS * TRANSMITTANCE_INNER_RADIUS,
-            0.0
-        )
-    );
-    float rho = H * x_r;
-    float radius = sqrt(rho * rho + TRANSMITTANCE_INNER_RADIUS * TRANSMITTANCE_INNER_RADIUS);
-    float d_min = TRANSMITTANCE_ATMOSPHERE_RADIUS - radius;
-    float d_max = rho + H;
-    float d = d_min + x_mu * (d_max - d_min);
-    float mu = (d == 0.0)
-        ? 1.0
-        : clamp(
-            (H * H - rho * rho - d * d) / (2.0 * radius * d),
-            -1.0,
-            1.0
-        );
 
     vec3 ray_origin = vec3(0.0, radius, 0.0);
     vec3 ray_direction = vec3(

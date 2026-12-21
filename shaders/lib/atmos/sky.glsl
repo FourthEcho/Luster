@@ -401,7 +401,7 @@ vec3 draw_sky(
             linear_step(1.0, 0.95, clouds_result.w))
     );
 
-#if !defined RENDER_BELOW_HORIZON
+#if !defined(RENDER_BELOW_HORIZON) && !defined(PLANET_SURFACE_PROXY)
     // Below-horizon sky is sampled from the horizon band, which reads greyer
     // than the upper sky. Ramp in a saturation boost so it stays blue.
     // Fade the blue boost out as the sun sets; at night the horizon band is

@@ -22,7 +22,7 @@
 // into the valid [0.5/res, 1 - 0.5/res] interior so derivatives at LUT edges
 // cannot create seams (notably at the zenith).
 float from_unit_to_sub_uvs(float u, float resolution) {
-    return (u + 0.5 / resolution) * (resolution / (resolution + 1.0));
+    return u * ((resolution - 1.0) / resolution) + 0.5 / resolution;
 }
 
 float from_sub_uvs_to_unit(float u, float resolution) {

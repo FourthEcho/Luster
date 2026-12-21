@@ -55,8 +55,6 @@ const ivec2 AP_TRANSMITTANCE_RES = ATMOS_TRANSMITTANCE_LUT_RES;
 const ivec2 AP_MULTISCATTER_RES = ATMOS_MULTI_SCATTER_LUT_RES;
 
 const float AP_EXTINCTION_EPS = 1e-6;
-const float AP_SURFACE_OFFSET = ATMOS_SURFACE_OFFSET;
-const float AP_MULTISCATTER_ALTITUDE_OFFSET = ATMOS_MULTI_SCATTER_ALTITUDE_OFFSET;
 
 const float AP_PLANET_RADIUS = ATMOS_PLANET_RADIUS;
 const float AP_INNER_RADIUS = ATMOS_INNER_RADIUS;
@@ -72,14 +70,13 @@ const vec3 AP_MIE_COEFFICIENT = ATMOS_MIE_COEFFICIENT;
 const vec3 AP_OZONE_COEFFICIENT = ATMOS_OZONE_COEFFICIENT;
 
 vec3 ap_density(float radius) {
-    // Clamp altitude to sea level to match setup1.csh and setup2.csh.
-    float altitude = max(radius - AP_PLANET_RADIUS, 0.0);
+    float altitude = radius - AP_PLANET_RADIUS;
     vec2 rayleigh_mie = exp(
         -altitude / vec2(AP_RAYLEIGH_SCALE_HEIGHT, AP_MIE_SCALE_HEIGHT)
     );
     return vec3(
         rayleigh_mie,
-        atmos_ozone_density(altitude * 1e-3)
+        atmos_ozone_density(max(altitude, 0.0) * 1e-3)
     );
 }
 
@@ -103,16 +100,6 @@ vec3 ap_multiple_scattering_energy(vec3 position, vec3 light_dir) {
         position,
         light_dir
     ).rgb * MULTISCATTER_STRENGTH;
-}
-
-float ap_earth_shadow(vec3 position, vec3 light_dir) {
-    vec3 up = normalize(position);
-    vec2 roots = intersect_sphere(
-        position + up * AP_SURFACE_OFFSET,
-        light_dir,
-        AP_PLANET_RADIUS
-    );
-    return roots.x >= 0.0 ? 0.0 : 1.0;
 }
 
 float ap_mie_phase_sun(float nu) {
@@ -176,28 +163,24 @@ vec3 ap_integrate_scattering(
             / max(step_optical_depth, vec3(AP_EXTINCTION_EPS));
 
         if (sun_active) {
-            float earth_shadow = ap_earth_shadow(ray_position, sun_dir);
             vec3 light_transmittance = ap_transmittance_to_light(ray_position, sun_dir);
             vec3 multiscatter = ap_multiple_scattering_energy(ray_position, sun_dir);
-            vec3 light_visibility = light_transmittance * earth_shadow;
 
             sun_rayleigh += airmass.x * visible_scattering
-                * (rayleigh_phase_sun * light_visibility + multiscatter);
+                * (rayleigh_phase_sun * light_transmittance + multiscatter);
             sun_mie += airmass.y * visible_scattering
-                * (mie_phase_sun * light_visibility + multiscatter);
+                * (mie_phase_sun * light_transmittance + multiscatter);
         }
 
         if (moon_active) {
-            float earth_shadow = ap_earth_shadow(ray_position, moon_dir);
             vec3 light_transmittance
                 = ap_transmittance_to_light(ray_position, moon_dir);
             vec3 multiscatter = ap_multiple_scattering_energy(ray_position, moon_dir);
-            vec3 light_visibility = light_transmittance * earth_shadow;
 
             moon_rayleigh += airmass.x * visible_scattering
-                * (rayleigh_phase_moon * light_visibility + multiscatter);
+                * (rayleigh_phase_moon * light_transmittance + multiscatter);
             moon_mie += airmass.y * visible_scattering
-                * (mie_phase_moon * light_visibility + multiscatter);
+                * (mie_phase_moon * light_transmittance + multiscatter);
         }
 
         throughput *= step_transmittance;
@@ -230,7 +213,7 @@ void main() {
     vec3 view_direction = normalize(view.xyz / view.w);
     vec3 world_direction = normalize(mat3(gbufferModelViewInverse) * view_direction);
 
-#if defined(RENDER_BELOW_HORIZON)
+#if defined(RENDER_BELOW_HORIZON) || defined(PLANET_SURFACE_PROXY)
     float view_height = AP_PLANET_RADIUS
         + max(eyeAltitude - SEA_LEVEL, ATMOS_SURFACE_OFFSET);
 #else
