@@ -102,7 +102,6 @@ uniform float time_noon;
 uniform float time_sunset;
 uniform float time_midnight;
 
-uniform float desert_sandstorm;
 
 #if defined PROGRAM_GBUFFERS_ENTITIES_TRANSLUCENT \
     || defined PROGRAM_GBUFFERS_LIGHTNING

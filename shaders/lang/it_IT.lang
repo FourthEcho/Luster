@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Intensità Nebbia Overworld
 option.NETHER_FOG_INTENSITY=Intensità Nebbia Nether
 option.VL=Illuminazione Volumetrica
 option.VL.comment=Aggiunge raggi di luce e variabile nebbia volumetrica
-option.AIR_FOG_CLOUDY_NOISE=Foschia nuvolosa
-option.AIR_FOG_CLOUDY_NOISE.comment=Foschia a bassa quota, meglio visibile la mattina.\nRichiede Nebbia Volumetrica!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Inizio Caduta Rayleigh
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Controlla la densità di base di Mist, la t
 screen.fog_mist=Nebbia
 screen.fog_mist.comment=Altezza dello strato di nebbia avanzata, caduta verticale, anisotropia di diffusione e qualità di attenuazione della luce diretta.
 option.AIR_FOG_MIST_DENSITY=Densità
-option.AIR_FOG_MIST_DENSITY.comment=Densità della nebbia normalizzata da 0,0 a 1,0. Il controllo si associa a un coefficiente di estinzione base di 0,0-0,02 per blocco prima della modulazione meteorologica e del bioma; 1.0 produce una nebbia molto densa.
+option.AIR_FOG_MIST_DENSITY.comment=Densità della nebbia normalizzata da 0,0 a 1,0. Il controllo si associa a un coefficiente di estinzione base di 0,0-0,01 per blocco prima della modulazione meteorologica e del bioma; 1.0 produce una nebbia molto densa.
 option.AIR_FOG_MIST_R=§c▍ §fRosso nebbia
 option.AIR_FOG_MIST_R.comment=Controlla l'estinzione del canale rosso e la tinta diffusa della nebbia atmosferica.
 option.AIR_FOG_MIST_G=§a▍ §fVerde nebbia
 option.AIR_FOG_MIST_G.comment=Controlla l'estinzione del canale verde e la tinta diffusa della nebbia atmosferica.
 option.AIR_FOG_MIST_B=§9▍ §fBlu nebbia
 option.AIR_FOG_MIST_B.comment=Controlla l'estinzione del canale blu e la tinta diffusa della nebbia atmosferica.
-option.AIR_FOG_MIST_ALBEDO=Albedo a diffusione singola
-option.AIR_FOG_MIST_ALBEDO.comment=Imposta la frazione di estinzione della nebbia che viene reindirizzata come dispersione. Valori più alti rendono la nebbia più luminosa senza aumentarne l'estinzione totale.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Ombreggiatura avanzata della nebbia
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Aggiunge l'integrazione secondaria dei raggi solari attraverso la nebbia per un'attenuazione della luce direzionale più realistica nella nebbia volumetrica. Ciò ha un costo aggiuntivo in termini di prestazioni; Mist Lighting Steps ne controlla la qualità.
 option.AIR_FOG_MIST_ALTITUDE=Altitudine della nebbia

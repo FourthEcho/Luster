@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Overworld Sis Yoğunluğu
 option.NETHER_FOG_INTENSITY=Nether Sis Yoğunluğu
 option.VL=Hacimsel Sis
 option.VL.comment=Işık hüzmeleri ve değişken sis yoğunluğu ekler
-option.AIR_FOG_CLOUDY_NOISE=Bulutlu Sis
-option.AIR_FOG_CLOUDY_NOISE.comment=Sisin içinde belli belirsiz bulut şekilleri; en iyi sabahları görülür.\nHacimsel sis gerektirir!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Rayleigh Sönümlenme Başlangıcı
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Mist'in temel yoğunluğunu, RGB sönme/sa�
 screen.fog_mist=Sis
 screen.fog_mist.comment=Gelişmiş Sis katmanı yüksekliği, dikey düşüş, saçılma anizotropisi ve doğrudan ışık zayıflama kalitesi.
 option.AIR_FOG_MIST_DENSITY=Yoğunluk
-option.AIR_FOG_MIST_DENSITY.comment=Normalleştirilmiş Buğu Yoğunluğu 0,0'dan 1,0'a. Kontrol, hava durumu ve biyom modülasyonundan önce blok başına 0,0-0,02'lik bir temel yok olma katsayısına eşlenir; 1.0 çok yoğun bir sis üretir.
+option.AIR_FOG_MIST_DENSITY.comment=Normalleştirilmiş Buğu Yoğunluğu 0,0'dan 1,0'a. Kontrol, hava durumu ve biyom modülasyonundan önce blok başına 0,0-0,01'lik bir temel yok olma katsayısına eşlenir; 1.0 çok yoğun bir sis üretir.
 option.AIR_FOG_MIST_R=§c▍ §fSis Kırmızısı
 option.AIR_FOG_MIST_R.comment=Kırmızı kanal sönmesini ve atmosferik sisin saçılma tonunu kontrol eder.
 option.AIR_FOG_MIST_G=§a▍ §fSis Yeşili
 option.AIR_FOG_MIST_G.comment=Yeşil kanal sönmesini ve atmosferik sisin saçılma tonunu kontrol eder.
 option.AIR_FOG_MIST_B=§9▍ §fSis Mavisi
 option.AIR_FOG_MIST_B.comment=Mavi kanal sönmesini ve atmosferik sisin saçılma tonunu kontrol eder.
-option.AIR_FOG_MIST_ALBEDO=Tek Saçılımlı Albedo
-option.AIR_FOG_MIST_ALBEDO.comment=Saçılma olarak yeniden yönlendirilen sis sönme oranını ayarlar. Daha yüksek değerler, tamamen yok olmasını artırmadan sisi daha parlak hale getirir.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Gelişmiş Sis Gölgeleme
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Hacimsel siste daha gerçekçi yönsel ışık zayıflaması için sisin içine ikincil güneş ışını entegrasyonu ekler. Bunun ek bir performans maliyeti vardır; Sis Aydınlatma Adımları kalitesini kontrol eder.
 option.AIR_FOG_MIST_ALTITUDE=Sis Yüksekliği

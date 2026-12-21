@@ -78,7 +78,6 @@ uniform float biome_may_snow;
 uniform float biome_temperature;
 uniform float biome_humidity;
 
-uniform float desert_sandstorm;
 
 /* ------ includes ------ */
 
@@ -110,7 +109,12 @@ vec3 get_ambient_color() {
         atmosphere_view_height(eyeAltitude)
     );
     sky_color = tau * sky_color * 1.13;
-    sky_color = mix(sky_color, tau * get_weather_color(), rainStrength);
+#ifdef USE_DESERT_SANDSTORM
+    float weather_mix = max(rainStrength, clamp01(desert_sandstorm));
+#else
+    float weather_mix = rainStrength;
+#endif
+    sky_color = mix(sky_color, tau * get_weather_color(), weather_mix);
 
     return sky_color;
 }
@@ -119,6 +123,13 @@ void main() {
     uv = gl_MultiTexCoord0.xy;
 
     light_color = get_light_color();
+#ifdef USE_DESERT_SANDSTORM
+    light_color *= mix(
+        vec3(1.0),
+        vec3(0.82, 0.80, 0.60),
+        clamp01(desert_sandstorm)
+    );
+#endif
     ambient_color = get_ambient_color();
 
 #if defined WORLD_OVERWORLD

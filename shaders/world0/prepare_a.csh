@@ -192,7 +192,12 @@ vec3 ap_integrate_scattering(
     vec3 moon_scattering = moon_rayleigh * AP_RAYLEIGH_COEFFICIENT
         + moon_mie * (AP_MIE_ALBEDO * AP_MIE_COEFFICIENT);
 
+#ifdef USE_DESERT_SANDSTORM
+    float rain_attenuation
+        = mix(1.0 - 0.9 * rainStrength, 1.0, clamp01(desert_sandstorm));
+#else
     float rain_attenuation = 1.0 - 0.9 * rainStrength;
+#endif
     return max(
         (sun_scattering * sun_color * sun_visibility
             + moon_scattering * moon_color * moon_visibility)

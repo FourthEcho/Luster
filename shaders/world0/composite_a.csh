@@ -46,6 +46,11 @@ uniform sampler3D fog_volume_extinction_b_sampler;
 uniform sampler2D noisetex;
 uniform sampler2D colortex4; // sky map: ambient colour
 uniform sampler2DShadow shadowtex1;
+uniform sampler2D shadowtex0;
+uniform sampler2D shadowcolor0;
+#ifdef CLOUD_SHADOWS
+uniform sampler2D colortex8; // 512x512 cloud shadow map
+#endif
 
 uniform mat4 gbufferModelView;
 uniform mat4 gbufferModelViewInverse;
@@ -94,8 +99,8 @@ uniform float biome_may_rain;
 uniform float biome_may_snow;
 uniform float biome_temperature;
 uniform float biome_humidity;
-uniform float desert_sandstorm;
 uniform vec3 biome_water_color;
+uniform float fog_green_shift;
 
 #include "/lib/atmos/overworld/density.glsl"
 #define INCLUDE_WEATHER_CLOUDS
@@ -152,12 +157,47 @@ void main() {
     // One hardware-filtered comparison against the active celestial shadow map.
     // Outside the shadow-map projection, the froxel is treated as sunlit.
     float shadow_vis = 1.0;
+    vec3 shadow_tint = vec3(1.0);
     vec3 shadow_view_pos = transform(shadowModelView, scene_pos);
     vec3 shadow_clip_pos = project_ortho(shadowProjection, shadow_view_pos);
     vec3 shadow_uv = distort_shadow_space(shadow_clip_pos) * 0.5 + 0.5;
     if (clamp01(shadow_uv) == shadow_uv) {
-        shadow_vis = texture(shadowtex1, shadow_uv);
+        float shadow_depth_t = texture(shadowtex0, shadow_uv.xy).x;
+        if (shadow_depth_t < shadow_uv.z) {
+            shadow_vis = texture(shadowtex1, shadow_uv);
+            if (shadow_vis > 0.0) {
+                shadow_tint = clamp01(
+                    texture(shadowcolor0, shadow_uv.xy).rgb * 4.0
+                );
+            }
+        }
     }
+
+    float cloud_shadow = 1.0;
+#ifdef CLOUD_SHADOWS
+    float cloud_alt = (scene_pos.y + eyeAltitude - SEA_LEVEL) * CLOUDS_SCALE;
+    float altitude_fraction = linear_step(
+        CLOUDS_CUMULUS_ALTITUDE,
+        CLOUDS_CUMULUS_ALTITUDE + CLOUDS_CUMULUS_DEPTH,
+        cloud_alt
+    );
+    float cloud_shadow_fade = smoothstep(0.05, 0.15, light_dir.y)
+        * clamp01(1.0 - altitude_fraction);
+    if (cloud_shadow_fade > 0.0) {
+        const float cloud_shadow_extent = 256.0 / (CLOUDS_SCALE / 10.0);
+        vec2 cloud_shadow_pos = shadow_view_pos.xy / cloud_shadow_extent;
+        cloud_shadow_pos /= 1.0 + length(cloud_shadow_pos);
+        cloud_shadow_pos = cloud_shadow_pos * 0.5 + 0.5;
+        if (clamp01(cloud_shadow_pos) == cloud_shadow_pos) {
+            float cloud_shadow_sample = texture(colortex8, cloud_shadow_pos).x;
+            cloud_shadow_sample = cloud_shadow_sample * cloud_shadow_fade
+                + (1.0 - cloud_shadow_fade);
+            const float cloud_shadows_intensity = 0.8;
+            cloud_shadow = cloud_shadow_sample * cloud_shadows_intensity
+                + (1.0 - cloud_shadows_intensity);
+        }
+    }
+#endif
 
     vec3 scattering;
     vec3 extinction;
@@ -225,7 +265,7 @@ void main() {
 
         float view_to_light = dot(world_dir, fog_celestial_dir);
         vec3 water_illumination = vec3(0.0);
-        vec3 light_transmittance = vec3(shadow_vis);
+        vec3 light_transmittance = shadow_vis * shadow_tint * cloud_shadow;
         float anisotropy = 1.0;
         float scattering_amount = 1.0;
         for (int i = 0; i < 4; ++i) {
@@ -249,7 +289,7 @@ void main() {
         // Air-only work is skipped while underwater; density and weather are
         // evaluated only for the atmospheric froxel path.
         OverworldFogParameters fog_params = get_fog_parameters(get_weather());
-        vec4 d = air_fog_density(world_pos);
+        vec4 d = air_fog_density(world_pos, fog_params.mist_activity);
         vec3 fog_rlh = fog_params.rayleigh_scattering_coeff * d.x;
         vec3 fog_mie = fog_params.mie_scattering_coeff * d.y;
         vec3 fog_mist = fog_params.mist_scattering_coeff * d.z;
@@ -261,9 +301,25 @@ void main() {
         float sun_visibility = smoothstep(-0.05, 0.15, sun_dir.y);
         bool is_day = sunAngle < 0.5;
         vec3 light_color = max0(texelFetch(colortex4, ivec2(191, 0), 0).rgb);
+        light_color *= mix(
+            vec3(1.0),
+            vec3(0.9, 1.25, 1.0),
+            clamp01(fog_green_shift - 1.0)
+        );
+#ifdef USE_DESERT_SANDSTORM
+        light_color *= mix(
+            vec3(1.0),
+            vec3(1.35, 1.40, 1.20) * 1.3,
+            clamp01(desert_sandstorm)
+        );
+#endif
         float light_visibility = is_day ? sun_visibility : (1.0 - sun_visibility);
-        float evening_glow = is_day ? atmos_evening_glow(sun_dir.y) : 0.0;
+#ifdef USE_DESERT_SANDSTORM
+        float rain_attenuation
+            = mix(1.0 - 0.9 * rainStrength, 1.0, clamp01(desert_sandstorm));
+#else
         float rain_attenuation = 1.0 - 0.9 * rainStrength;
+#endif
         float blindness_attenuation = clamp01(1.0 - blindness - darknessFactor);
 
         // 4-octave analytic multiscatter phase loop.
@@ -288,41 +344,58 @@ void main() {
                 1.0,
                 angular_radius
             );
-            float g_mist = AIR_FOG_MIST_ANISOTROPY * mist_aniso;
+#ifndef AIR_FOG_MIST_ADVANCED_SHADING
+            float g_mist = (0.76 * AIR_FOG_MIST_ANISOTROPY) * mist_aniso;
             float mist_order = mix(
                 cornette_shanks_phase(nu, g_mist),
                 henyey_greenstein_phase(nu, -g_mist * rcp_pi),
                 AIR_FOG_MIST_ANISOTROPY * 0.25
             );
             mist_ph += weight * mist_order;
+#endif
             weight *= 0.5;
             mie_aniso *= 0.7;
             mist_aniso *= 0.5;
         }
         mie_ph *= phase_norm;
+#ifndef AIR_FOG_MIST_ADVANCED_SHADING
         mist_ph *= phase_norm;
-
-        vec3 mist_transmittance = vec3(1.0);
-#ifdef AIR_FOG_MIST_ADVANCED_SHADING
+#else
         if (d.z > eps) {
-            mist_transmittance = mist_light_transmittance(
-                world_pos, fog_params.mist_extinction_coeff
+            float g_base = 0.76 * AIR_FOG_MIST_ANISOTROPY;
+            float mist_od = mist_light_od(world_pos, fog_params.mist_activity);
+            float g_fwd = g_base > 1e-5 ? pow(g_base, 1.0 + mist_od) : 0.0;
+            mist_ph = mix(
+                cornette_shanks_phase(nu, g_fwd),
+                henyey_greenstein_phase(nu, -g_base * rcp_pi),
+                AIR_FOG_MIST_ANISOTROPY * 0.25
             );
         }
 #endif
 
         vec3 direct_coeff = fog_rlh * rayleigh_ph
             + fog_mie * mie_ph
-            + fog_mist * mist_ph * mist_transmittance;
+            + fog_mist * mist_ph;
         vec3 direct_light = direct_coeff * light_color * shadow_vis
-            * light_visibility * (1.0 + evening_glow)
+            * shadow_tint * cloud_shadow * light_visibility
             * rain_attenuation * blindness_attenuation;
 
         // The froxel ambient term uses only the sky-map irradiance. SSPT is a
         // screen-space surface-lighting result, not a world-space volume field.
         vec3 sky_ambient = max0(texelFetch(colortex4, ivec2(191, 1), 0).rgb);
+        float sky_ambient_max = max(sky_ambient.r, max(sky_ambient.g, sky_ambient.b));
+        sky_ambient = mix(
+            sky_ambient,
+            sky_ambient * 0.5 + sky_ambient_max * pow(
+                vec3(0.6, 1.0, 0.45),
+                vec3(max(1.0, fog_green_shift))
+            ),
+            clamp01(fog_green_shift)
+        );
+        // Compensate for deferred.vsh's (tau * 1.13) sky ambient scale vs pi.
+        const float ambient_phase = 0.271 * (pi / (tau * 1.13));
         vec3 ambient_light = (fog_rlh + fog_mie + fog_mist)
-            * isotropic_phase * eye_skylight * sky_ambient;
+            * ambient_phase * eye_skylight * sky_ambient;
 
         scattering = max(direct_light + ambient_light, vec3(0.0));
         extinction = max(extinction, vec3(0.0));

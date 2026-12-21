@@ -69,7 +69,6 @@ uniform float biome_may_snow;
 uniform float biome_temperature;
 uniform float biome_humidity;
 
-uniform float desert_sandstorm;
 
 #include "/lib/atmos/clouds/core.glsl"
 flat out CloudsParameters clouds_params;

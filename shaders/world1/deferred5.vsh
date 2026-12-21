@@ -63,7 +63,6 @@ uniform float biome_jungle;
 uniform float biome_swamp;
 uniform float biome_temperature;
 uniform float biome_humidity;
-uniform float desert_sandstorm;
 
 uniform float world_age;
 uniform float time_sunrise;

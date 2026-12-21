@@ -24,6 +24,7 @@ struct OverworldFogParameters {
     vec3 mie_extinction_coeff;
     vec3 mist_scattering_coeff;
     vec3 mist_extinction_coeff;
+    float mist_activity;
     vec3 ozone_extinction_coeff;
 };
 

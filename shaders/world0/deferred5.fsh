@@ -649,50 +649,6 @@ float get_puddle_noise(vec3 world_pos, vec3 flat_normal, vec2 light_levels) {
     return puddle;
 }
 
-void apply_surface_wetness(
-    vec3 flat_normal,
-    vec2 light_levels,
-    float porosity,
-    bool is_metal,
-    inout vec3 albedo,
-    inout vec3 f0,
-    inout float roughness,
-    inout float ssr_multiplier
-) {
-#if WETNESS_MODE == WETNESS_MODE_OFF
-    return;
-#endif
-
-    if (wetness <= eps || biome_may_rain <= eps) {
-        return;
-    }
-
-    float surface_wetness = wetness * biome_may_rain
-        * linear_step(13.0 / 15.0, 15.0 / 15.0, light_levels.y)
-        * smoothstep(-0.35, 0.15, flat_normal.y);
-
-    if (surface_wetness <= eps) {
-        return;
-    }
-
-    float clamped_porosity = clamp01(porosity);
-    float porous_wetness = surface_wetness * clamped_porosity;
-    if (porous_wetness > eps) {
-        float darken_factor = 1.0 - 0.55 * porous_wetness;
-        float luma = dot(albedo, luminance_weights_rec2020);
-        albedo = mix(vec3(luma), albedo, 1.0 + 0.35 * porous_wetness)
-            * darken_factor;
-        albedo = max0(albedo);
-    }
-
-    float film = surface_wetness * (1.0 - 0.5 * clamped_porosity);
-    if (!is_metal) {
-        f0 = max(f0, mix(f0, vec3(0.02), film * 0.5));
-    }
-    roughness = mix(roughness, min(roughness, 0.18), film * 0.65);
-    ssr_multiplier = max(ssr_multiplier, film * 0.5);
-}
-
 bool get_rain_puddles(
     vec3 world_pos,
     vec3 flat_normal,
@@ -712,7 +668,6 @@ bool get_rain_puddles(
     const float puddle_f0 = 0.02;
     const float puddle_roughness = 0.002;
     const float puddle_darkening_factor = 0.33;
-    const float puddle_darkening_factor_porous = 0.67;
 
     if (wetness < 0.0 || biome_may_rain < 0.0
         || material_mask == MATERIAL_LEAVES) {
@@ -725,8 +680,11 @@ bool get_rain_puddles(
         return false;
     }
 
-    // Puddle darkening
-    albedo *= 1.0 - puddle_darkening_factor_porous * porosity * puddle;
+    // Physically based internal-reflection darkening for wet porous surfaces
+    float frc_bounced = 0.7 * clamp01(porosity);
+    vec3 wet_albedo = (1.0 - frc_bounced) * albedo
+        / max(vec3(1e-4), 1.0 - frc_bounced * albedo);
+    albedo = mix(albedo, wet_albedo, puddle);
     puddle *= 1.0 - porosity;
     albedo *= 1.0 - puddle_darkening_factor * puddle;
 
@@ -962,20 +920,10 @@ void main() {
         }
 #endif
 
-        // Surface wetness & rain puddles
+        // Rain puddles
 
 #if defined WORLD_OVERWORLD && WETNESS_MODE != WETNESS_MODE_OFF
         if (wetness > eps && biome_may_rain > eps) {
-            apply_surface_wetness(
-                flat_normal,
-                light_levels,
-                material.porosity,
-                material.is_metal,
-                material.albedo,
-                material.f0,
-                material.roughness,
-                material.ssr_multiplier
-            );
             bool puddle = get_rain_puddles(
                 position_world,
                 flat_normal,

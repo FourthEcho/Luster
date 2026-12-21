@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Overworldi udu intensiivsus
 option.NETHER_FOG_INTENSITY=Netheri udu intensiivsus
 option.VL=Mahuline udu
 option.VL.comment=Lisab valguskiiri ja muutuvat udu tihedust
-option.AIR_FOG_CLOUDY_NOISE=Pilvine udu
-option.AIR_FOG_CLOUDY_NOISE.comment=Õrnad pilvelaadse kujuga udud, kõige paremini nähtavad hommikul.\nVajab mahulist udu!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Rayleigh hääbumise algus
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Reguleerib udu baastihedust, RGB väljasure
 screen.fog_mist=udu
 screen.fog_mist.comment=Täiustatud udukihi kõrgus, vertikaalne langemine, hajumise anisotroopia ja otsese valguse sumbumise kvaliteet.
 option.AIR_FOG_MIST_DENSITY=Tihedus
-option.AIR_FOG_MIST_DENSITY.comment=Normaliseeritud udu tihedus 0,0 kuni 1,0. Kontroll seab enne ilmastiku ja elustiku modulatsiooni baasekstinktsioonikoefitsiendiks 0,0–0,02 ploki kohta; 1.0 tekitab väga tiheda udu.
+option.AIR_FOG_MIST_DENSITY.comment=Normaliseeritud udu tihedus 0,0 kuni 1,0. Kontroll seab enne ilmastiku ja elustiku modulatsiooni baasekstinktsioonikoefitsiendiks 0,0–0,01 ploki kohta; 1.0 tekitab väga tiheda udu.
 option.AIR_FOG_MIST_R=§c▍ §fMist punane
 option.AIR_FOG_MIST_R.comment=Reguleerib punase kanali väljasuremist ja atmosfääri udu hajumist.
 option.AIR_FOG_MIST_G=§a▍ §fUduroheline
 option.AIR_FOG_MIST_G.comment=Reguleerib atmosfääri udu rohelise kanali väljasuremist ja hajumist.
 option.AIR_FOG_MIST_B=§9▍ §fMist sinine
 option.AIR_FOG_MIST_B.comment=Reguleerib sinise kanali väljasuremist ja atmosfääriudu hajumist.
-option.AIR_FOG_MIST_ALBEDO=Üksikhajuv albeedo
-option.AIR_FOG_MIST_ALBEDO.comment=Määrab udu väljasuremise osa, mis suunatakse ümber hajumisena. Kõrgemad väärtused muudavad udu heledamaks, suurendamata selle täielikku väljasuremist.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Täiustatud uduvarjutus
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Lisab sekundaarse päikesekiirte integreerimise läbi udu, et valguse sumbumine mahulises udus oleks realistlikum. Sellel on täiendav jõudluskulu; Mist Lighting Steps kontrollib selle kvaliteeti.
 option.AIR_FOG_MIST_ALTITUDE=Udu kõrgus merepinnast

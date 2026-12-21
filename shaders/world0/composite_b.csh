@@ -84,7 +84,7 @@ void main() {
         }
         vec3 slice_scatter = scatter * ray_length * slice_integral;
 
-        acc_light += acc_trans * slice_scatter;
+        acc_light += acc_trans * acc_trans * slice_scatter;
         acc_trans *= slice_trans;
 
         imageStore(

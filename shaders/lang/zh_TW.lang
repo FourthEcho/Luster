@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=主世界霧強度
 option.NETHER_FOG_INTENSITY=地獄霧強度
 option.VL=體積霧
 option.VL.comment=新增光柱與可變霧密度
-option.AIR_FOG_CLOUDY_NOISE=雲狀霧
-option.AIR_FOG_CLOUDY_NOISE.comment=雾中微妙的云状形状，在早晨最清晰可见。\n需要体积雾！
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=瑞利散射衰減起始高度
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=控制 Mist 的基本密度、RGB 消光/�
 screen.fog_mist=雾气
 screen.fog_mist.comment=高级雾层高度、垂直衰减、散射各向异性和直射光衰减质量。
 option.AIR_FOG_MIST_DENSITY=密度
-option.AIR_FOG_MIST_DENSITY.comment=标准化雾密度从 0.0 到 1.0。在天气和生物群系调节之前，控制映射到每块 0.0-0.02 的基本消光系数； 1.0 产生非常浓的雾。
+option.AIR_FOG_MIST_DENSITY.comment=标准化雾密度从 0.0 到 1.0。在天气和生物群系调节之前，控制映射到每块 0.0-0.01 的基本消光系数； 1.0 产生非常浓的雾。
 option.AIR_FOG_MIST_R=§c▍§f雾红
 option.AIR_FOG_MIST_R.comment=控制大气雾气的红色通道消光和散射色调。
 option.AIR_FOG_MIST_G=§a▍§f雾绿
 option.AIR_FOG_MIST_G.comment=控制绿色通道消光和大气雾气的散射色调。
 option.AIR_FOG_MIST_B=§9▍§f雾蓝色
 option.AIR_FOG_MIST_B.comment=控制蓝色通道消光和大气雾气的散射色调。
-option.AIR_FOG_MIST_ALBEDO=单散射反照率
-option.AIR_FOG_MIST_ALBEDO.comment=设置重定向为散射的消雾分数。值越高，雾气越亮，但不会增加其总消光量。
 option.AIR_FOG_MIST_ADVANCED_SHADING=高级雾气着色
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=添加穿过雾的二次太阳光线整合，以在体积雾中实现更真实的定向光衰减。这会产生额外的性能成本；雾灯台阶控制其质量。
 option.AIR_FOG_MIST_ALTITUDE=雾海拔

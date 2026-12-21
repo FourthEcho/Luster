@@ -142,8 +142,10 @@ vec3 get_sandstorm_color() {
 vec3 get_weather_color() {
     vec3 weather_color
         = mix(get_rain_color(), get_snow_color(), biome_may_snow);
+#ifdef USE_DESERT_SANDSTORM
     weather_color
         = mix(weather_color, get_sandstorm_color(), biome_may_sandstorm);
+#endif
 
     return weather_color;
 }

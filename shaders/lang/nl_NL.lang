@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Overworld Mist Intensiteit
 option.NETHER_FOG_INTENSITY=Nether Mist Intensiteit
 option.VL=Volumetrische Mist
 option.VL.comment=Voegt lichtstralen en variabele mist-dichtheid toe.
-option.AIR_FOG_CLOUDY_NOISE=Wolkerige Mist
-option.AIR_FOG_CLOUDY_NOISE.comment=Subtiele wolkerige vormen in de mist voor een interessanter resultaat.\nVereist Volumetrische Mist!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Rayleigh Vervaging Start
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Regelt de basisdichtheid van Mist, RGB-uitd
 screen.fog_mist=Mist
 screen.fog_mist.comment=Geavanceerde mistlaaghoogte, verticale neerslag, verstrooiende anisotropie en directe lichtverzwakkingskwaliteit.
 option.AIR_FOG_MIST_DENSITY=Dichtheid
-option.AIR_FOG_MIST_DENSITY.comment=Genormaliseerde mistdichtheid van 0,0 tot 1,0. De controle wordt toegewezen aan een basisuitdovingscoëfficiënt van 0,0-0,02 per blok vóór weers- en bioommodulatie; 1.0 produceert zeer dichte mist.
+option.AIR_FOG_MIST_DENSITY.comment=Genormaliseerde mistdichtheid van 0,0 tot 1,0. De controle wordt toegewezen aan een basisuitdovingscoëfficiënt van 0,0-0,01 per blok vóór weers- en bioommodulatie; 1.0 produceert zeer dichte mist.
 option.AIR_FOG_MIST_R=§c▍ §fMistrood
 option.AIR_FOG_MIST_R.comment=Regelt het uitsterven van de rode kanalen en de verstrooiende tint van atmosferische mist.
 option.AIR_FOG_MIST_G=§a▍ §fMistgroen
 option.AIR_FOG_MIST_G.comment=Regelt het uitsterven van het groene kanaal en de verstrooiende tint van atmosferische mist.
 option.AIR_FOG_MIST_B=§9▍ §fMistblauw
 option.AIR_FOG_MIST_B.comment=Regelt het uitsterven van het blauwe kanaal en de verstrooiende tint van atmosferische mist.
-option.AIR_FOG_MIST_ALBEDO=Enkele verstrooiende Albedo
-option.AIR_FOG_MIST_ALBEDO.comment=Stelt het deel van de mistdoving in dat wordt omgeleid als verstrooiing. Hogere waarden maken de mist helderder zonder de totale uitdoving ervan te vergroten.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Geavanceerde mistschaduw
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Voegt secundaire integratie van zonnestralen toe via de mist voor een meer realistische demping van gericht licht bij volumetrische mist. Dit brengt extra prestatiekosten met zich mee; Mist Lighting Steps controleert de kwaliteit ervan.
 option.AIR_FOG_MIST_ALTITUDE=Mist hoogte

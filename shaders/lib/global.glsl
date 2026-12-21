@@ -54,6 +54,17 @@
 
 #include "/settings.glsl"
 
+// Desert Sandstorm is tied to Biome Weather Variation and Volumetric Fog.
+#ifdef BIOME_WEATHER_VARIATION
+#ifdef VL
+#define USE_DESERT_SANDSTORM
+#endif
+#endif
+
+// Iris custom uniforms shared across stages
+
+uniform float desert_sandstorm;
+
 // Compatibility fixes
 
 #if MC_VERSION < 11700

@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY              = Overworld Fog Intensity
 option.NETHER_FOG_INTENSITY                 = Nether Fog Intensity
 option.VL                                   = Volumetric Fog
 option.VL.comment                           = Adds light shafts and variable fog density
-option.AIR_FOG_CLOUDY_NOISE                 = Cloudy Fog
-option.AIR_FOG_CLOUDY_NOISE.comment         = Subtle cloudy shapes in the fog, best visible in the morning.\nRequires volumetric fog!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START             = Rayleigh Falloff Start
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment = Controls Mist's base density, RGB extinct
 screen.fog_mist = Mist
 screen.fog_mist.comment = Advanced Mist layer height, vertical falloff, scattering anisotropy, and direct-light attenuation quality.
 option.AIR_FOG_MIST_DENSITY = Density
-option.AIR_FOG_MIST_DENSITY.comment = Normalized Mist Density from 0.0 to 1.0. The control maps to a base extinction coefficient of 0.0-0.02 per block before weather and biome modulation; 1.0 produces very dense mist.
+option.AIR_FOG_MIST_DENSITY.comment = Normalized Mist Density from 0.0 to 1.0. The control maps to a base extinction coefficient of 0.0-0.01 per block before weather and biome modulation; 1.0 produces very dense mist.
 option.AIR_FOG_MIST_R = §c▍ §fMist Red
 option.AIR_FOG_MIST_R.comment = Controls the red-channel extinction and scattering tint of atmospheric mist.
 option.AIR_FOG_MIST_G = §a▍ §fMist Green
 option.AIR_FOG_MIST_G.comment = Controls the green-channel extinction and scattering tint of atmospheric mist.
 option.AIR_FOG_MIST_B = §9▍ §fMist Blue
 option.AIR_FOG_MIST_B.comment = Controls the blue-channel extinction and scattering tint of atmospheric mist.
-option.AIR_FOG_MIST_ALBEDO = Single Scattering Albedo
-option.AIR_FOG_MIST_ALBEDO.comment = Sets the fraction of mist extinction that is redirected as scattering. Higher values make the mist brighter without increasing its total extinction.
 option.AIR_FOG_MIST_ADVANCED_SHADING = Advanced Mist Shading
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment = Adds secondary sun-ray integration through the mist for more realistic directional light attenuation in volumetric fog. This has an additional performance cost; Mist Lighting Steps controls its quality.
 option.AIR_FOG_MIST_ALTITUDE = Mist Altitude

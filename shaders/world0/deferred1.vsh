@@ -69,7 +69,6 @@ uniform float biome_may_snow;
 uniform float biome_temperature;
 uniform float biome_humidity;
 
-uniform float desert_sandstorm;
 
 /* ------ includes ------ */
 
@@ -103,7 +102,12 @@ void main() {
         atmosphere_view_height(eyeAltitude)
     );
     sky_color = (tau * 1.13) * sky_color;
-    sky_color = mix(sky_color, tau * get_weather_color(), rainStrength);
+#ifdef USE_DESERT_SANDSTORM
+    float weather_mix = max(rainStrength, clamp01(desert_sandstorm));
+#else
+    float weather_mix = rainStrength;
+#endif
+    sky_color = mix(sky_color, tau * get_weather_color(), weather_mix);
 
     clouds_params = get_clouds_parameters(get_weather());
 

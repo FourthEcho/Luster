@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Intensidade da névoa na Superfície
 option.NETHER_FOG_INTENSITY=Intensidade da névoa no Nether
 option.VL=Névoa volumétrica
 option.VL.comment=Adiciona feixes de luz e densidade variável à névoa
-option.AIR_FOG_CLOUDY_NOISE=Névoa com formas de nuvem
-option.AIR_FOG_CLOUDY_NOISE.comment=Formas sutis de nuvens na névoa, mais visíveis pela manhã.\nRequer Névoa volumétrica!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Início da atenuação de Rayleigh
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Controla a densidade base da névoa, a tona
 screen.fog_mist=Névoa
 screen.fog_mist.comment=Altura avançada da camada de névoa, queda vertical, anisotropia de dispersão e qualidade de atenuação de luz direta.
 option.AIR_FOG_MIST_DENSITY=Densidade
-option.AIR_FOG_MIST_DENSITY.comment=Densidade de névoa normalizada de 0,0 a 1,0. O controle mapeia para um coeficiente de extinção básico de 0,0-0,02 por bloco antes da modulação climática e do bioma; 1.0 produz névoa muito densa.
+option.AIR_FOG_MIST_DENSITY.comment=Densidade de névoa normalizada de 0,0 a 1,0. O controle mapeia para um coeficiente de extinção básico de 0,0-0,01 por bloco antes da modulação climática e do bioma; 1.0 produz névoa muito densa.
 option.AIR_FOG_MIST_R=§c▍ §fMist Vermelho
 option.AIR_FOG_MIST_R.comment=Controla a extinção do canal vermelho e a dispersão da névoa atmosférica.
 option.AIR_FOG_MIST_G=§a▍ §fMist Verde
 option.AIR_FOG_MIST_G.comment=Controla a extinção do canal verde e a dispersão da névoa atmosférica.
 option.AIR_FOG_MIST_B=§9▍ §fNévoa Azul
 option.AIR_FOG_MIST_B.comment=Controla a extinção do canal azul e a dispersão da névoa atmosférica.
-option.AIR_FOG_MIST_ALBEDO=Albedo de dispersão única
-option.AIR_FOG_MIST_ALBEDO.comment=Define a fração de extinção de névoa que é redirecionada como dispersão. Valores mais elevados tornam a névoa mais brilhante sem aumentar a sua extinção total.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Sombreamento de névoa avançado
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Adiciona integração secundária de raios solares através da névoa para uma atenuação de luz direcional mais realista em neblina volumétrica. Isto tem um custo adicional de desempenho; Mist Lighting Steps controla sua qualidade.
 option.AIR_FOG_MIST_ALTITUDE=Altitude da névoa

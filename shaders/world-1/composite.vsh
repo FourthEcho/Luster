@@ -66,7 +66,6 @@ uniform float time_noon;
 uniform float time_sunset;
 uniform float time_midnight;
 
-uniform float desert_sandstorm;
 
 #if defined WORLD_OVERWORLD
 #include "/lib/atmos/projection.glsl"

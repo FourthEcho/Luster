@@ -168,7 +168,11 @@ vec2 clouds_l0_coverage(Weather weather) {
     // blend.
     float weather_drive = 1.0 - sqr(weather.humidity * weather.temperature);
     float stratus_sheet = sqr(clouds_l0_cumulus_stratus_blend(weather));
+#ifdef USE_DESERT_SANDSTORM
     float anvil_drive = wetness * (1.0 - desert_sandstorm);
+#else
+    float anvil_drive = wetness;
+#endif
 
     return clamp01(
         (vec2(0.4, 1.0) * weather_drive
@@ -246,7 +250,11 @@ CloudsParameters get_clouds_parameters(Weather weather) {
     // (see lib/atmos/clouds/common.glsl)
     params.vol_weather = vec3(weather.humidity, weather.temperature, weather.wind);
     params.vol_wetness = wetness;
+#ifdef USE_DESERT_SANDSTORM
     params.vol_sandstorm = desert_sandstorm;
+#else
+    params.vol_sandstorm = 0.0;
+#endif
     params.vol_density = (0.6 * time_midnight
                                 + 0.7 * (time_sunrise + time_sunset)
                                 + 1.0 * time_noon)
@@ -290,6 +298,16 @@ CloudsParameters get_clouds_parameters(Weather weather) {
 #include "/lib/util/color.glsl"
 
 uniform float biome_pale_garden;
+uniform float biome_badlands;
+uniform float biome_cherry_grove;
+uniform float biome_dark_forest;
+uniform float biome_mushroom_fields;
+uniform float time_morning;
+uniform float time_forenoon;
+uniform float time_dusk;
+uniform float time_dawn;
+uniform float mist_biome_activity;
+uniform float fog_mie_biome_activity;
 
 OverworldFogParameters get_fog_parameters(Weather weather) {
     OverworldFogParameters params;
@@ -350,13 +368,44 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
               AIR_FOG_RAYLEIGH_B_PALE_GARDEN
           ))
         * AIR_FOG_RAYLEIGH_DENSITY_PALE_GARDEN;
+    const vec3 rayleigh_badlands
+        = from_srgb(vec3(
+              AIR_FOG_RAYLEIGH_R_BADLANDS,
+              AIR_FOG_RAYLEIGH_G_BADLANDS,
+              AIR_FOG_RAYLEIGH_B_BADLANDS
+          ))
+        * AIR_FOG_RAYLEIGH_DENSITY_BADLANDS;
+    const vec3 rayleigh_cherry_grove
+        = from_srgb(vec3(
+              AIR_FOG_RAYLEIGH_R_CHERRY_GROVE,
+              AIR_FOG_RAYLEIGH_G_CHERRY_GROVE,
+              AIR_FOG_RAYLEIGH_B_CHERRY_GROVE
+          ))
+        * AIR_FOG_RAYLEIGH_DENSITY_CHERRY_GROVE;
+    const vec3 rayleigh_dark_forest
+        = from_srgb(vec3(
+              AIR_FOG_RAYLEIGH_R_DARK_FOREST,
+              AIR_FOG_RAYLEIGH_G_DARK_FOREST,
+              AIR_FOG_RAYLEIGH_B_DARK_FOREST
+          ))
+        * AIR_FOG_RAYLEIGH_DENSITY_DARK_FOREST;
+    const vec3 rayleigh_mushroom_fields
+        = from_srgb(vec3(
+              AIR_FOG_RAYLEIGH_R_MUSHROOM_FIELDS,
+              AIR_FOG_RAYLEIGH_G_MUSHROOM_FIELDS,
+              AIR_FOG_RAYLEIGH_B_MUSHROOM_FIELDS
+          ))
+        * AIR_FOG_RAYLEIGH_DENSITY_MUSHROOM_FIELDS;
 
     params.rayleigh_scattering_coeff = max0(
         rayleigh_normal * max0(biome_temperate)
-        + rayleigh_arid * biome_arid + rayleigh_snowy * biome_snowy
-        + rayleigh_taiga * biome_taiga + rayleigh_jungle * biome_jungle
-        + rayleigh_swamp * biome_swamp
+        + rayleigh_arid * biome_arid + rayleigh_badlands * biome_badlands
+        + rayleigh_snowy * biome_snowy + rayleigh_taiga * biome_taiga
+        + rayleigh_jungle * biome_jungle + rayleigh_swamp * biome_swamp
         + rayleigh_pale_garden * biome_pale_garden
+        + rayleigh_cherry_grove * biome_cherry_grove
+        + rayleigh_dark_forest * biome_dark_forest
+        + rayleigh_mushroom_fields * biome_mushroom_fields
     );
 
     // rain
@@ -389,6 +438,7 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
         rainStrength * biome_may_rain
     );
     mie = mix(mie, AIR_FOG_MIE_DENSITY_SNOW, rainStrength * biome_may_snow);
+    mie = max(mie, fog_mie_biome_activity * 4.4e-4);
 
     float mie_albedo = mix(0.9, 0.5, rainStrength * biome_may_rain);
     params.mie_scattering_coeff = vec3(mie_albedo * mie)
@@ -396,32 +446,15 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
     params.mie_extinction_coeff = vec3(mie)
         * vec3(AIR_FOG_MIE_R, AIR_FOG_MIE_G, AIR_FOG_MIE_B);
 
-    const float desert_sandstorm_density = 0.2;
-    const float desert_sandstorm_scattering = desert_sandstorm_density * 0.5;
-    const vec3 desert_sandstorm_extinction
-        = desert_sandstorm_density * vec3(0.2, 0.27, 0.45);
-
-    params.mie_scattering_coeff
-        += desert_sandstorm * desert_sandstorm_scattering;
-    params.mie_extinction_coeff
-        += desert_sandstorm * desert_sandstorm_extinction;
-
-    float mist_time = 1.0 * time_sunrise
-        + 0.06 * time_noon
-        + 0.5 * time_sunset
-        + 0.35 * time_midnight;
-    float mist_precipitation = 1.5 * wetness
-        + 0.5 * rainStrength * biome_may_rain
-        + 0.25 * rainStrength * biome_may_snow;
-    float mist_moist_biome = max(
-        0.6 * biome_swamp,
-        0.5 * biome_jungle + 0.15 * biome_taiga
-    );
-    float mist_wind_dissipation = mix(1.0, 0.7, weather.wind);
     float mist_activity = max(
-        mist_time + mist_precipitation + 0.25 * smoothstep(0.4, 0.9, weather.humidity),
-        mist_moist_biome
-    ) * mist_wind_dissipation;
+        1.0 * time_morning
+            + 0.06 * time_forenoon
+            + 0.5 * time_dusk
+            + 1.4 * time_dawn
+            + 2.0 * wetness,
+        mist_biome_activity
+    );
+    params.mist_activity = mist_activity;
 
     vec3 mist_tint = from_srgb(vec3(
         AIR_FOG_MIST_R,
@@ -429,9 +462,9 @@ OverworldFogParameters get_fog_parameters(Weather weather) {
         AIR_FOG_MIST_B
     ));
     params.mist_extinction_coeff
-        = mist_tint * (0.02 * AIR_FOG_MIST_DENSITY * mist_activity);
+        = mist_tint * (0.01 * AIR_FOG_MIST_DENSITY);
     params.mist_scattering_coeff
-        = params.mist_extinction_coeff * AIR_FOG_MIST_ALBEDO;
+        = params.mist_extinction_coeff;
 
     // Ozone absorption, matched to the atmosphere LUTs. Pure absorption:
     // it contributes to extinction but never to scattering.

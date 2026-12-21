@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Intensidad de la niebla en el Overworld
 option.NETHER_FOG_INTENSITY=Intensidad de la niebla en el Nether
 option.VL=Niebla volumétrica
 option.VL.comment=Agrega haces de luz y densidad de niebla variable
-option.AIR_FOG_CLOUDY_NOISE=Niebla nublada
-option.AIR_FOG_CLOUDY_NOISE.comment=Formas de nubes sutiles dentro de la niebla, más visibles por la mañana.\n¡Requiere niebla volumétrica!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Inicio de atenuación Rayleigh
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Controla la densidad base de Mist, la extin
 screen.fog_mist=niebla
 screen.fog_mist.comment=Altura de la capa de niebla avanzada, caída vertical, anisotropía de dispersión y calidad de atenuación de la luz directa.
 option.AIR_FOG_MIST_DENSITY=densidad
-option.AIR_FOG_MIST_DENSITY.comment=Densidad de niebla normalizada de 0,0 a 1,0. El control se asigna a un coeficiente de extinción base de 0,0-0,02 por bloque antes de la modulación del clima y del bioma; 1.0 produce una niebla muy densa.
+option.AIR_FOG_MIST_DENSITY.comment=Densidad de niebla normalizada de 0,0 a 1,0. El control se asigna a un coeficiente de extinción base de 0,0-0,01 por bloque antes de la modulación del clima y del bioma; 1.0 produce una niebla muy densa.
 option.AIR_FOG_MIST_R=§c▍ §fRojo niebla
 option.AIR_FOG_MIST_R.comment=Controla la extinción del canal rojo y el tinte de dispersión de la niebla atmosférica.
 option.AIR_FOG_MIST_G=§a▍ §fVerde niebla
 option.AIR_FOG_MIST_G.comment=Controla la extinción del canal verde y la dispersión del tinte de la niebla atmosférica.
 option.AIR_FOG_MIST_B=§9▍ §fAzul niebla
 option.AIR_FOG_MIST_B.comment=Controla la extinción del canal azul y la dispersión del tinte de la niebla atmosférica.
-option.AIR_FOG_MIST_ALBEDO=Albedo de dispersión única
-option.AIR_FOG_MIST_ALBEDO.comment=Establece la fracción de extinción de la niebla que se redirige como dispersión. Los valores más altos hacen que la niebla sea más brillante sin aumentar su extinción total.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Sombreado de niebla avanzado
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Agrega integración secundaria de rayos solares a través de la niebla para una atenuación de la luz direccional más realista en niebla volumétrica. Esto tiene un costo de rendimiento adicional; Mist Lighting Steps controla su calidad.
 option.AIR_FOG_MIST_ALTITUDE=Altitud de la niebla

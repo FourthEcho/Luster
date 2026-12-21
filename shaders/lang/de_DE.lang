@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=Oberwelt-Nebel-Intensität
 option.NETHER_FOG_INTENSITY=Nether-Nebel-Intensität
 option.VL=Volumetrischer Nebel
 option.VL.comment=Fügt Lichtstrahlen und variable Nebeldichte hinzu
-option.AIR_FOG_CLOUDY_NOISE=Wolkiger Nebel
-option.AIR_FOG_CLOUDY_NOISE.comment=Subtile wolkige Formen im Nebel, am besten morgens sichtbar.\nErfordert volumetrischen Nebel!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=Beginn der Rayleigh-Nebelabnahme
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Steuert die Basisdichte von Mist, die RGB-A
 screen.fog_mist=Nebel
 screen.fog_mist.comment=Erweiterte Nebelschichthöhe, vertikaler Abfall, Streuanisotropie und Direktlichtdämpfungsqualität.
 option.AIR_FOG_MIST_DENSITY=Dichte
-option.AIR_FOG_MIST_DENSITY.comment=Normalisierte Nebeldichte von 0,0 auf 1,0. Die Kontrolle weist einen Basis-Extinktionskoeffizienten von 0,0–0,02 pro Block vor Wetter- und Biommodulation auf; 1,0 erzeugt sehr dichten Nebel.
+option.AIR_FOG_MIST_DENSITY.comment=Normalisierte Nebeldichte von 0,0 auf 1,0. Die Kontrolle weist einen Basis-Extinktionskoeffizienten von 0,0–0,01 pro Block vor Wetter- und Biommodulation auf; 1,0 erzeugt sehr dichten Nebel.
 option.AIR_FOG_MIST_R=§c▍ §fNebelrot
 option.AIR_FOG_MIST_R.comment=Steuert die Auslöschung des roten Kanals und die Streuung des atmosphärischen Nebels.
 option.AIR_FOG_MIST_G=§a▍ §fNebelgrün
 option.AIR_FOG_MIST_G.comment=Steuert die Auslöschung des grünen Kanals und die Streuung des atmosphärischen Nebels.
 option.AIR_FOG_MIST_B=§9▍ §fNebelblau
 option.AIR_FOG_MIST_B.comment=Steuert die Auslöschung des blauen Kanals und die Streuung des atmosphärischen Nebels.
-option.AIR_FOG_MIST_ALBEDO=Einzelstreualbedo
-option.AIR_FOG_MIST_ALBEDO.comment=Legt den Anteil der Nebellöschung fest, der als Streuung umgeleitet wird. Höhere Werte machen den Nebel heller, ohne seine vollständige Auslöschung zu erhöhen.
 option.AIR_FOG_MIST_ADVANCED_SHADING=Erweiterte Nebelschattierung
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=Integriert sekundäre Sonnenstrahlen durch den Nebel und sorgt so für eine realistischere gerichtete Lichtdämpfung bei volumetrischem Nebel. Dies hat zusätzliche Leistungskosten zur Folge; Mist Lighting Steps kontrolliert seine Qualität.
 option.AIR_FOG_MIST_ALTITUDE=Nebelhöhe

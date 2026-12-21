@@ -409,8 +409,6 @@ option.OVERWORLD_FOG_INTENSITY=오버월드 안개 강도
 option.NETHER_FOG_INTENSITY=네더 안개 강도
 option.VL=볼류메트릭 안개
 option.VL.comment=빛줄기(광축)와 가변 안개 밀도를 추가합니다
-option.AIR_FOG_CLOUDY_NOISE=구름 모양 안개
-option.AIR_FOG_CLOUDY_NOISE.comment=안개 속 은은한 구름 모양. 아침에 가장 잘 보입니다.\n볼류메트릭 안개가 필요합니다!
 
 # Rayleigh Fog
 option.AIR_FOG_RAYLEIGH_FALLOFF_START=레일리 감쇠 시작
@@ -756,15 +754,13 @@ screen.fog_mist_coefficients.comment=Mist의 기본 밀도, RGB 소멸/산란 �
 screen.fog_mist=안개
 screen.fog_mist.comment=고급 미스트 레이어 높이, 수직 폴오프, 산란 이방성 및 직사광선 감쇠 품질.
 option.AIR_FOG_MIST_DENSITY=밀도
-option.AIR_FOG_MIST_DENSITY.comment=정규화된 안개 밀도는 0.0에서 1.0입니다. 제어는 날씨 및 생물군계 조정 이전에 블록당 0.0-0.02의 기본 소멸 계수에 매핑됩니다. 1.0은 매우 짙은 안개를 생성합니다.
+option.AIR_FOG_MIST_DENSITY.comment=정규화된 안개 밀도는 0.0에서 1.0입니다. 제어는 날씨 및 생물군계 조정 이전에 블록당 0.0-0.01의 기본 소멸 계수에 매핑됩니다. 1.0은 매우 짙은 안개를 생성합니다.
 option.AIR_FOG_MIST_R=§c▍ §f미스트 레드
 option.AIR_FOG_MIST_R.comment=대기 안개의 적색 채널 소멸 및 산란 색조를 제어합니다.
 option.AIR_FOG_MIST_G=§a▍ §f미스트 그린
 option.AIR_FOG_MIST_G.comment=대기 안개의 녹색 채널 소멸 및 산란 색조를 제어합니다.
 option.AIR_FOG_MIST_B=§9▍ §f미스트 블루
 option.AIR_FOG_MIST_B.comment=대기 안개의 청색 채널 소멸 및 산란 색조를 제어합니다.
-option.AIR_FOG_MIST_ALBEDO=단일 산란 알베도
-option.AIR_FOG_MIST_ALBEDO.comment=산란으로 방향이 바뀌는 안개 소멸 비율을 설정합니다. 값이 높을수록 전체 소멸이 증가하지 않고 안개가 더 밝아집니다.
 option.AIR_FOG_MIST_ADVANCED_SHADING=고급 미스트 셰이딩
 option.AIR_FOG_MIST_ADVANCED_SHADING.comment=체적 안개에서 보다 현실적인 방향성 빛 감쇠를 위해 안개를 통해 보조 태양 광선 통합을 추가합니다. 추가 성능 비용이 발생합니다. Mist Lighting Steps는 품질을 제어합니다.
 option.AIR_FOG_MIST_ALTITUDE=안개 고도

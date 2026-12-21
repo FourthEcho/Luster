@@ -24,7 +24,7 @@
 #include "/lib/atmos/air/atmosphere.glsl"
 #include "/lib/util/phaseFunctions.glsl"
 
-vec3 air_fog_analytic_airmass(
+vec2 air_fog_analytic_airmass(
     vec3 ray_origin_world,
     vec3 ray_direction_world,
     float ray_length
@@ -46,21 +46,8 @@ vec3 air_fog_analytic_airmass(
             : p2[i] * ray_length;
     }
 
-    const int mist_integration_steps = 16;
-    float mist_step_length = ray_length / float(mist_integration_steps);
-    float integrated_mist = 0.0;
-    for (int i = 0; i < mist_integration_steps; ++i) {
-        float t = (float(i) + 0.5) / float(mist_integration_steps);
-        float sample_height = ray_origin_world.y
-            + ray_direction_world.y * (ray_length * t);
-        integrated_mist += air_fog_mist_vertical_density(sample_height);
-    }
-    integrated_mist *= mist_step_length;
-
-    return vec3(
-        clamp(integrated_rayleigh_mie, vec2(0.0), vec2(ray_length)),
-        clamp(integrated_mist, 0.0, ray_length)
-    ) * (0.5 * OVERWORLD_FOG_INTENSITY);
+    return clamp(integrated_rayleigh_mie, vec2(0.0), vec2(ray_length))
+        * (0.5 * OVERWORLD_FOG_INTENSITY);
 }
 
 mat2x3 air_fog_analytic(
@@ -85,7 +72,7 @@ mat2x3 air_fog_analytic(
     );
     ray_length = sky ? fog_end : ray_length;
 
-    vec3 airmass = air_fog_analytic_airmass(
+    vec2 airmass = air_fog_analytic_airmass(
         ray_origin_world,
         ray_direction_world,
         ray_length
@@ -97,7 +84,6 @@ mat2x3 air_fog_analytic(
 
     vec3 optical_depth = fog_params.rayleigh_scattering_coeff * airmass.x
         + fog_params.mie_extinction_coeff * airmass.y
-        + fog_params.mist_extinction_coeff * airmass.z
         + fog_params.ozone_extinction_coeff * ozone_airmass;
     vec3 transmittance = exp(-optical_depth);
     vec3 scattering_integral = (1.0 - transmittance) / max(optical_depth, eps);
@@ -106,21 +92,18 @@ mat2x3 air_fog_analytic(
         * fog_params.rayleigh_scattering_coeff;
     vec3 mie_scattering
         = scattering_integral * airmass.y * fog_params.mie_scattering_coeff;
-    vec3 mist_scattering
-        = scattering_integral * airmass.z * fog_params.mist_scattering_coeff;
 
     float LoV = dot(ray_direction_world, light_dir);
 
     // Multiple scattering (normalized 4-octave phase sum)
     const float phase_norm = rcp(1.0 + 0.5 + 0.25 + 0.125);
     vec3 ambient_scattering
-        = (rayleigh_scattering + mie_scattering + mist_scattering)
+        = (rayleigh_scattering + mie_scattering)
         * isotropic_phase * ambient_color;
 
     vec3 direct_scattering = vec3(0.0);
     float scatter_amount = 1.0;
     float mie_anisotropy = 1.0;
-    float mist_anisotropy = 1.0;
 
     float angular_radius
         = (sunAngle < 0.5) ? sun_angular_radius : moon_angular_radius;
@@ -132,22 +115,14 @@ mat2x3 air_fog_analytic(
             1.0,
             angular_radius
         );
-        float g_mist = AIR_FOG_MIST_ANISOTROPY * mist_anisotropy;
-        float mist_phase = mix(
-            cornette_shanks_phase(LoV, g_mist),
-            henyey_greenstein_phase(LoV, -g_mist * rcp_pi),
-            AIR_FOG_MIST_ANISOTROPY * 0.25
-        );
 
         direct_scattering += scatter_amount
             * (rayleigh_scattering * rayleigh_phase(LoV)
-               + mie_scattering * mie_phase
-               + mist_scattering * mist_phase)
+               + mie_scattering * mie_phase)
             * light_color * (1.0 - 0.9 * rainStrength) * shadow;
 
         scatter_amount *= 0.5;
         mie_anisotropy *= 0.7;
-        mist_anisotropy *= 0.5;
     }
     direct_scattering *= phase_norm;
 
