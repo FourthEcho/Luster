@@ -18,6 +18,6 @@
 */
 
 #define WORLD_END
-#define PROGRAM_SSPT_FILTER_4
+#define sspt_filter_size 16
 #define vsh
 #include "/program/deferred/vertex.vsh"

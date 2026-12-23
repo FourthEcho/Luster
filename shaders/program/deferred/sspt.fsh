@@ -145,7 +145,7 @@ vec3 ray_hit(vec3 screen_pos, float ray_view_depth, float ray_depth_step, ivec2 
     return crossed_surface ? vec3(screen_pos.xy, depth_sample) : vec3(1.1);
 }
 
-// Packed min-depth Hi-Z atlas helpers (matches program/deferred/hiz.csh)
+// Packed min/max-depth Hi-Z atlas helpers (matches program/deferred/hiz.csh)
 const int HIZ_MAX_LEVEL = 4;
 
 ivec2 hiz_level_size(int level) {
@@ -160,10 +160,10 @@ ivec2 hiz_level_offset(int level) {
     return ivec2(256, 112);
 }
 
-float fetch_hiz_min_depth(ivec2 cell, int level) {
+vec2 fetch_hiz_minmax_depth(ivec2 cell, int level) {
     ivec2 sz = hiz_level_size(level);
     ivec2 c = clamp(cell, ivec2(0), sz - 1);
-    return texelFetch(hiz_depth_pyramid_sampler, hiz_level_offset(level) + c, 0).x;
+    return texelFetch(hiz_depth_pyramid_sampler, hiz_level_offset(level) + c, 0).xy;
 }
 
 // Unified Hi-Z screen-space ray traversal with full-res hit verification
@@ -285,11 +285,21 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
 
         float t_cell_end = clamp(min(t_next_x, t_next_y), t, t_exit);
         vec3 end_cell_screen = mix(screen_position, end_screen_position, t_cell_end);
+        float ray_z_min = min(cur_screen.z, end_cell_screen.z);
         float ray_z_max = max(cur_screen.z, end_cell_screen.z);
-        float cell_min_depth = fetch_hiz_min_depth(cell, level);
+        vec2 cell_minmax = fetch_hiz_minmax_depth(cell, level);
+        float cell_min_depth = cell_minmax.x;
+        float cell_max_depth = cell_minmax.y;
 
         if (ray_z_max < cell_min_depth) {
             // Entire segment stays in front of the nearest surface in this cell
+            t = max(t_cell_end, t) + t_nudge;
+            level = min(level + 1, HIZ_MAX_LEVEL);
+            continue;
+        }
+
+        if (cell_max_depth < 1.0 && ray_z_min > cell_max_depth + 0.002) {
+            // Entire segment sits behind the farthest occluder in this cell
             t = max(t_cell_end, t) + t_nudge;
             level = min(level + 1, HIZ_MAX_LEVEL);
             continue;

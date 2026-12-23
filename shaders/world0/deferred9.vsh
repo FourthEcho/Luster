@@ -18,6 +18,6 @@
 */
 
 #define WORLD_OVERWORLD
-#define PROGRAM_SSPT_FILTER_1
+#define sspt_filter_size 2
 #define vsh
 #include "/program/deferred/vertex.vsh"

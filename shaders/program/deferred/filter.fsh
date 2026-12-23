@@ -67,7 +67,6 @@ uniform mat4 gbufferProjectionInverse;
 // relies on the buffer flip for the swap
 #define SSPT_COLOR_SAMPLER colortex23
 
-
 #ifndef sspt_filter_size
 #define sspt_filter_size 1
 #endif

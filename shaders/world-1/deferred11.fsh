@@ -18,10 +18,8 @@
 */
 
 #define WORLD_NETHER
-#define PROGRAM_SSPT_FILTER_3
+#define sspt_filter_size 8
 #define fsh
 /* RENDERTARGETS: 23 */
-
-#define sspt_filter_size 4
 
 #include "/program/deferred/filter.fsh"

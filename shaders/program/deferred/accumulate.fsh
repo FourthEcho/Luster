@@ -400,10 +400,39 @@ void main() {
                 ) * 0.9 * (1.0 - lightmap)
             );
 
+            // 3x3 edge-aware downward firefly clamp (hue-preserving) before blending
+            vec3 clamped_raw = raw_sspt.rgb;
+            float raw_luma = luminance(clamped_raw);
+            if (raw_luma > 0.0) {
+                vec4 center_gb = fetch_gbuffer(texel);
+                ivec2 max_t = buffer_size() - 1;
+                float neighbor_max_luma = 0.0;
+                int valid_neighbors = 0;
+                for (int fy = -1; fy <= 1; ++fy) {
+                    for (int fx = -1; fx <= 1; ++fx) {
+                        if (fx == 0 && fy == 0) continue;
+                        ivec2 ftap = clamp(texel + ivec2(fx, fy), ivec2(0), max_t);
+                        vec4 fgb = fetch_gbuffer(ftap);
+                        if (abs(fgb.w - center_gb.w) < 2.0 && dot(fgb.xyz, center_gb.xyz) > 0.7) {
+                            neighbor_max_luma = max(
+                                neighbor_max_luma,
+                                luminance(max0(texelFetch(colortex21, ftap, 0).rgb))
+                            );
+                            valid_neighbors++;
+                        }
+                    }
+                }
+                float prev_luma = luminance(previous_light.rgb);
+                float clamp_ceil = max(neighbor_max_luma * 1.15, prev_luma * 2.0 + 0.05);
+                if (valid_neighbors > 0 && raw_luma > clamp_ceil) {
+                    clamped_raw *= clamp_ceil / max(raw_luma, 1e-6);
+                    raw_luma = clamp_ceil;
+                }
+            }
+
             // SVGF raw 1-SPP moments before spatial filtering (Schied et al. 2017)
             // Avoids biasing temporal variance downward or softening contact edges.
-            vec3 current_light = raw_sspt.rgb;
-            float raw_luma = luminance(current_light);
+            vec3 current_light = clamped_raw;
             vec2 current_variance = vec2(raw_luma, sqr(raw_luma));
 
             frames = mix(frames, 1.0, smoothstep(0.2, 0.75, rejection));
