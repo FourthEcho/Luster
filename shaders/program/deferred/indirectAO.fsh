@@ -70,15 +70,6 @@ vec3 dssao_direction_weights(vec3 world_direction) {
     );
 }
 
-vec2 get_dssao_sample_offset(int step_index, vec2 dither) {
-    float a = (float(step_index) + dither.x) * rcp(float(DSSAO_STEPS));
-
-    float r = sqr(r1(step_index, dither.y));
-    float theta = a * tau;
-
-    return r * vec2(cos(theta), sin(theta));
-}
-
 vec3 sample_bent_normal_history(vec2 coord) {
     ivec2 history_size = textureSize(colortex6, 0);
     vec2 sample_position = clamp(
@@ -105,6 +96,17 @@ vec3 sample_bent_normal_history(vec2 coord) {
     ));
 }
 
+// 32-bit visibility bitmask horizon slice integration
+// Based on Therrien, Levesque & Gilet (Vis. Comput. 2022 / arXiv:2301.11376)
+uint visibility_sector_mask(float min_norm, float max_norm) {
+    float lo = clamp01(min(min_norm, max_norm));
+    float hi = clamp01(max(min_norm, max_norm));
+    if (hi <= lo) return 0u;
+    uint first = uint(clamp(floor(lo * 32.0), 0.0, 31.0));
+    uint count = uint(clamp(ceil((hi - lo) * 32.0), 0.0, 32.0 - float(first)));
+    return count >= 32u ? ~0u : (((1u << count) - 1u) << first);
+}
+
 vec2 compute_dssao(
     vec3 position_screen,
     vec3 position_view,
@@ -114,94 +116,125 @@ vec2 compute_dssao(
     out vec3 bent_normal,
     mat3 view_to_world
 ) {
-    mat3 tbn_matrix = get_tbn_matrix(normal_view);
-
-    mat2 sample_matrix = DSSAO_RADIUS
-        * mat2(clamp_length(
-                   view_to_screen_space(
-                       combined_projection_matrix,
-                       position_view + tbn_matrix[0],
-                       true
-                   )
-                           .xy
-                       - position_screen.xy,
-                   0.0,
-                   DSSAO_MAX_RADIUS_SCREEN
-               ),
-               clamp_length(
-                   view_to_screen_space(
-                       combined_projection_matrix,
-                       position_view + tbn_matrix[1],
-                       true
-                   )
-                           .xy
-                       - position_screen.xy,
-                   0.0,
-                   DSSAO_MAX_RADIUS_SCREEN
-               ));
-
-    float ao = 0.0;
-    float ambient_sss = 0.0;
-    vec3 directional_occlusion = vec3(0.0);
-    vec3 directional_sample_count = vec3(0.0);
-    vec3 bent_normal_sum = normal_view;
+    vec3 view_dir = normalize_safe(-position_view);
     ivec2 active_view_size = max(
         ivec2(ceil(view_res * taau_render_scale)),
         ivec2(1)
     );
 
-    for (int i = 0; i < DSSAO_STEPS; ++i) {
-        vec2 sample_offset = get_dssao_sample_offset(i, dither);
-        vec2 sample_uv = clamp01(
-            position_screen.xy + sample_matrix * sample_offset
-        );
-#if !defined SSPT_ACTIVE
-        vec3 sample_direction_view = normalize_safe(
-            tbn_matrix[0] * sample_offset.x
-            + tbn_matrix[1] * sample_offset.y
-            + normal_view * sqrt(max0(1.0 - dot(sample_offset, sample_offset)))
-        );
-        vec3 sample_direction_world = normalize_safe(
-            view_to_world * sample_direction_view
-        );
-        vec3 direction_weight = dssao_direction_weights(sample_direction_world);
-        directional_sample_count += direction_weight;
-#endif
+    // Build screen-space radius scaled by perspective distance
+    vec3 tangent_probe = abs(normal_view.z) < 0.99
+        ? normalize_safe(cross(normal_view, vec3(0.0, 0.0, 1.0)))
+        : normalize_safe(cross(normal_view, vec3(0.0, 1.0, 0.0)));
+    float screen_radius = clamp(
+        length(
+            view_to_screen_space(
+                combined_projection_matrix,
+                position_view + tangent_probe * float(DSSAO_RADIUS),
+                true
+            ).xy - position_screen.xy
+        ),
+        0.002,
+        DSSAO_MAX_RADIUS_SCREEN
+    );
 
-        ivec2 sample_texel = clamp(
-            ivec2(sample_uv * vec2(active_view_size)),
-            ivec2(0),
-            active_view_size - 1
-        );
-        float depth = texelFetch(combined_depth_tex, sample_texel, 0).x;
+    const int slice_count = 2;
+    int steps_per_side = max(int(DSSAO_STEPS) / (slice_count * 2), 2);
+    float thickness = min(float(DSSAO_RADIUS) * 0.35, 0.5);
 
-        if (depth == 1.0 || depth < hand_depth || depth == position_screen.z) {
+    float visibility_sum = 0.0;
+    float ambient_sss = 0.0;
+    float sss_samples = 0.0;
+    vec3 directional_occlusion = vec3(0.0);
+    vec3 directional_sample_count = vec3(0.0);
+    vec3 bent_normal_sum = normal_view;
+
+    for (int s = 0; s < slice_count; ++s) {
+        float phi = (float(s) + dither.x) * (pi / float(slice_count));
+        vec2 slice_dir_2d = vec2(cos(phi), sin(phi));
+        vec3 slice_dir_view = normalize_safe(vec3(slice_dir_2d, 0.0));
+        vec3 slice_ortho = normalize_safe(
+            slice_dir_view - view_dir * dot(slice_dir_view, view_dir)
+        );
+        vec3 slice_plane_normal = normalize_safe(cross(slice_ortho, view_dir));
+        vec3 proj_normal = normal_view
+            - slice_plane_normal * dot(normal_view, slice_plane_normal);
+        float proj_normal_len = length(proj_normal);
+        if (proj_normal_len <= eps) {
+            visibility_sum += 1.0;
             continue;
         }
+        proj_normal /= proj_normal_len;
 
-        vec3 offset_view
-            = screen_to_view_space(
-                  combined_projection_matrix_inverse,
-                  vec3(sample_uv, depth),
-                  true
-              )
-            - position_view;
+        // Angle of projected normal relative to view_dir in the slice plane
+        float n_sign = dot(slice_ortho, proj_normal) < 0.0 ? -1.0 : 1.0;
+        float n_angle = n_sign * acos(clamp(dot(view_dir, proj_normal), -1.0, 1.0));
 
-        float rlen = rcp_length(offset_view);
-        float raw_cos = dot(offset_view, normal_view) * rlen;
-        float cos_theta = clamp01(raw_cos);
-        float distance_falloff = rcp(1.0 + rcp(rlen) * rcp(float(DSSAO_RADIUS)));
-        float sample_occlusion = cos_theta * distance_falloff;
+        uint bitmask = 0u;
 
-        // Samples behind the surface plane approximate ambient light that
-        // transmits through thin foliage, matching the ambient SSS channel.
-        ambient_sss += max0(-raw_cos) * distance_falloff;
+        for (int side = -1; side <= 1; side += 2) {
+            vec2 step_dir = slice_dir_2d * float(side);
 
-        ao += sample_occlusion;
+            for (int step_idx = 0; step_idx < steps_per_side; ++step_idx) {
+                float step_t = (float(step_idx) + 0.35 + 0.65 * dither.y)
+                    / float(steps_per_side);
+                float radius_t = sqr(step_t) * screen_radius;
+                vec2 sample_uv = position_screen.xy + step_dir * radius_t;
+                if (clamp01(sample_uv) != sample_uv) break;
+
+                ivec2 sample_texel = clamp(
+                    ivec2(sample_uv * vec2(active_view_size)),
+                    ivec2(0),
+                    active_view_size - 1
+                );
+                float depth = texelFetch(combined_depth_tex, sample_texel, 0).x;
+                if (depth >= 1.0 || depth < hand_depth || depth == position_screen.z) {
+                    continue;
+                }
+
+                vec3 offset_view = screen_to_view_space(
+                    combined_projection_matrix_inverse,
+                    vec3(sample_uv, depth),
+                    true
+                ) - position_view;
+                float dist = length(offset_view);
+                if (dist <= eps) continue;
+
+                vec3 dir_front = offset_view / dist;
+                vec3 dir_back = normalize_safe(offset_view - view_dir * thickness);
+
+                // Signed angles relative to view_dir projected into slice plane
+                float angle_front = acos(clamp(dot(view_dir, dir_front), -1.0, 1.0));
+                float angle_back = acos(clamp(dot(view_dir, dir_back), -1.0, 1.0));
+                float side_sign = float(side);
+                float norm_front = (side_sign * angle_front - n_angle + half_pi) * rcp_pi;
+                float norm_back = (side_sign * angle_back - n_angle + half_pi) * rcp_pi;
+
+                // Distance falloff keeps far unrelated geometry from over-occluding
+                float falloff = clamp01(1.0 - dist / (float(DSSAO_RADIUS) * 2.5));
+                if (falloff <= 0.0) continue;
+
+                uint sample_mask = visibility_sector_mask(norm_front, norm_back);
+                uint new_bits = sample_mask & ~bitmask;
+                bitmask |= sample_mask;
+
+                float newly_occluded = float(bitCount(new_bits)) * (1.0 / 32.0) * falloff;
+                float raw_cos = dot(dir_front, normal_view);
+                ambient_sss += max0(-raw_cos) * falloff;
+                sss_samples += 1.0;
+
 #if !defined SSPT_ACTIVE
-        bent_normal_sum -= offset_view * rlen * sample_occlusion;
-        directional_occlusion += direction_weight * sample_occlusion;
+                vec3 sample_dir_world = normalize_safe(view_to_world * dir_front);
+                vec3 dir_weight = dssao_direction_weights(sample_dir_world);
+                directional_sample_count += dir_weight;
+                directional_occlusion += dir_weight * newly_occluded * 4.0;
+                bent_normal_sum -= dir_front * newly_occluded * 2.0;
 #endif
+            }
+        }
+
+        float slice_visibility = 1.0 - float(bitCount(bitmask)) * (1.0 / 32.0);
+        visibility_sum += clamp01(slice_visibility);
     }
 
 #if !defined SSPT_ACTIVE
@@ -223,10 +256,12 @@ vec2 compute_dssao(
     directional_visibility = vec3(1.0);
 #endif
 
-    return vec2(
-        cube(clamp01(1.0 - ao * rcp(float(DSSAO_STEPS)))),
-        clamp01(ambient_sss * rcp(float(DSSAO_STEPS)))
-    );
+    float final_ao = clamp01(visibility_sum * rcp(float(slice_count)));
+    float final_sss = sss_samples > 0.0
+        ? clamp01(ambient_sss / sss_samples)
+        : 0.0;
+
+    return vec2(final_ao, final_sss);
 }
 #endif
 

@@ -1064,6 +1064,7 @@ void main() {
 
         // Calculate lighting dot products
 
+        material.roughness = filter_specular_roughness_aa(normal, material.roughness);
         float NoL = dot(normal, light_dir);
         float NoV = clamp01(dot(normal, -direction_world));
         float LoV = dot(light_dir, -direction_world);

@@ -39,8 +39,9 @@ vec3 gate_blackbody(float temperature) {
 layout(location = 0) out vec4 sspt_accumulated; // radiance, relative variance
 layout(location = 1) out vec4 sspt_gdata;       // variance moments, lightmap, sqrt distance
 layout(location = 2) out vec4 sspt_history;     // radiance, frame count
+layout(location = 3) out vec4 sspt_prev_state;  // octahedral scene normal, skylight, direct luma
 
-/* RENDERTARGETS: 23,24,25 */
+/* RENDERTARGETS: 23,24,25,28 */
 
 in vec2 uv;
 
@@ -51,6 +52,8 @@ uniform sampler2D colortex21; // sspt raw radiance
 uniform sampler2D colortex22; // sspt filter gbuffer (view normal, sqrt distance)
 uniform sampler2D colortex24; // sspt gdata history (moments, lightmap, distance)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
+uniform sampler2D colortex27; // pre-albedo direct lighting + F0
+uniform sampler2D colortex28; // sspt history scene normal, skylight, direct luma
 
 uniform sampler2D depthtex1;
 
@@ -218,6 +221,7 @@ void main() {
 
     sspt_gdata = vec4(1.0);
     sspt_history = vec4(0.0);
+    sspt_prev_state = vec4(0.5, 0.5, 0.0, 0.0);
     vec4 raw_sspt = texelFetch(colortex21, texel, 0);
     sspt_accumulated = vec4(raw_sspt.rgb, 0.0);
 
@@ -308,6 +312,13 @@ void main() {
     vec2 variance_data = vec2(0.0);
     float history_frames = 1.0;
 
+    // Current scene-space normal and direct-lighting luma for A-SVGF-style
+    // normal rejection and temporal gradient detection (Schied et al. 2018)
+    vec3 current_view_normal = normalize_safe(fetch_gbuffer(texel).xyz);
+    vec3 current_scene_normal = normalize_safe(mat3(gbufferModelViewInverse) * current_view_normal);
+    float direct_luma_curr = luminance(max0(texelFetch(colortex27, gbuffer_texel, 0).rgb));
+    float direct_luma_packed = direct_luma_curr / (1.0 + direct_luma_curr);
+
     if (offscreen) {
         // Offscreen path: spatial estimate only
         rt_light = spatial_color_7x7(texel, variance_data);
@@ -315,6 +326,7 @@ void main() {
     } else {
         vec4 previous_light = vec4(0.0); // rgb + frames
         vec4 previous_aux = vec4(0.0);   // variance moments + lightmap
+        vec2 previous_sky_direct = vec2(0.0);
 
         float sum_weight = 0.0;
         float matched_frames = 0.0;
@@ -325,6 +337,7 @@ void main() {
             if (clamp_texel(history_texel) != history_texel) continue;
 
             vec4 history_g = texelFetch(colortex24, history_texel, 0);
+            vec4 history_state = texelFetch(colortex28, history_texel, 0);
 
             float history_view_depth = sqr(history_g.w);
             float depth_delta = abs(history_view_depth - previous_view_depth);
@@ -332,12 +345,18 @@ void main() {
             bool depth_match = history_g.w < 1.0
                 && depth_delta <= depth_tolerance;
 
-            if (depth_match) {
+            vec3 history_scene_normal = decode_unit_vector(history_state.xy);
+            float normal_dot = dot(current_scene_normal, history_scene_normal);
+            bool normal_match = normal_dot > 0.8;
+
+            if (depth_match && normal_match) {
+                float tap_weight = weights[i] * sqr(sqr(max0(normal_dot)));
                 vec4 history_color = max0(texelFetch(colortex25, history_texel, 0));
-                previous_light += history_color * weights[i];
-                matched_frames += history_color.a * weights[i];
-                previous_aux += history_g * weights[i];
-                sum_weight += weights[i];
+                previous_light += history_color * tap_weight;
+                matched_frames += history_color.a * tap_weight;
+                previous_aux += history_g * tap_weight;
+                previous_sky_direct += history_state.zw * tap_weight;
+                sum_weight += tap_weight;
             }
         }
 
@@ -345,35 +364,47 @@ void main() {
             previous_light /= sum_weight;
             previous_aux /= sum_weight;
             matched_frames /= sum_weight;
+            previous_sky_direct /= sum_weight;
 
             float frames = min(matched_frames + 1.0, max_frames);
                 history_frames = frames;
             float alpha_color = max(1.0 / max_frames, 1.0 / frames);
             float alpha_variance = max(0.01, 1.0 / frames);
 
-            // Respond to real lightmap changes (blocklight or lightning) while
-            // keeping steady-state history intact.
+            // Respond to blocklight, skylight, direct-shadow/piston gradients,
+            // and lightning while keeping steady-state history intact.
             float bl_curr = pow(blocklight, 5.0);
             float bl_prev = pow(previous_aux.z, 5.0);
             float adapt_delta = sqr(
                 max0(abs(bl_curr - bl_prev) - (1.0 / 1024.0))
                     / (avg_of(vec2(bl_curr, bl_prev)) + 5e-3)
             );
+            float rejection = clamp01(1.0 - (1.0 / (1.0 + adapt_delta)));
+            rejection = clamp01(0.71 * rejection * adapt_strength);
 
-            float rejection = 1.0 / (1.0 + adapt_delta);
-                rejection = clamp01(1.0 - rejection);
-                rejection = clamp01(0.71 * rejection * adapt_strength);
-                rejection = max(
-                    rejection,
-                    clamp01(
-                        isLightningSmooth
-                            * cube(linear_step(0.1, 0.95, lightmap))
-                            * 2.0
-                    ) * 0.9 * (1.0 - lightmap)
-                );
+            float sky_delta = abs(lightmap - previous_sky_direct.x);
+            float sky_rejection = smoothstep(0.04, 0.25, sky_delta) * 0.85;
 
-            vec2 current_variance;
-            vec3 current_light = spatial_color(texel, current_variance);
+            float direct_luma_prev = previous_sky_direct.y / max(1.0 - previous_sky_direct.y, 1e-4);
+            float direct_gradient = abs(direct_luma_curr - direct_luma_prev)
+                / (max(direct_luma_curr, direct_luma_prev) + 0.05);
+            float direct_rejection = smoothstep(0.25, 0.85, direct_gradient) * 0.75;
+
+            rejection = max(rejection, max(sky_rejection, direct_rejection));
+            rejection = max(
+                rejection,
+                clamp01(
+                    isLightningSmooth
+                        * cube(linear_step(0.1, 0.95, lightmap))
+                        * 2.0
+                ) * 0.9 * (1.0 - lightmap)
+            );
+
+            // SVGF raw 1-SPP moments before spatial filtering (Schied et al. 2017)
+            // Avoids biasing temporal variance downward or softening contact edges.
+            vec3 current_light = raw_sspt.rgb;
+            float raw_luma = luminance(current_light);
+            vec2 current_variance = vec2(raw_luma, sqr(raw_luma));
 
             frames = mix(frames, 1.0, smoothstep(0.2, 0.75, rejection));
             history_frames = frames;
@@ -381,10 +412,17 @@ void main() {
             alpha_variance = max(rejection, max(0.01, 1.0 / frames));
 
             variance_data = mix(previous_aux.xy, current_variance, alpha_variance);
-
             rt_light = mix(previous_light.rgb, current_light, alpha_color);
-            variance = relative_variance(variance_data);
-                variance *= max(1.0 + rejection * sqrt(2.0), 4.0 / frames);
+
+            if (frames < 4.0) {
+                vec2 spatial_moments;
+                spatial_color(texel, spatial_moments);
+                float spatial_var = relative_variance(spatial_moments);
+                variance = max(relative_variance(variance_data), spatial_var);
+            } else {
+                variance = relative_variance(variance_data);
+            }
+            variance *= max(1.0 + rejection * sqrt(2.0), 4.0 / frames);
 
             blocklight = mix(previous_aux.z, blocklight, max(rejection, max(0.2, 1.0 / frames)));
         } else {
@@ -405,5 +443,10 @@ void main() {
         variance_data,
         blocklight,
         sqrt(current_view_depth)
+    );
+    sspt_prev_state = vec4(
+        encode_unit_vector(current_scene_normal),
+        lightmap,
+        direct_luma_packed
     );
 }

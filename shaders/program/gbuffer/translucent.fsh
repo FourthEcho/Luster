@@ -1035,6 +1035,7 @@ void main() {
     // Shadows
 
 #ifndef NO_NORMAL
+    material.roughness = filter_specular_roughness_aa(normal, material.roughness);
     float NoL = dot(normal, light_dir);
 #else
     float NoL = 1.0;

@@ -33,6 +33,7 @@ in vec2 uv;
 uniform sampler2D colortex0; // bloom tiles
 uniform sampler2D colortex3; // fog transmittance
 uniform sampler2D colortex5;
+uniform sampler2D noisetex;
 #define SCENE_SAMPLER colortex5
 
 #ifdef LENS_FLARE_TOGGLE
@@ -277,11 +278,7 @@ float vignette(vec2 uv) {
 
 #ifdef LOCAL_EXPOSURE
 float get_local_exposure(float global_exposure, out float tiled_luminance) {
-    const float K = 12.5;
-    const float sensitivity = 100.0;
-    const float q_factor = 1.2;
-    const float calibration = (K / sensitivity) / q_factor;
-    float avg_luminance = max(calibration / max(global_exposure, 1e-4), 1e-4);
+    float avg_luminance = max(exposure_calibration / max(global_exposure, 1e-4), 1e-4);
 
     ivec2 tile_res = clamp(ivec2(view_res / 256.0), ivec2(1), ivec2(32));
     tiled_luminance = bicubic_filter(local_exposure_tiles_sampler, uv * vec2(tile_res) / 32.0).r;
@@ -289,10 +286,10 @@ float get_local_exposure(float global_exposure, out float tiled_luminance) {
     float rel_deviation = abs(tiled_luminance - avg_luminance) / max(avg_luminance, 1e-4);
     float similarity = 1.0 / (1.0 + rel_deviation);
     similarity *= similarity;
-    float smoothed
-        = mix(tiled_luminance, avg_luminance, mix(0.87, 0.73, similarity));
+    float local_weight = clamp01(mix(0.13, 0.27, similarity) * LOCAL_EXPOSURE_STRENGTH);
+    float smoothed = mix(avg_luminance, tiled_luminance, local_weight);
 
-    float target = calibration / max(smoothed, 1e-4);
+    float target = exposure_calibration / max(smoothed, 1e-4);
     target = clamp(target, global_exposure * 0.5, global_exposure * 2.0);
     float target_ev = -log2(max(target, 1e-6));
 
@@ -308,7 +305,7 @@ float get_local_exposure(float global_exposure, out float tiled_luminance) {
 }
 #endif
 
-#if defined PURKINJE_SHIFT && defined WORLD_OVERWORLD
+#if defined PURKINJE_SHIFT && (defined WORLD_OVERWORLD || defined WORLD_END)
 vec3 apply_purkinje(vec3 hdr) {
     const vec3 desat_tint = vec3(PURKINJE_R, PURKINJE_G, PURKINJE_B) * rec709_to_rec2020;
 
@@ -318,7 +315,10 @@ vec3 apply_purkinje(vec3 hdr) {
     float purkinje = max0(xyz.y * (1.33 * (1.0 + ratio) - 1.68));
 
     float shift_weight = exp(-75.0 * PURKINJE_SHIFT_EXPONENT * purkinje);
-    hdr = mix(hdr, vec3(purkinje) * desat_tint, shift_weight);
+    vec2 noise_uv = (gl_FragCoord.xy + floor(frameTimeCounter * 24.0) * vec2(37.0, 17.0)) * rcp(float(noiseTextureResolution));
+    float scotopic_noise = texture(noisetex, noise_uv).r - 0.5;
+    float rod_luma = max0(purkinje * (1.0 + 0.08 * scotopic_noise * shift_weight));
+    hdr = mix(hdr, vec3(rod_luma) * desat_tint, shift_weight);
 
     return max0(hdr);
 }
@@ -351,7 +351,7 @@ void main() {
 #endif
 #endif
 
-#if defined PURKINJE_SHIFT && defined WORLD_OVERWORLD
+#if defined PURKINJE_SHIFT && (defined WORLD_OVERWORLD || defined WORLD_END)
     scene_color = apply_purkinje(scene_color);
 #endif
 

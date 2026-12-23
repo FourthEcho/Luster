@@ -36,17 +36,10 @@ uniform vec2 view_res;
 
 #include "/lib/util/color.glsl"
 
-// ISO 12232:2019 / Frostbite reflected-meter to saturation-based exposure
-// L_avg = (K / S) * 2^EV100, L_max = (78 / (S * q)) * 2^EV100 = 1.2 * 2^EV100
-const float K = 12.5;
-const float sensitivity = 100.0;
-const float q_factor = 1.2; // 78 / (S * q) for S = 100, q = 0.65
-const float calibration = (K / sensitivity) / q_factor;
-
 #define get_exposure_from_ev_100(ev100) exp2(-(ev100))
-#define get_ev100_from_luminance(l) log2(max(l, 1e-6) / calibration)
-#define get_exposure_from_luminance(l) calibration / max(l, 1e-6)
-#define get_luminance_from_exposure(e) calibration / max(e, 1e-6)
+#define get_ev100_from_luminance(l) log2(max(l, 1e-6) / exposure_calibration)
+#define get_exposure_from_luminance(l) exposure_calibration / max(l, 1e-6)
+#define get_luminance_from_exposure(e) exposure_calibration / max(e, 1e-6)
 
 // Wide metering range decoupled from the EV100 clamp so highlights and shadows
 // distribute across histogram bins instead of clipping into the endpoints.

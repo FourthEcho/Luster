@@ -262,9 +262,13 @@ vec4 draw_distant_water(
     }
 #endif
 
+    Material water_mat = water_material;
+    water_mat.roughness = filter_specular_roughness_aa(normal, water_mat.roughness);
+
     // Specular highlight
 
 #if (defined WORLD_OVERWORLD || defined WORLD_END)
+
     float NoL = dot(normal, light_dir);
     float NoV = clamp01(dot(normal, -direction_world));
     float LoV = dot(light_dir, -direction_world);
@@ -273,7 +277,7 @@ vec4 draw_distant_water(
     float LoH = LoV * halfway_norm + halfway_norm;
 
     water_color.rgb
-        += get_specular_highlight(water_material, NoL, NoV, LoV, LoH)
+        += get_specular_highlight(water_mat, NoL, NoV, LoV, LoH)
         * light_color * cloud_shadows * fog_visibility;
 #endif
 
@@ -283,7 +287,7 @@ vec4 draw_distant_water(
     mat3 new_tbn = get_tbn_matrix(normal);
     water_color.rgb
         += get_specular_reflections(
-               water_material,
+               water_mat,
                new_tbn,
                position_screen,
                position_view,

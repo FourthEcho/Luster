@@ -200,4 +200,11 @@ float isolate_hue(vec3 hsl, float center, float width) {
 }
 
 
+// ISO 12232:2019 / Frostbite reflected-meter to saturation-based exposure
+// L_avg = (K / S) * 2^EV100, L_max = (78 / (S * q)) * 2^EV100 = 1.2 * 2^EV100
+const float exposure_calibration_k = 12.5;
+const float exposure_sensitivity = 100.0;
+const float exposure_q_factor = 1.2; // 78 / (S * q) for S = 100, q = 0.65
+const float exposure_calibration = (exposure_calibration_k / exposure_sensitivity) / exposure_q_factor;
+
 #endif // INCLUDE_UTILITY_COLOR

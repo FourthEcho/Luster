@@ -919,6 +919,8 @@ const int colortex22Format = RGBA16;         // sspt res    | sspt filter gbuffe
 const int colortex23Format = RGBA16F;        // sspt res    | sspt accumulated / filtered radiance + variance (d7 -> d8-d13)
 const int colortex24Format = RGBA16F;        // sspt res    | sspt history moments: variance, lightmap, distance (d7 rw)
 const int colortex25Format = RGBA16F;        // sspt res    | sspt history radiance + frame count (d7 rw, d8-d12)
+const int colortex28Format = RGBA16;         // sspt res    | sspt history scene normal, skylight, direct luma (d7 rw)
+const int colortex29Format = RGBA16F;        // sspt res    | sspt ray guiding: octahedral dir, luma, confidence (d6 rw)
 const int colortex16Format = RGBA16;         // Voxy water gbuffer data
 
 const bool colortex0Clear  = true;
@@ -946,6 +948,8 @@ const bool colortex22Clear = false;
 const bool colortex23Clear = false;
 const bool colortex24Clear = false;
 const bool colortex25Clear = false;
+const bool colortex28Clear = false;
+const bool colortex29Clear = false;
 
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);

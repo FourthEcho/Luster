@@ -146,7 +146,7 @@ value.sspt_res_scale.4                 = 25%
 option.sspt_enabled                    = SSPT
 option.sspt_enabled.comment            = Use Screen-space Path Tracing to calculate global illumination, skylight occlusion, and block emission.\nBig performance impact
 option.sspt_full_range_rt              = Long Range SSPT
-option.sspt_full_range_rt.comment      = Traces rays across the whole depth range so distant geometry can contribute bounce light, at a small performance cost. Disable for a shorter trace range and better frame times.
+option.sspt_full_range_rt.comment      = Uses full-range Hi-Z ray traversal (up to 32 steps across the entire viewport) so distant geometry contributes bounce light. Disable for a faster 16-block, 16-step Hi-Z trace.
 
 option.sspt_spp                        = Samples per Pixel
 option.sspt_spp.comment                = Rays traced per pixel per frame. More rays reduce noise; the temporal accumulation and SVGF Filter smooth the rest.
@@ -653,6 +653,8 @@ option.AUTO_EXPOSURE_MIN                     = Minimum Exposure
 option.AUTO_EXPOSURE_MAX                     = Maximum Exposure
 option.AUTO_EXPOSURE_RATE_DIM_TO_BRIGHT      = Exposure Rate - Increasing
 option.AUTO_EXPOSURE_RATE_BRIGHT_TO_DIM      = Exposure Rate - Decreasing
+option.LOCAL_EXPOSURE_STRENGTH               = Local Exposure Strength
+option.LOCAL_EXPOSURE_STRENGTH.comment       = Scales how strongly local exposure adapts each pixel toward its surrounding tile luminance. 0.00 matches global exposure; 1.00 is default.
 option.MANUAL_EXPOSURE_VALUE                 = Manual Exposure Value
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS = Use Brightness Slider
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment = Exposure value interpolates between Minimum Exposure and Maximum Exposure based on the Brightness slider in the Video Settings menu

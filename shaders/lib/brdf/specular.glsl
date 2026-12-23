@@ -36,6 +36,32 @@ float v2_smith_ggx(float NoL, float NoV, float alpha_sq) {
     return 0.5 / (ggx_l + ggx_v);
 }
 
+// Tokuyoshi & Kaplanyan (2019/2021) specular anti-aliasing / normal-variance filtering
+float filter_specular_roughness_aa(vec3 normal, float roughness) {
+    vec3 dndu = dFdx(normal);
+    vec3 dndv = dFdy(normal);
+    float variance = 0.25 * (dot(dndu, dndu) + dot(dndv, dndv));
+    float kernel_roughness_sq = min(2.0 * variance, 0.18);
+    return sqrt(clamp01(sqr(roughness) + kernel_roughness_sq));
+}
+
+// Lazarov (2013) / Karis (2014) split-sum directional albedo approximation
+vec2 env_brdf_approx(float NoV, float perceptual_roughness) {
+    const vec4 c0 = vec4(-1.0, -0.0275, -0.572, 0.022);
+    const vec4 c1 = vec4(1.0, 0.0425, 1.04, -0.04);
+    vec4 r = perceptual_roughness * c0 + c1;
+    float a004 = min(r.x * r.x, exp2(-9.28 * NoV)) * r.x + r.y;
+    return vec2(-1.04, 1.04) * a004 + r.zw;
+}
+
+// Turquin (2019) GGX multi-scattering energy compensation
+vec3 ggx_multiscatter_compensation(float NoV, float roughness, vec3 f0) {
+    float perceptual_roughness = sqrt(clamp01(roughness));
+    vec2 ab = env_brdf_approx(clamp01(NoV), perceptual_roughness);
+    float ess = clamp(ab.x + ab.y, 1e-4, 1.0);
+    return 1.0 + f0 * (rcp(ess) - 1.0);
+}
+
 #include "/lib/brdf/fresnel.glsl"
 #include "/lib/util/lodMod.glsl"
 #if !defined INCLUDE_MISC_RAYTRACER
@@ -273,7 +299,12 @@ vec3 get_specular_highlight(
     float d = distribution_ggx(NoH_squared, alpha_squared);
     float v = v2_smith_ggx(max(NoL, 1e-2), max(NoV, 1e-2), alpha_squared);
 
-    return min((NoL * d * v) * fresnel * albedo_tint, vec3(specular_max_value));
+    vec3 ms_f0 = material.is_hardcoded_metal
+        ? material.f0
+        : (material.is_metal ? clamp(material.albedo, vec3(0.02), vec3(0.99)) : vec3(material.f0.x));
+    vec3 ms_comp = ggx_multiscatter_compensation(NoV, material.roughness, ms_f0);
+
+    return min((NoL * d * v) * fresnel * albedo_tint * ms_comp, vec3(specular_max_value));
 }
 
 /* ------ specular reflections ------ */
@@ -484,7 +515,12 @@ vec3 get_specular_reflections(
             reflection += radiance * fresnel * (2.0 * NoL * v2 / v1);
         }
 
-        reflection *= albedo_tint * rcp(float(SSR_RAY_COUNT));
+        vec3 ms_f0 = material.is_hardcoded_metal
+            ? material.f0
+            : (material.is_metal ? clamp(material.albedo, vec3(0.02), vec3(0.99)) : vec3(material.f0.x));
+        vec3 ms_comp = ggx_multiscatter_compensation(NoV, material.roughness, ms_f0);
+
+        reflection *= albedo_tint * ms_comp * rcp(float(SSR_RAY_COUNT));
         if (any(isnan(reflection))) {
             reflection = vec3(0.0); // don't reflect NaNs
         }
@@ -532,7 +568,12 @@ vec3 get_specular_reflections(
         SSR_REFINEMENT_STEPS,
         0
     );
-    reflection *= albedo_tint * fresnel;
+    vec3 ms_f0 = material.is_hardcoded_metal
+        ? material.f0
+        : (material.is_metal ? clamp(material.albedo, vec3(0.02), vec3(0.99)) : vec3(material.f0.x));
+    vec3 ms_comp = ggx_multiscatter_compensation(NoV, material.roughness, ms_f0);
+
+    reflection *= albedo_tint * fresnel * ms_comp;
 
     if (any(isnan(reflection))) {
         reflection = vec3(0.0); // don't reflect NaNs

@@ -20,6 +20,6 @@
 #define WORLD_NETHER
 #define PROGRAM_SSPT
 #define fsh
-/* RENDERTARGETS: 21,22 */
+/* RENDERTARGETS: 21,22,29 */
 
 #include "/program/deferred/sspt.fsh"
