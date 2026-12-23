@@ -163,7 +163,6 @@ const float shadow_pcf_steps_scale = 1.0;
 const float shadow_blocker_search_radius = 0.5;
 const float shadow_softness = 1.0;
 const int shadow_blocker_search_steps = 3;
-const float shadow_blocker_max_depth = 0.1;
 
 const int shadow_map_res = int(float(shadowMapResolution) * MC_SHADOW_QUALITY);
 const float shadow_map_pixel_size = rcp(float(shadow_map_res));
@@ -193,12 +192,8 @@ vec2 blocker_search(
     vec3 shadow_clip_pos = project_ortho(shadowProjection, shadow_view_pos);
     float ref_z = shadow_clip_pos.z * (SHADOW_DEPTH_SCALE * 0.5) + 0.5;
 
-    float distortion_factor = get_distortion_factor(shadow_clip_pos.xy);
     float radius = shadow_blocker_search_radius * shadowProjection[0].x
         * (0.5 + 0.5 * linear_step(0.2, 0.4, light_dir.y));
-    radius = max(radius, 4.0 * shadow_map_pixel_size * distortion_factor);
-
-    float min_blocker_depth = max(ref_z - shadow_blocker_max_depth, 0.0);
 
     float depth_sum = 0.0;
     float weight_sum = 0.0;
@@ -218,7 +213,6 @@ vec2 blocker_search(
         );
         float depth = texelFetch(shadowtex0, texel, 0).x;
         float weight = step(depth, ref_z);
-        depth = max(depth, min_blocker_depth);
 
         depth_sum += weight * depth;
         weight_sum += weight;
@@ -422,12 +416,8 @@ vec2 blocker_search_uncolored(vec3 scene_pos, float dither, bool has_sss) {
     vec3 shadow_clip_pos = project_ortho(shadowProjection, shadow_view_pos);
     float ref_z = shadow_clip_pos.z * (SHADOW_DEPTH_SCALE * 0.5) + 0.5;
 
-    float distortion_factor = get_distortion_factor(shadow_clip_pos.xy);
     float radius = shadow_blocker_search_radius * shadowProjection[0].x
         * (0.5 + 0.5 * linear_step(0.2, 0.4, light_dir.y));
-    radius = max(radius, 4.0 * shadow_map_pixel_size * distortion_factor);
-
-    float min_blocker_depth = max(ref_z - shadow_blocker_max_depth, 0.0);
 
     float depth_sum = 0.0;
     float weight_sum = 0.0;
@@ -446,7 +436,6 @@ vec2 blocker_search_uncolored(vec3 scene_pos, float dither, bool has_sss) {
         );
         float depth = texelFetch(shadowtex0, texel, 0).x;
         float weight = step(depth, ref_z);
-        depth = max(depth, min_blocker_depth);
 
         depth_sum += weight * depth;
         weight_sum += weight;
@@ -605,9 +594,6 @@ vec3 get_filtered_shadows(
         penumbra_size,
         dither
     );
-
-    float shadow_luminance = dot(shadow, vec3(0.2126, 0.7152, 0.0722));
-    shadow = mix(vec3(shadow_luminance), shadow, SHADOW_COLOR_STRENGTH);
 
     return shadow;
 }

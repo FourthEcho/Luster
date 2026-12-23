@@ -774,19 +774,21 @@ vec3 max_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
 // FidelityFX contrast-adaptive sharpening filter
 // https://github.com/GPUOpen-Effects/FidelityFX-CAS
 vec3 cas_filter(sampler2D sampler, ivec2 texel, const float sharpness) {
+    ivec2 max_texel = textureSize(sampler, 0) - ivec2(1);
+
     // Fetch 3x3 neighborhood
     // a b c
     // d e f
     // g h i
-    vec3 a = texelFetch(sampler, texel + ivec2(-1, -1), 0).rgb;
-    vec3 b = texelFetch(sampler, texel + ivec2(0, -1), 0).rgb;
-    vec3 c = texelFetch(sampler, texel + ivec2(1, -1), 0).rgb;
-    vec3 d = texelFetch(sampler, texel + ivec2(-1, 0), 0).rgb;
+    vec3 a = texelFetch(sampler, clamp(texel + ivec2(-1, -1), ivec2(0), max_texel), 0).rgb;
+    vec3 b = texelFetch(sampler, clamp(texel + ivec2(0, -1), ivec2(0), max_texel), 0).rgb;
+    vec3 c = texelFetch(sampler, clamp(texel + ivec2(1, -1), ivec2(0), max_texel), 0).rgb;
+    vec3 d = texelFetch(sampler, clamp(texel + ivec2(-1, 0), ivec2(0), max_texel), 0).rgb;
     vec3 e = texelFetch(sampler, texel, 0).rgb;
-    vec3 f = texelFetch(sampler, texel + ivec2(1, 0), 0).rgb;
-    vec3 g = texelFetch(sampler, texel + ivec2(-1, 1), 0).rgb;
-    vec3 h = texelFetch(sampler, texel + ivec2(0, 1), 0).rgb;
-    vec3 i = texelFetch(sampler, texel + ivec2(1, 1), 0).rgb;
+    vec3 f = texelFetch(sampler, clamp(texel + ivec2(1, 0), ivec2(0), max_texel), 0).rgb;
+    vec3 g = texelFetch(sampler, clamp(texel + ivec2(-1, 1), ivec2(0), max_texel), 0).rgb;
+    vec3 h = texelFetch(sampler, clamp(texel + ivec2(0, 1), ivec2(0), max_texel), 0).rgb;
+    vec3 i = texelFetch(sampler, clamp(texel + ivec2(1, 1), ivec2(0), max_texel), 0).rgb;
 
     // Convert to sRGB before performing CAS
     a = display_eotf(a);
@@ -817,7 +819,7 @@ vec3 cas_filter(sampler2D sampler, ivec2 texel, const float sharpness) {
     // 0 w 0
     vec3 weight_sum = 1.0 + 4.0 * w;
     vec3 sharpened = ((b + d + f + h) * w + e) / weight_sum;
-    return any(lessThan(sharpened, vec3(0.0))) ? clamp01(e) : clamp01(sharpened);
+    return clamp01(sharpened);
 }
 
 void main() {
@@ -917,7 +919,6 @@ const int colortex22Format = RGBA16;         // sspt res    | sspt filter gbuffe
 const int colortex23Format = RGBA16F;        // sspt res    | sspt accumulated / filtered radiance + variance (d7 -> d8-d13)
 const int colortex24Format = RGBA16F;        // sspt res    | sspt history moments: variance, lightmap, distance (d7 rw)
 const int colortex25Format = RGBA16F;        // sspt res    | sspt history radiance + frame count (d7 rw, d8-d12)
-const int colortex30Format = RGBA8_SNORM;    // sspt res    | previous-frame scene-space normal history (d7 rw)
 const int colortex16Format = RGBA16;         // Voxy water gbuffer data
 
 const bool colortex0Clear  = true;
@@ -945,7 +946,6 @@ const bool colortex22Clear = false;
 const bool colortex23Clear = false;
 const bool colortex24Clear = false;
 const bool colortex25Clear = false;
-const bool colortex30Clear = false;
 
 const vec4 colortex0ClearColor = vec4(0.0, 0.0, 0.0, 0.0);
 const vec4 colortex3ClearColor = vec4(0.0, 0.0, 0.0, 0.0);

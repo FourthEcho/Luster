@@ -108,8 +108,6 @@ option.WEATHER_WIND_VARIATION_SPEED=Rüzgar Değişim Hızı
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING_INTENSITY=El Aydınlatması Yoğunluğu
-option.HANDHELD_LIGHTING_INTENSITY.comment=Elde tutulan ışık kaynaklarının parlaklığını ayarlar
 option.CLOUD_SHADOWS=Bulut Gölgeleri
 option.CLOUD_SHADOWS.comment=Bulutların yere düşürdüğü gölgeler
 option.CLOUD_SHADOWS_INTENSITY=Bulut Gölgesi Yoğunluğu
@@ -134,8 +132,6 @@ option.SHADOW_SOFTNESS=Gölge Yumuşaklığı
 option.SHADOW_SOFTNESS.comment=Filtrelenen gölgelerin genel yumuşaklığını ayarlar.
 option.SSS_STEPS=SSS Seviyesi
 option.SSS_STEPS.comment=Yapraklarda ve SSS kullanan diğer malzemelerde gürültüyü azaltmak için artırın; performansı kötü etkiler.
-option.SSS_SHEEN_INTENSITY=SSS Sheen Intensity
-option.SSS_SHEEN_INTENSITY.comment=Bitkiler ve yapraklar üzerindeki aynasal parlaklık etkisinin gücünü ayarlar.
 screen.sss=Yeraltı Saçılımı
 
 screen.sspt_filter_settings=SVGF Filter
@@ -218,13 +214,7 @@ option.SKYLIGHT_R=§c▍ §fKırmızı
 option.SKYLIGHT_G=§a▍ §fYeşil
 option.SKYLIGHT_B=§9▍ §fMavi
 option.SKYLIGHT_I=Gökyüzü Işığı Yoğunluğu
-option.BOUNCED_LIGHT_I=Yansıyan Güneş Işığı Yoğunluğu
-option.BOUNCED_LIGHT_I.comment=Analitik dolaylı ışık sekmesi\nSSPT etkinleştirildiğinde devre dışı bırakılır.
-option.NETHER_I=Ortam Yoğunluğu
 option.NETHER_S=Ortam Doygunluğu
-option.NETHER_R=§c▍ §fKırmızı
-option.NETHER_G=§a▍ §fYeşil
-option.NETHER_B=§9▍ §fMavi
 option.END_LIGHT_R=§c▍ §fKırmızı
 option.END_LIGHT_G=§a▍ §fYeşil
 option.END_LIGHT_B=§9▍ §fMavi
@@ -646,7 +636,6 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 
 option.PURKINJE_SHIFT=Purkinje Kayması
 option.PURKINJE_SHIFT.comment=Düşük ışığın insan görüşü üzerindeki etkisini simüle eder; tüm renklerin doygunluğunu azaltır ve kırmızı tonları karartır
-option.PURKINJE_SHIFT_INTENSITY=Purkinje Kayması Yoğunluğu
 option.PURKINJE_SHIFT_EXPONENT=Üs
 option.PURKINJE_SHIFT_EXPONENT.comment=Purkinje değişiminin düşük ışık seviyelerinde ne kadar hızlı devreye gireceğini ayarlar
 option.PURKINJE_R=§c▍ §fKırmızı Renk Tonu
@@ -668,7 +657,6 @@ option.MANUAL_EXPOSURE_VALUE=Manuel Pozlama Değeri
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=Parlaklık Kaydırıcısını Kullan
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=Pozlama değeri, Video Ayarları menüsündeki Parlaklık kaydırıcısına göre Minimum Pozlama ile Maksimum Pozlama arasında enterpolasyon yapar
 option.HISTOGRAM_BINS=Histogram Aralıkları
-option.HISTOGRAM_TARGET=Histogram Hedef CDF Değeri
 
 # Misc settings
 

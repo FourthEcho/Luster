@@ -277,29 +277,50 @@ float vignette(vec2 uv) {
 
 #ifdef LOCAL_EXPOSURE
 float get_local_exposure(float global_exposure, out float tiled_luminance) {
-    const float calibration = exp2(AUTO_EXPOSURE_BIAS) * 12.5 / 100.0 / 1.2;
+    const float K = 12.5;
+    const float sensitivity = 100.0;
+    const float q_factor = 1.2;
+    const float calibration = (K / sensitivity) / q_factor;
     float avg_luminance = max(calibration / max(global_exposure, 1e-4), 1e-4);
 
     ivec2 tile_res = clamp(ivec2(view_res / 256.0), ivec2(1), ivec2(32));
     tiled_luminance = bicubic_filter(local_exposure_tiles_sampler, uv * vec2(tile_res) / 32.0).r;
 
-    float deviation = abs(tiled_luminance - avg_luminance);
-    float range = max(deviation / max(avg_luminance, 1e-8), 1e-8);
-    float similarity = 1.0 / (1.0 + deviation / range);
+    float rel_deviation = abs(tiled_luminance - avg_luminance) / max(avg_luminance, 1e-4);
+    float similarity = 1.0 / (1.0 + rel_deviation);
     similarity *= similarity;
     float smoothed
         = mix(tiled_luminance, avg_luminance, mix(0.87, 0.73, similarity));
 
     float target = calibration / max(smoothed, 1e-4);
     target = clamp(target, global_exposure * 0.5, global_exposure * 2.0);
+    float target_ev = -log2(max(target, 1e-6));
 
     float last = texelFetch(colortex26, ivec2(gl_FragCoord.xy), 0).g;
-    if (!(last > 0.0) || isnan(last) || isinf(last)) {
-        last = global_exposure;
-    }
+    float last_ev = (!(last > 0.0) || isnan(last) || isinf(last))
+        ? -log2(max(global_exposure, 1e-6))
+        : -log2(max(last, 1e-6));
 
-    float rate = target < last ? 0.075 : 0.05;
-    return mix(last, target, clamp01(rate * frameTime / 0.033));
+    // Adapt in log2/EV space to match global auto-exposure
+    float rate = target_ev > last_ev ? 0.075 : 0.05;
+    float adapted_ev = mix(last_ev, target_ev, clamp01(rate * frameTime / 0.033));
+    return exp2(-adapted_ev);
+}
+#endif
+
+#if defined PURKINJE_SHIFT && defined WORLD_OVERWORLD
+vec3 apply_purkinje(vec3 hdr) {
+    const vec3 desat_tint = vec3(PURKINJE_R, PURKINJE_G, PURKINJE_B) * rec709_to_rec2020;
+
+    vec3 xyz = max0(hdr * rec2020_to_xyz);
+    // Clamp X/ratio to avoid spikes on dark blue or near-black pixels
+    float ratio = min((xyz.y + xyz.z) / max(xyz.x, 1e-4), 10.0);
+    float purkinje = max0(xyz.y * (1.33 * (1.0 + ratio) - 1.68));
+
+    float shift_weight = exp(-75.0 * PURKINJE_SHIFT_EXPONENT * purkinje);
+    hdr = mix(hdr, vec3(purkinje) * desat_tint, shift_weight);
+
+    return max0(hdr);
 }
 #endif
 
@@ -328,6 +349,10 @@ void main() {
         pow(fog_transmittance, BLOOMY_FOG_INTENSITY)
     );
 #endif
+#endif
+
+#if defined PURKINJE_SHIFT && defined WORLD_OVERWORLD
+    scene_color = apply_purkinje(scene_color);
 #endif
 
 #ifdef LOCAL_EXPOSURE

@@ -74,13 +74,13 @@ vec3 sss_approx(
     coeff = (1.0 - coeff) * sss_density / sss_amount;
 
     float phase
-        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.65), 0.6);
+        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.7), 0.33);
 
     vec3 sss = sss_scale * phase * exp2(-coeff * sss_depth) * dampen(sss_amount)
         * pi * sss_tint;
 
 #ifdef SSS_SHEEN
-    vec3 sheen = (0.8 * SSS_INTENSITY * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
+    vec3 sheen = (0.8 * SSS_INTENSITY) * rcp(albedo + eps)
         * exp2(-1.0 * coeff * sss_depth) * henyey_greenstein_phase(-LoV, 0.5)
         * linear_step(-0.8, -0.2, -LoV) * sss_tint;
     sss += sheen * sheen_amount;
@@ -100,14 +100,10 @@ vec3 sss_approx(
 ) {
     // Blur-based SSS
     vec3 sss = vec3(0.06 * sss_scale * pi) * sss_tint;
-#ifdef SSS_SHEEN
-    vec3 sheen = (0.8 * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
+    vec3 sheen = 0.8 * rcp(albedo + eps)
         * henyey_greenstein_phase(-LoV, 0.5)
         * linear_step(-0.8, -0.2, -LoV) * shadow * sss_tint;
     return sss + sheen * sheen_amount;
-#else
-    return sss;
-#endif
 }
 #endif
 
@@ -314,7 +310,7 @@ vec3 get_diffuse_lighting(
 
     lighting += get_block_emitter_color(int(material_id), material.albedo)
         * get_block_emitter_brightness(int(material_id))
-        * rcp(tau) * EMISSION_STRENGTH;
+        * rcp(tau);
 
 #if defined WORLD_OVERWORLD
     // Cave lighting

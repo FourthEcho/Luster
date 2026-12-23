@@ -108,8 +108,6 @@ option.WEATHER_WIND_VARIATION_SPEED=바람 변화 속도
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING_INTENSITY=손에 든 조명 강도
-option.HANDHELD_LIGHTING_INTENSITY.comment=손에 든 광원의 밝기를 조절합니다
 option.CLOUD_SHADOWS=구름 그림자
 option.CLOUD_SHADOWS.comment=구름이 지면에 드리우는 그림자
 option.CLOUD_SHADOWS_INTENSITY=구름 그림자 강도
@@ -134,8 +132,6 @@ option.SHADOW_SOFTNESS=그림자의 부드러움
 option.SHADOW_SOFTNESS.comment=필터링된 그림자의 전반적인 부드러움을 조정합니다.
 option.SSS_STEPS=SSS 단계
 option.SSS_STEPS.comment=값을 높이면 SSS가 적용된 식물이나 기타 재질의 노이즈가 줄어들지만 성능 비용이 발생합니다.
-option.SSS_SHEEN_INTENSITY=SSS 광택 강도
-option.SSS_SHEEN_INTENSITY.comment=식물과 나뭇잎에 적용되는 반사 광택 효과의 강도를 조절합니다.
 screen.sss=지하 산란
 
 screen.sspt_filter_settings=SVGF Filter
@@ -218,13 +214,7 @@ option.SKYLIGHT_R=§c▍ §f레드
 option.SKYLIGHT_G=§a▍ §f녹색
 option.SKYLIGHT_B=§9▍ §f블루
 option.SKYLIGHT_I=하늘빛 강도
-option.BOUNCED_LIGHT_I=반사된 햇빛 강도
-option.BOUNCED_LIGHT_I.comment=해석적 간접광 반사\nSSPT가 활성화되면 비활성화됩니다.
-option.NETHER_I=주변광 강도
 option.NETHER_S=주변광 채도
-option.NETHER_R=§c▍ §f레드
-option.NETHER_G=§a▍ §f녹색
-option.NETHER_B=§9▍ §f블루
 option.END_LIGHT_R=§c▍ §f레드
 option.END_LIGHT_G=§a▍ §f녹색
 option.END_LIGHT_B=§9▍ §f블루
@@ -646,7 +636,6 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 
 option.PURKINJE_SHIFT=푸르킨예 효과
 option.PURKINJE_SHIFT.comment=어두운 환경에서 인간 시야에 미치는 효과를 시뮬레이션합니다. 모든 색의 채도를 낮추고 붉은 색조를 어둡게 만듭니다
-option.PURKINJE_SHIFT_INTENSITY=푸르킨예 효과 강도
 option.PURKINJE_SHIFT_EXPONENT=지수
 option.PURKINJE_SHIFT_EXPONENT.comment=낮은 조명 수준에서 퍼킨제 변속이 얼마나 빨리 시작되는지 조정합니다.
 option.PURKINJE_R=§c▍ §f레드틴트
@@ -668,7 +657,6 @@ option.MANUAL_EXPOSURE_VALUE=수동 노출 값
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=밝기 슬라이더 사용
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=비디오 설정 메뉴의 밝기 슬라이더를 기반으로 노출 값이 최소 노출과 최대 노출 사이에서 보간됩니다
 option.HISTOGRAM_BINS=히스토그램 구간 수
-option.HISTOGRAM_TARGET=히스토그램 목표 CDF 값
 
 # Misc settings
 

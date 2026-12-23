@@ -108,8 +108,6 @@ option.WEATHER_WIND_VARIATION_SPEED=Winderigheidsvariatie-snelheid
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING_INTENSITY=Vastgehouden Belichting Felheid
-option.HANDHELD_LIGHTING_INTENSITY.comment=Wijzigt de felheid van vastgehouden belichting.
 option.CLOUD_SHADOWS=Wolkschaduwen
 option.CLOUD_SHADOWS.comment=Schaduwen die door wolken worden geworpen.
 option.CLOUD_SHADOWS_INTENSITY=Wolkschaduw Intensiteit
@@ -134,8 +132,6 @@ option.SHADOW_SOFTNESS=Schaduwzachtheid
 option.SHADOW_SOFTNESS.comment=Past de algehele zachtheid van gefilterde schaduwen aan.
 option.SSS_STEPS=SSS Stappen
 option.SSS_STEPS.comment=Hogere waarden verminderen ruis maar verslechteren de prestaties.
-option.SSS_SHEEN_INTENSITY=SSS glansintensiteit
-option.SSS_SHEEN_INTENSITY.comment=Past de sterkte van het spiegelende glanseffect op planten en bladeren aan.
 screen.sss=Ondergrondse verstrooiing
 
 screen.sspt_filter_settings=SVGF Filter
@@ -218,13 +214,7 @@ option.SKYLIGHT_R=§c▍ §fRood
 option.SKYLIGHT_G=§a▍ §fGroen
 option.SKYLIGHT_B=§9▍ §fBlauw
 option.SKYLIGHT_I=Luchtlicht Intensiteit
-option.BOUNCED_LIGHT_I=Gestuiterd Zonlicht Intensiteit
-option.BOUNCED_LIGHT_I.comment=Analytische indirecte lichtweerkaatsing\nUitgeschakeld wanneer SSPT is ingeschakeld.
-option.NETHER_I=Omgevingsintensiteit
 option.NETHER_S=Omgevingsverzadiging
-option.NETHER_R=§c▍ §fRood
-option.NETHER_G=§a▍ §fGroen
-option.NETHER_B=§9▍ §fBlauw
 option.END_LIGHT_R=§c▍ §fRood
 option.END_LIGHT_G=§a▍ §fGroen
 option.END_LIGHT_B=§9▍ §fBlauw
@@ -646,7 +636,6 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 
 option.PURKINJE_SHIFT=Purkinje-effect
 option.PURKINJE_SHIFT.comment=Simuleert het effect van duisternis op menselijk beeld, vermindert de verzadiging van elke kleur en maakt rode tinten donkerder in donker belichting.
-option.PURKINJE_SHIFT_INTENSITY=Purkinje-effect Intensiteit
 option.PURKINJE_SHIFT_EXPONENT=Exponent
 option.PURKINJE_SHIFT_EXPONENT.comment=Past aan hoe snel de purkinjeverschuiving ingaat bij weinig licht
 option.PURKINJE_R=§c▍ §fRode tint
@@ -668,7 +657,6 @@ option.MANUAL_EXPOSURE_VALUE=Handmatige Belichting Waarde
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=Gebruik Helderheids Instelling
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=Gebruikt de helderheids instelling van vanilla minecraft om de belichting aan te passen.
 option.HISTOGRAM_BINS=Histogrambakken
-option.HISTOGRAM_TARGET=Histogram CDF Doel
 
 # Misc settings
 
@@ -912,4 +900,3 @@ option.MIN_AMBIENT_I.comment=Minimale helderheid van omgevingslicht in grotten e
 # Extra keys
 option.CLOUDS_TEMPORAL_UPSCALING.comment=Vermindert de prestatiekosten van de wolken enorm door middel van frame-accumulatie, maar creëert artefacten.
 value.DOF_FOCUS.-1.0=Automatisch
-option.HISTOGRAM_TARGET.comment=Past het doel van het Histogram aan, hogere waarden betekent een donkerdere afbeelding.

@@ -82,7 +82,9 @@ vec3 max_of(vec3 a, vec3 b, vec3 c, vec3 d, vec3 f) {
 // current and previous frames Improves the appearance of emissive objects
 vec3 reinhard(vec3 rgb) { return rgb / (rgb + 1.0); }
 
-vec3 reinhard_inverse(vec3 rgb) { return rgb / max(1.0 - rgb, vec3(1e-5)); }
+vec3 reinhard_inverse(vec3 rgb) {
+    return clamp(rgb / max(1.0 - rgb, vec3(1.0 / 32768.0)), vec3(0.0), vec3(65024.0));
+}
 
 // Estimates the closest fragment in a 5x5 radius with 5 samples in a cross
 // pattern Improves reprojection for objects in motion
@@ -153,78 +155,8 @@ float get_flicker_reduction(
     vec3 max_offset = max_color - history_color;
 
     float distance_to_clip
-        = length(min(min_offset, max_offset)) * flicker_sensitivity * exposure;
+        = length(min(min_offset, max_offset)) * flicker_sensitivity;
     return clamp01(distance_to_clip);
-}
-
-vec3 neighborhood_clipping(
-    ivec2 texel,
-    vec3 current_color,
-    vec3 history_color,
-    float distance_factor
-) {
-    vec3 min_color, max_color;
-
-    // Fetch 3x3 neighborhood
-    // a b c
-    // d e f
-    // g h i
-    ivec2 source_max = textureSize(colortex0, 0) - ivec2(1);
-    ivec2 p_a = clamp(texel + ivec2(-1, 1), ivec2(0), source_max);
-    ivec2 p_b = clamp(texel + ivec2(0, 1), ivec2(0), source_max);
-    ivec2 p_c = clamp(texel + ivec2(1, 1), ivec2(0), source_max);
-    ivec2 p_d = clamp(texel + ivec2(-1, 0), ivec2(0), source_max);
-    ivec2 p_f = clamp(texel + ivec2(1, 0), ivec2(0), source_max);
-    ivec2 p_g = clamp(texel + ivec2(-1, -1), ivec2(0), source_max);
-    ivec2 p_h = clamp(texel + ivec2(0, -1), ivec2(0), source_max);
-    ivec2 p_i = clamp(texel + ivec2(1, -1), ivec2(0), source_max);
-
-    vec3 a = texelFetch(colortex0, p_a, 0).rgb;
-    vec3 b = texelFetch(colortex0, p_b, 0).rgb;
-    vec3 c = texelFetch(colortex0, p_c, 0).rgb;
-    vec3 d = texelFetch(colortex0, p_d, 0).rgb;
-    vec3 e = current_color;
-    vec3 f = texelFetch(colortex0, p_f, 0).rgb;
-    vec3 g = texelFetch(colortex0, p_g, 0).rgb;
-    vec3 h = texelFetch(colortex0, p_h, 0).rgb;
-    vec3 i = texelFetch(colortex0, p_i, 0).rgb;
-
-    // Convert to YCoCg
-    // Clipping in a luminance-chrominance color space is superior because the
-    // eyes are more sensitive to luminance than chrominance so an AABB where
-    // luminance is one of the axes will result in less visible ghosting than
-    // one which is not aligned to the luminance
-    a = rgb_to_ycocg(reinhard(a));
-    b = rgb_to_ycocg(reinhard(b));
-    c = rgb_to_ycocg(reinhard(c));
-    d = rgb_to_ycocg(reinhard(d));
-    e = rgb_to_ycocg(reinhard(e));
-    f = rgb_to_ycocg(reinhard(f));
-    g = rgb_to_ycocg(reinhard(g));
-    h = rgb_to_ycocg(reinhard(h));
-    i = rgb_to_ycocg(reinhard(i));
-
-    // Soft minimum and maximum ("Hybrid Reconstruction Antialiasing")
-    //        b         a b c
-    // (min d e f + min d e f) / 2
-    //        h         g h i
-    min_color = min_of(b, d, e, f, h);
-    min_color += min_of(min_color, a, c, g, i);
-    min_color *= 0.5;
-
-    max_color = max_of(b, d, e, f, h);
-    max_color += max_of(max_color, a, c, g, i);
-    max_color *= 0.5;
-
-
-    // Perform AABB clipping in YCoCg space, which results in a tighter AABB
-    // because luminance (Y) is separated from chrominance (CoCg) as its own
-    // axis
-    history_color = rgb_to_ycocg(history_color);
-    history_color = clip_aabb(history_color, min_color, max_color);
-    history_color = ycocg_to_rgb(history_color);
-
-    return history_color;
 }
 
 #if defined ADVANCED_EXPOSURE && DEBUG_VIEW == DEBUG_VIEW_HISTOGRAM

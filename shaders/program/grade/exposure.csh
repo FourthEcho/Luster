@@ -50,7 +50,7 @@ void main() {
         for (int x = 0; x < 4; ++x) {
             vec2 offset = (vec2(float(x), float(y)) + 0.5) * 0.25 - 0.5;
             vec3 rgb = texture(colortex5, tile_uv + offset * span).rgb;
-            luminance += dot(max0(rgb), luminance_weights_ap1);
+            luminance += dot(max0(rgb), luminance_weights_rec2020);
         }
     }
 

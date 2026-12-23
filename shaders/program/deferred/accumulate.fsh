@@ -17,22 +17,30 @@
 
 #include "/lib/global.glsl"
 
-// Warm blocklight tint for the lightmap-gated SSPT bounce
-const vec3 gate_lambda  = vec3(660.0, 550.0, 440.0);
-const vec3 gate_lambda2 = gate_lambda * gate_lambda;
-const vec3 gate_lambda5 = gate_lambda2 * gate_lambda2 * gate_lambda;
-const vec3 gate_a = gate_lambda5 / (2.0 * 6.63e-16 * 3.0e17 * 3.0e17);
-const vec3 gate_b = (6.63e-16 * 3.0e17) / (1.38e-5 * gate_lambda);
-const vec3 gate_bb = gate_a * (exp(gate_b / BLOCKLIGHT_TEMPERATURE) - 1.0);
-const vec3 gate_blocklight_color
-    = (min(gate_bb.r, min(gate_bb.g, gate_bb.b)) / gate_bb) * BLOCKLIGHT_I;
+// Warm blocklight tint for the lightmap-gated SSPT bounce (Rec.2020)
+vec3 gate_blackbody(float temperature) {
+    const mat3 xyz_to_rec2020 = mat3(
+         1.7166084, -0.3556621, -0.2533601,
+        -0.6666829,  1.6164776,  0.0157685,
+         0.0176422, -0.0427763,  0.94222867
+    );
+    vec4 vx = vec4(-0.2661239e9, -0.2343580e6, 0.8776956e3, 0.179910);
+    vec4 vy = vec4(-1.1063814, -1.34811020, 2.18555832, -0.20219683);
+    float it = rcp(temperature);
+    float it2 = sqr(it);
+    float x = dot(vx, vec4(it * it2, it2, it, 1.0));
+    float x2 = sqr(x);
+    float y = dot(vy, vec4(x * x2, x2, x, 1.0));
+    float z = 1.0 - x - y;
+    vec3 rec2020 = vec3(x * rcp(y), 1.0, z * rcp(y)) * xyz_to_rec2020;
+    return max(rec2020, 0.0);
+}
 
 layout(location = 0) out vec4 sspt_accumulated; // radiance, relative variance
 layout(location = 1) out vec4 sspt_gdata;       // variance moments, lightmap, sqrt distance
 layout(location = 2) out vec4 sspt_history;     // radiance, frame count
-layout(location = 3) out vec4 sspt_normal_history; // scene-space normal, valid flag
 
-/* RENDERTARGETS: 23,24,25,30 */
+/* RENDERTARGETS: 23,24,25 */
 
 in vec2 uv;
 
@@ -43,7 +51,6 @@ uniform sampler2D colortex21; // sspt raw radiance
 uniform sampler2D colortex22; // sspt filter gbuffer (view normal, sqrt distance)
 uniform sampler2D colortex24; // sspt gdata history (moments, lightmap, distance)
 uniform sampler2D colortex25; // sspt history (radiance, frames)
-uniform sampler2D colortex30; // previous-frame scene-space normal
 
 uniform sampler2D depthtex1;
 
@@ -64,6 +71,7 @@ uniform vec2 view_res;
 uniform vec2 taa_offset;
 
 uniform int frameCounter;
+uniform bool world_age_changed;
 uniform float isLightningSmooth;
 
 #define TEMPORAL_REPROJECTION
@@ -73,10 +81,10 @@ uniform float isLightningSmooth;
 #include "/lib/util/encode.glsl"
 
 const float max_frames = float(sspt_max_frames);
-const float adapt_strength = 1.4;
+const float adapt_strength = 1.0;
 
 float luminance(vec3 color) {
-    return dot(color, vec3(0.2125, 0.7154, 0.0721));
+    return dot(color, vec3(0.2627, 0.6780, 0.0593));
 }
 
 float avg_of(vec2 v) {
@@ -210,7 +218,6 @@ void main() {
 
     sspt_gdata = vec4(1.0);
     sspt_history = vec4(0.0);
-    sspt_normal_history = vec4(0.0);
     vec4 raw_sspt = texelFetch(colortex21, texel, 0);
     sspt_accumulated = vec4(raw_sspt.rgb, 0.0);
 
@@ -245,11 +252,6 @@ void main() {
     );
     float previous_view_depth = clamp01(-previous_view_pos.z / far);
 
-    vec3 current_normal_view = fetch_gbuffer(texel).xyz;
-    vec3 current_normal_scene = normalize_safe(
-        mat3(gbufferModelViewInverse) * current_normal_view
-    );
-    sspt_normal_history = vec4(current_normal_scene, 1.0);
 
 #ifdef LOD_MOD_ACTIVE
     float lod_mc_depth = texelFetch(depthtex1, gbuffer_texel, 0).x;
@@ -274,7 +276,7 @@ void main() {
         && previous_view_pos.z > -far;
     bool offscreen = !reprojection_in_bounds
         || !previous_depth_valid
-        || is_hand
+        || world_age_changed
         || frameCounter == 0;
 
     // History texel + subpixel weights, 4-tap bilinear
@@ -326,16 +328,11 @@ void main() {
 
             float history_view_depth = sqr(history_g.w);
             float depth_delta = abs(history_view_depth - previous_view_depth);
-            float depth_tolerance = max(1.0 / far, previous_view_depth * 0.015);
-
-            vec4 history_normal_data = texelFetch(colortex30, history_texel, 0);
-            vec3 history_normal_scene = normalize_safe(history_normal_data.xyz);
+            float depth_tolerance = max(1.0 / far, previous_view_depth * 0.1);
             bool depth_match = history_g.w < 1.0
                 && depth_delta <= depth_tolerance;
-            bool normal_match = history_normal_data.a > 0.5
-                && dot(current_normal_scene, history_normal_scene) > 0.86;
 
-            if (depth_match && normal_match) {
+            if (depth_match) {
                 vec4 history_color = max0(texelFetch(colortex25, history_texel, 0));
                 previous_light += history_color * weights[i];
                 matched_frames += history_color.a * weights[i];
@@ -354,19 +351,20 @@ void main() {
             float alpha_color = max(1.0 / max_frames, 1.0 / frames);
             float alpha_variance = max(0.01, 1.0 / frames);
 
-            // A lightmap change is a real scene change and deserves a fast
-            // response; radiance changes must beat the measured noise floor
-            // before they are allowed to touch the long history.
+            // Respond to real lightmap changes (blocklight or lightning) while
+            // keeping steady-state history intact.
+            float bl_curr = pow(blocklight, 5.0);
+            float bl_prev = pow(previous_aux.z, 5.0);
             float adapt_delta = sqr(
-                max0(abs(blocklight - previous_aux.z) - (1.0 / 1024.0))
-                    / (avg_of(vec2(blocklight, previous_aux.z)) + 5e-3)
+                max0(abs(bl_curr - bl_prev) - (1.0 / 1024.0))
+                    / (avg_of(vec2(bl_curr, bl_prev)) + 5e-3)
             );
 
-            float lightmap_rejection = 1.0 / (1.0 + adapt_delta);
-                lightmap_rejection = clamp01(1.0 - lightmap_rejection);
-                lightmap_rejection = clamp01(0.71 * lightmap_rejection * adapt_strength);
-                lightmap_rejection = max(
-                    lightmap_rejection,
+            float rejection = 1.0 / (1.0 + adapt_delta);
+                rejection = clamp01(1.0 - rejection);
+                rejection = clamp01(0.71 * rejection * adapt_strength);
+                rejection = max(
+                    rejection,
                     clamp01(
                         isLightningSmooth
                             * cube(linear_step(0.1, 0.95, lightmap))
@@ -376,41 +374,8 @@ void main() {
 
             vec2 current_variance;
             vec3 current_light = spatial_color(texel, current_variance);
-            // Reject stale radiance when shadows or emitters change
-            float current_luma = luminance(current_light);
-            float previous_luma = luminance(previous_light.rgb);
-            float relative_luma_delta = abs(current_luma - previous_luma)
-                / max(max(current_luma, previous_luma), 0.025);
-            float relative_color_delta = length(current_light - previous_light.rgb)
-                / max(length(current_light) + length(previous_light.rgb), 0.05);
-            float current_sigma = sqrt(max0(
-                current_variance.y - sqr(current_variance.x)
-            ));
-            float history_sigma = sqrt(max0(
-                previous_aux.y - sqr(previous_aux.x)
-            ));
-            float relative_noise = (current_sigma + history_sigma)
-                / max(max(current_luma, previous_luma), 0.025);
 
-            // Several sigma of headroom: a lone firefly cannot reset history.
-            float noise_floor = max(relative_noise, 0.02);
-            float luma_rejection_start = max(0.9, noise_floor * 3.5);
-            float color_rejection_start = max(1.2, noise_floor * 4.0);
-            float radiance_rejection = max(
-                smoothstep(luma_rejection_start, luma_rejection_start + 0.8, relative_luma_delta),
-                0.35 * smoothstep(
-                    color_rejection_start,
-                    color_rejection_start + 0.9,
-                    relative_color_delta
-                )
-            );
-            // Never discard the whole history because of a noisy frame.
-            radiance_rejection *= 0.45;
-
-            float rejection = max(lightmap_rejection, radiance_rejection);
-
-            frames = mix(frames, 1.0, smoothstep(0.15, 0.65, lightmap_rejection));
-            frames = mix(frames, max(frames * 0.5, 8.0), smoothstep(0.2, 0.8, radiance_rejection));
+            frames = mix(frames, 1.0, smoothstep(0.2, 0.75, rejection));
             history_frames = frames;
             alpha_color = max(rejection, max(1.0 / max_frames, 1.0 / frames));
             alpha_variance = max(rejection, max(0.01, 1.0 / frames));
@@ -428,9 +393,11 @@ void main() {
         }
     }
 
-    // Lightmap-gated blocklight GI, tinted by the warm blocklight colour
+    // Lightmap-gated blocklight GI, tinted in Luster's Rec.2020 scale
+    vec3 gate_blocklight_color = gate_blackbody(float(BLOCKLIGHT_TEMPERATURE))
+        * (BLOCKLIGHT_I * rcp(tau));
     sspt_accumulated = vec4(
-        rt_light + raw_sspt.a * gate_blocklight_color * rcp(tau),
+        rt_light + raw_sspt.a * gate_blocklight_color,
         variance
     );
     sspt_history = vec4(rt_light, history_frames);

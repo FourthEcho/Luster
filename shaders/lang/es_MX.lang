@@ -108,8 +108,6 @@ option.WEATHER_WIND_VARIATION_SPEED=Velocidad de la variación del viento
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING_INTENSITY=Intensidad de la iluminación en la mano
-option.HANDHELD_LIGHTING_INTENSITY.comment=Ajusta el brillo de las fuentes de luz en la mano.
 option.CLOUD_SHADOWS=Sombras de las nubes
 option.CLOUD_SHADOWS.comment=Sombras proyectadas por las nubes en el suelo.
 option.CLOUD_SHADOWS_INTENSITY=Intensidad de las sombras de las nubes
@@ -134,8 +132,6 @@ option.SHADOW_SOFTNESS=Suavidad de las sombras
 option.SHADOW_SOFTNESS.comment=Ajusta la suavidad general de las sombras filtradas.
 option.SSS_STEPS=Pasos de SSS
 option.SSS_STEPS.comment=Aumenta para reducir el ruido en el follaje y otros materiales con SSS, a costa del rendimiento.
-option.SSS_SHEEN_INTENSITY=Intensidad del brillo SSS
-option.SSS_SHEEN_INTENSITY.comment=Ajusta la intensidad del efecto de brillo especular en plantas y hojas.
 screen.sss=Dispersión del subsuelo
 
 screen.sspt_filter_settings=SVGF Filter
@@ -218,13 +214,7 @@ option.SKYLIGHT_R=§c▍ §fRojo
 option.SKYLIGHT_G=§a▍ §fVerde
 option.SKYLIGHT_B=§9▍ §fAzul
 option.SKYLIGHT_I=Intensidad del tragaluz
-option.BOUNCED_LIGHT_I=Intensidad de la luz solar rebotada
-option.BOUNCED_LIGHT_I.comment=Rebote analítico de iluminación indirecta\nDesactivado cuando SSPT está activado.
-option.NETHER_I=Intensidad ambiental
 option.NETHER_S=Saturación ambiental
-option.NETHER_R=§c▍ §fRojo
-option.NETHER_G=§a▍ §fVerde
-option.NETHER_B=§9▍ §fAzul
 option.END_LIGHT_R=§c▍ §fRojo
 option.END_LIGHT_G=§a▍ §fVerde
 option.END_LIGHT_B=§9▍ §fAzul
@@ -646,7 +636,6 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 
 option.PURKINJE_SHIFT=Cambio de Purkinje
 option.PURKINJE_SHIFT.comment=Simula el efecto de poca luz en la visión humana; desatura todos los colores y oscurece los tonos rojos
-option.PURKINJE_SHIFT_INTENSITY=Intensidad Purkinje Shift
 option.PURKINJE_SHIFT_EXPONENT=exponente
 option.PURKINJE_SHIFT_EXPONENT.comment=Ajusta la rapidez con la que se activa el cambio de Purkinje en niveles bajos de luz.
 option.PURKINJE_R=§c▍ §fTinte rojo
@@ -668,7 +657,6 @@ option.MANUAL_EXPOSURE_VALUE=Valor de exposición manual
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=Usar control deslizante de brillo
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=El valor de exposición se interpola entre la exposición mínima y la exposición máxima según el control deslizante de brillo en el menú Configuración de video
 option.HISTOGRAM_BINS=Contenedores de histograma
-option.HISTOGRAM_TARGET=Valor CDF objetivo del histograma
 
 # Misc settings
 

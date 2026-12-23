@@ -298,10 +298,6 @@ vec4 draw_distant_water(
         * fog_visibility;
 #endif
 
-    // Purkinje shift
-
-    water_color.rgb = purkinje_shift(water_color.rgb, light_levels, sun_dir, eye_skylight);
-
     return water_color;
 }
 
@@ -516,7 +512,7 @@ void main() {
         );
 
         vec2 refract_offset = normal_tangent.xy * rcp(max(view_distance, 1.0))
-            * min(layer_dist, 8.0) * (0.1 * REFRACTION_INTENSITY);
+            * min(layer_dist, 8.0) * 0.1;
 
         // Fade refraction near screen borders to prevent edge clamping
         float edge_dist = max_of(abs((uv + refract_offset) * 2.0 - 1.0));

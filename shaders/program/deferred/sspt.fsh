@@ -130,10 +130,7 @@ vec3 ray_hit(vec3 screen_pos, float ray_view_depth, float ray_depth_step, ivec2 
     );
 
     float depth_delta = ray_view_depth - hit_view_depth;
-    float hit_thickness = max(
-        0.025,
-        max(ray_depth_step * 1.25, ray_view_depth * 0.0015)
-    );
+    float hit_thickness = max(ray_depth_step * 1.25, ray_view_depth * 0.1);
     bool crossed_surface = depth_delta >= 0.0 && depth_delta <= hit_thickness;
 
     return crossed_surface ? vec3(screen_pos.xy, depth_sample) : vec3(1.1);
@@ -142,7 +139,7 @@ vec3 ray_hit(vec3 screen_pos, float ray_view_depth, float ray_depth_step, ivec2 
 #ifdef sspt_full_range_rt
 // Traces the full screen span with perspective-correct depth interpolation
 vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_screen_uv) {
-    const int max_steps = 128;
+    const int max_steps = 16;
 
     float ray_length = combined_far * sqrt(3.0);
     if (direction.z > 1e-5) {
@@ -198,19 +195,31 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
     float start_z_over_w = position.z * start_rcp_w;
     float end_z_over_w = end_position.z * end_rcp_w;
 
-    float pixel_distance = length(screen_delta * view_res) * t_exit;
-    float distance_steps = ceil(ray_length / 0.25);
-    int step_count = int(clamp(
-        max(ceil(pixel_distance * 0.5), distance_steps),
-        8.0,
-        float(max_steps)
-    ));
-    float step_t = t_exit / float(step_count);
+    float step_t = t_exit / float(max_steps);
     ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
 
-    for (int i = 0; i < max_steps; ++i) {
-        if (i >= step_count) break;
+    // Closest-texel pre-tap before the jittered march loop
+    float screen_len = length(screen_delta);
+    if (screen_len > eps) {
+        float pre_t = min(max_of(view_pixel_size * pi) / screen_len, t_exit);
+        float pre_next_t = min(pre_t + step_t, t_exit);
+        float pre_rcp_w = mix(start_rcp_w, end_rcp_w, pre_t);
+        float pre_next_rcp_w = mix(start_rcp_w, end_rcp_w, pre_next_t);
+        float pre_view_z = mix(start_z_over_w, end_z_over_w, pre_t) / pre_rcp_w;
+        float pre_next_view_z = mix(start_z_over_w, end_z_over_w, pre_next_t) / pre_next_rcp_w;
+        vec3 pre_screen = mix(screen_position, end_screen_position, pre_t);
+        if (clamp01(pre_screen.xy) == pre_screen.xy) {
+            vec3 pre_hit = ray_hit(
+                pre_screen,
+                -pre_view_z,
+                abs(pre_next_view_z - pre_view_z),
+                origin_texel
+            );
+            if (pre_hit.z < 1.0 || clamp01(pre_hit.xy) == pre_hit.xy) return pre_hit;
+        }
+    }
 
+    for (int i = 0; i < max_steps; ++i) {
         float t = (float(i) + noise) * step_t;
         float next_t = min(t + step_t, t_exit);
         float rcp_w = mix(start_rcp_w, end_rcp_w, t);
@@ -237,7 +246,7 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
 // Short range variant; bounded view-space steps rescaled so the ray ends
 // on-screen
 vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_screen_uv) {
-    const int max_steps = 16;
+    const int max_steps = 10;
 
     float ray_length = tau;
     if (direction.z > 1e-5) {
@@ -268,6 +277,19 @@ vec3 screenspace_rt(vec3 position, vec3 direction, float noise, vec2 origin_scre
     ivec2 origin_texel = full_res_texel(origin_screen_uv, combined_depth_tex);
 
     vec2 jitter_offset = taa_offset * rcp(taau_render_scale);
+
+    // Closest-texel pre-tap before the jittered march loop
+    vec3 pre_pos = position + step_vector * (1.0 / 6.0);
+    vec4 pre_clip = combined_projection_matrix * vec4(pre_pos, 1.0);
+    if (pre_clip.w > eps) {
+        vec3 pre_ndc = pre_clip.xyz * rcp(pre_clip.w);
+        pre_ndc.xy += jitter_offset;
+        vec3 pre_screen = pre_ndc * 0.5 + 0.5;
+        if (clamp01(pre_screen.xy) == pre_screen.xy) {
+            vec3 pre_hit = ray_hit(pre_screen, -pre_pos.z, ray_depth_step, origin_texel);
+            if (pre_hit.z < 1.0 || clamp01(pre_hit.xy) == pre_hit.xy) return pre_hit;
+        }
+    }
 
     for (int i = 0; i < max_steps; ++i) {
         if (sample_clip.w <= eps) break;
@@ -402,8 +424,7 @@ vec3 trace_indirect(
     float sky_lightmap,
     bool hand,
     float initial_roughness,
-    float initial_f0,
-    out vec3 raw_emitter
+    float initial_f0
 ) {
     vec3 view_normal = normalize_safe(mat3(gbufferModelView) * scene_normal);
     vec3 flat_view_normal = normalize_safe(mat3(gbufferModelView) * flat_normal_scene);
@@ -584,12 +605,7 @@ vec3 trace_indirect(
     bounce *= rcp(float(sspt_spp));
     skylight *= rcp(float(sspt_spp));
 
-    emission *= float(!hand) * rcp(pi);
-
-    // Pre-exposure traced emitter channel feeds the lightmap gate
-    raw_emitter = emission;
-
-    emission *= (7.0 / 128.0) * 2.718281828459045 * 12.05064701634555 * BLOCKLIGHT_I;
+    emission *= float(!hand) * rcp(pi) * (BLOCKLIGHT_I * 2.71828183);
 
     return emission + bounce + skylight;
 }
@@ -676,7 +692,6 @@ void main() {
     float roughness = clamp01(emission_data.a);
     float f0 = clamp01(texelFetch(colortex27, gbuffer_texel, 0).a);
 
-    vec3 raw_emitter;
     vec3 indirect_light = trace_indirect(
         view_pos,
         scene_normal,
@@ -685,8 +700,7 @@ void main() {
         light_levels.y,
         is_hand,
         roughness,
-        f0,
-        raw_emitter
+        f0
     );
 
 
@@ -694,14 +708,17 @@ void main() {
     // lightmap level and the temporally stabilised contact AO
     float blocklight_level = light_levels.x;
     float contact_ao = clamp01(texture(colortex6, uv).x);
-    float emitter_max = max_of(raw_emitter);
-    float emitter_avg = dot(raw_emitter, vec3(1.0 / 3.0));
     float surface_emission = max_of(max0(emission_data.rgb));
-    float lightmap_fade = clamp01(
-        1.0 - max(mix(emitter_max, emitter_avg, 0.41), surface_emission)
+    uint material_mask = uint(255.0 * unpack_unorm_2x8(gbuffer_data_0.y).y);
+    bool is_foliage = material_mask == MATERIAL_LEAVES
+        || material_mask == MATERIAL_SMALL_PLANTS
+        || material_mask == MATERIAL_TALL_PLANTS_LOWER
+        || material_mask == MATERIAL_TALL_PLANTS_UPPER;
+    float lightmap_fade = 1.0 - clamp01(
+        max(surface_emission, 0.9 * float(is_foliage))
     );
-    float lightmap_gate = pow(blocklight_level, 5.0)
-        * sqr(contact_ao) * sspt_lightmap_blend * lightmap_fade;
+    float lightmap_gate = lightmap_fade
+        * pow(blocklight_level, 5.0) * sqr(contact_ao) * sspt_lightmap_blend;
 
     sspt_result = vec4(clamp16F(indirect_light), lightmap_gate);
 }

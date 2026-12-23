@@ -108,8 +108,6 @@ option.WEATHER_WIND_VARIATION_SPEED=风度偏差变化速度
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING_INTENSITY=手持光源强度
-option.HANDHELD_LIGHTING_INTENSITY.comment=调节手持光源的亮度.
 option.CLOUD_SHADOWS=云影
 option.CLOUD_SHADOWS.comment=由云层投射在地面的阴影.
 option.CLOUD_SHADOWS_INTENSITY=云影强度
@@ -134,8 +132,6 @@ option.SHADOW_SOFTNESS=阴影柔和度
 option.SHADOW_SOFTNESS.comment=调整过滤阴影的整体柔和度。
 option.SSS_STEPS=次表面散射步数
 option.SSS_STEPS.comment=增加以减少草丛和其他具有次表面散射(SSS)材质的噪点, 但会牺牲性能.
-option.SSS_SHEEN_INTENSITY=次表面散射光泽强度
-option.SSS_SHEEN_INTENSITY.comment=调整植物和树叶上镜面光泽效果的强度。
 screen.sss=次表面散射
 
 screen.sspt_filter_settings=SVGF Filter
@@ -218,13 +214,7 @@ option.SKYLIGHT_R=§c▍§f红色
 option.SKYLIGHT_G=§a▍§f绿色
 option.SKYLIGHT_B=§9▍§f蓝色
 option.SKYLIGHT_I=天空光强度
-option.BOUNCED_LIGHT_I=阳光反射强度
-option.BOUNCED_LIGHT_I.comment=解析式间接光照反弹\n启用 SSPT 时禁用。
-option.NETHER_I=环境光强度
 option.NETHER_S=环境光饱和度
-option.NETHER_R=§c▍§f红色
-option.NETHER_G=§a▍§f绿色
-option.NETHER_B=§9▍§f蓝色
 option.END_LIGHT_R=§c▍§f红色
 option.END_LIGHT_G=§a▍§f绿色
 option.END_LIGHT_B=§9▍§f蓝色
@@ -646,7 +636,6 @@ suffix.GRADE_GREEN_HUE_SHIFT=°
 
 option.PURKINJE_SHIFT=柏金赫偏移
 option.PURKINJE_SHIFT.comment=模拟人眼在低光照环境下的视觉; 对所有颜色去饱和并使用红色调暗化.
-option.PURKINJE_SHIFT_INTENSITY=柏金赫偏移强度
 option.PURKINJE_SHIFT_EXPONENT=指数
 option.PURKINJE_SHIFT_EXPONENT.comment=调整弱光条件下浦肯野转变的速度
 option.PURKINJE_R=§c▍ §f红色调
@@ -668,7 +657,6 @@ option.MANUAL_EXPOSURE_VALUE=手动曝光值
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS=基于亮度滑块
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment=将最小曝光和最大曝光间的数值插值集成到视频设置的亮度滑块中.
 option.HISTOGRAM_BINS=柱状图栏
-option.HISTOGRAM_TARGET=柱状图目标 CDF 值
 
 # Misc settings
 

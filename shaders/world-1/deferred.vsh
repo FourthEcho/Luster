@@ -99,7 +99,7 @@ vec3 get_ambient_color() {
     vec3 nether_color = srgb_eotf_inv(fogColor) * rec709_to_rec2020;
     nether_color /= max(dot(nether_color, luminance_weights_rec2020), eps);
     nether_color = mix(vec3(1.0), nether_color, NETHER_S);
-    nether_color *= 0.05 * NETHER_I;
+    nether_color *= 0.05;
 
     return nether_color;
 }

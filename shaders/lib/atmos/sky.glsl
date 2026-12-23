@@ -35,7 +35,7 @@ vec3 unstable_star_field(vec2 coord, float star_threshold) {
     vec4 noise = hash4(coord);
 
     float star = linear_step(star_threshold, 1.0, noise.x);
-    star = pow16(star) * STARS_INTENSITY;
+    star = pow16(star);
 
     float temp = mix(min_temp, max_temp, noise.y);
     vec3 color = blackbody(temp);
@@ -304,7 +304,7 @@ vec4 draw_moon(vec3 ray_dir) {
 uniform sampler2D galaxy_sampler;
 
 vec3 draw_galaxy(vec3 ray_dir, out float galaxy_luminance) {
-    const vec3 galaxy_tint = vec3(0.75, 0.66, 1.0) * GALAXY_INTENSITY;
+    const vec3 galaxy_tint = vec3(0.75, 0.66, 1.0);
 
     float galaxy_intensity = 0.05 + 1.0 * linear_step(-0.1, 0.25, -sun_dir.y);
 

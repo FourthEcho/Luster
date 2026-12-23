@@ -270,14 +270,13 @@ vec3 get_handheld_light_color(int held_item_id, int held_item_light_value) {
         return vec3(0.0);
     }
 
-    return emitter_color * brightness * EMISSION_STRENGTH
+    return emitter_color * brightness
         * (light_value * rcp(15.0));
 }
 
 float get_handheld_light_falloff(vec3 scene_pos, float ao) {
     float falloff = lift(rcp(dot(scene_pos, scene_pos) + 1.0), 3.0);
-    return falloff * mix(ao, 1.0, falloff * falloff)
-        * HANDHELD_LIGHTING_INTENSITY;
+    return falloff * mix(ao, 1.0, falloff * falloff);
 }
 
 vec3 get_handheld_lighting(vec3 scene_pos, float ao) {
@@ -326,13 +325,13 @@ vec3 sss_approx(
     coeff = (1.0 - coeff) * sss_density / sss_amount;
 
     float phase
-        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.65), 0.6);
+        = mix(isotropic_phase, henyey_greenstein_phase(-LoV, 0.7), 0.33);
 
     vec3 sss = sss_scale * phase * exp2(-coeff * sss_depth) * dampen(sss_amount)
         * pi * sss_tint;
 
 #ifdef SSS_SHEEN
-    vec3 sheen = (0.8 * SSS_INTENSITY * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
+    vec3 sheen = (0.8 * SSS_INTENSITY) * rcp(albedo + eps)
         * exp2(-1.0 * coeff * sss_depth) * henyey_greenstein_phase(-LoV, 0.5)
         * linear_step(-0.8, -0.2, -LoV) * sss_tint;
     sss += sheen * sheen_amount;
@@ -352,14 +351,10 @@ vec3 sss_approx(
 ) {
     // Blur-based SSS
     vec3 sss = vec3(0.06 * sss_scale * pi) * sss_tint;
-#ifdef SSS_SHEEN
-    vec3 sheen = (0.8 * SSS_SHEEN_INTENSITY) * rcp(albedo + eps)
+    vec3 sheen = 0.8 * rcp(albedo + eps)
         * henyey_greenstein_phase(-LoV, 0.5)
         * linear_step(-0.8, -0.2, -LoV) * shadow * sss_tint;
     return sss + sheen * sheen_amount;
-#else
-    return sss;
-#endif
 }
 #endif
 
@@ -528,7 +523,7 @@ vec3 get_diffuse_lighting(
     vec3 bounced = vec3(0.0);
 #if !defined SSPT_ACTIVE
     bounced = 0.033 * (1.0 - shadows) * (1.0 - 0.1 * max0(normal.y))
-        * pow1d5(ao + eps) * pow4(light_levels.y) * BOUNCED_LIGHT_I;
+        * pow1d5(ao + eps) * pow4(light_levels.y);
 #endif
 
     vec3 sss = sss_approx(
@@ -586,7 +581,7 @@ vec3 get_diffuse_lighting(
 
     lighting += get_block_emitter_color(int(material_mask), material.albedo)
         * get_block_emitter_brightness(int(material_mask))
-        * rcp(tau) * EMISSION_STRENGTH;
+        * rcp(tau);
 
 #if defined WORLD_OVERWORLD
     // Cave lighting
@@ -1164,11 +1159,6 @@ void main() {
 
     vec4 fog = common_fog(length(position_scene), false);
     fragment_color.rgb = fragment_color.rgb * fog.a + fog.rgb;
-
-    // Purkinje shift
-
-    fragment_color.rgb
-        = purkinje_shift(fragment_color.rgb, adjusted_light_levels, sun_dir, eye_skylight);
 
     // Refraction data
 

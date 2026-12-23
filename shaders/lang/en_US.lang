@@ -108,8 +108,6 @@ option.WEATHER_WIND_VARIATION_SPEED        = Windiness Variation Speed
 
 # Lighting settings
 
-option.HANDHELD_LIGHTING_INTENSITY     = Handheld Lighting Intensity
-option.HANDHELD_LIGHTING_INTENSITY.comment = Adjusts the brightness of handheld light sources
 option.CLOUD_SHADOWS                   = Cloud Shadows
 option.CLOUD_SHADOWS.comment           = Shadows cast by clouds on the ground
 option.CLOUD_SHADOWS_INTENSITY         = Cloud Shadows Intensity
@@ -134,8 +132,6 @@ option.SHADOW_SOFTNESS                  = Shadow Softness
 option.SHADOW_SOFTNESS.comment          = Adjusts the overall softness of filtered shadows.
 option.SSS_STEPS                       = SSS Steps
 option.SSS_STEPS.comment               = Increase to reduce noise on foliage and other materials with SSS, at the cost of performance.
-option.SSS_SHEEN_INTENSITY              = Sheen Intensity
-option.SSS_SHEEN_INTENSITY.comment      = Adjusts the strength of the specular sheen effect on plants and leaves.
 screen.sss                              = Subsurface Scattering
 
 screen.sspt_filter_settings            = SVGF Filter
@@ -218,13 +214,7 @@ option.SKYLIGHT_R                      = §c▍ §fRed
 option.SKYLIGHT_G                      = §a▍ §fGreen
 option.SKYLIGHT_B                      = §9▍ §fBlue
 option.SKYLIGHT_I                      = Skylight Intensity
-option.BOUNCED_LIGHT_I                 = Bounced Sunlight Intensity
-option.BOUNCED_LIGHT_I.comment         = Analytical indirect lighting bounce\nDisabled when SSPT is enabled.
-option.NETHER_I                        = Ambient Intensity
 option.NETHER_S                        = Ambient Saturation
-option.NETHER_R                        = §c▍ §fRed
-option.NETHER_G                        = §a▍ §fGreen
-option.NETHER_B                        = §9▍ §fBlue
 option.END_LIGHT_R                     = §c▍ §fRed
 option.END_LIGHT_G                     = §a▍ §fGreen
 option.END_LIGHT_B                     = §9▍ §fBlue
@@ -646,7 +636,6 @@ suffix.GRADE_GREEN_HUE_SHIFT           = °
 
 option.PURKINJE_SHIFT                  = Purkinje Shift
 option.PURKINJE_SHIFT.comment          = Simulates the effect of low lighting on human vision; desaturating all colors and darkening red hues
-option.PURKINJE_SHIFT_INTENSITY        = Purkinje Shift Intensity
 option.PURKINJE_SHIFT_EXPONENT         = Exponent
 option.PURKINJE_SHIFT_EXPONENT.comment = Adjusts how quickly the purkinje shift sets in at low light levels
 option.PURKINJE_R                      = §c▍ §fRed Tint
@@ -668,7 +657,8 @@ option.MANUAL_EXPOSURE_VALUE                 = Manual Exposure Value
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS = Use Brightness Slider
 option.MANUAL_EXPOSURE_USE_SCREEN_BRIGHTNESS.comment = Exposure value interpolates between Minimum Exposure and Maximum Exposure based on the Brightness slider in the Video Settings menu
 option.HISTOGRAM_BINS                        = Histogram Bins
-option.HISTOGRAM_TARGET                      = Histogram Target CDF Value
+option.AUTO_EXPOSURE_TRIM                    = Histogram Trim
+option.AUTO_EXPOSURE_TRIM.comment = Trims this fraction from both the darkest and brightest ends of the histogram before averaging.
 
 # Misc settings
 

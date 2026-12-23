@@ -30,7 +30,7 @@ const vec3 blocklight_bb = blocklight_a * (exp(blocklight_b / BLOCKLIGHT_TEMPERA
 const vec3 blocklight_color
     = (min(blocklight_bb.r, min(blocklight_bb.g, blocklight_bb.b)) / blocklight_bb) * BLOCKLIGHT_I;
 const float blocklight_scale = 9.42477796;
-const float emission_scale = 40.0 * EMISSION_STRENGTH;
+const float emission_scale = 40.0;
 
 #endif // INCLUDE_LIGHTING_COLORS
 

@@ -36,8 +36,8 @@ const float edge_threshold_max = 0.125;
 const float subpixel_quality = 0.75;
 
 float get_luma(vec3 rgb) {
-    const vec3 luminance_weights_r_709 = vec3(0.2126, 0.7152, 0.0722);
-    return sqrt(dot(rgb, luminance_weights_r_709));
+    const vec3 luminance_weights_rec2020 = vec3(0.2627, 0.6780, 0.0593);
+    return sqrt(dot(rgb, luminance_weights_rec2020));
 }
 
 float min_of(float a, float b, float c, float d, float e) {
@@ -50,6 +50,7 @@ float max_of(float a, float b, float c, float d, float e) {
 
 void main() {
     ivec2 texel = ivec2(gl_FragCoord.xy);
+    ivec2 max_texel = textureSize(colortex0, 0) - ivec2(1);
 
     // Detecting where to apply AA
 
@@ -57,15 +58,15 @@ void main() {
     // a b c
     // d e f
     // g h i
-    vec3 a = texelFetch(colortex0, texel + ivec2(-1, 1), 0).rgb;
-    vec3 b = texelFetch(colortex0, texel + ivec2(0, 1), 0).rgb;
-    vec3 c = texelFetch(colortex0, texel + ivec2(1, 1), 0).rgb;
-    vec3 d = texelFetch(colortex0, texel + ivec2(-1, 0), 0).rgb;
+    vec3 a = texelFetch(colortex0, clamp(texel + ivec2(-1, 1), ivec2(0), max_texel), 0).rgb;
+    vec3 b = texelFetch(colortex0, clamp(texel + ivec2(0, 1), ivec2(0), max_texel), 0).rgb;
+    vec3 c = texelFetch(colortex0, clamp(texel + ivec2(1, 1), ivec2(0), max_texel), 0).rgb;
+    vec3 d = texelFetch(colortex0, clamp(texel + ivec2(-1, 0), ivec2(0), max_texel), 0).rgb;
     vec3 e = texelFetch(colortex0, texel, 0).rgb;
-    vec3 f = texelFetch(colortex0, texel + ivec2(1, 0), 0).rgb;
-    vec3 g = texelFetch(colortex0, texel + ivec2(-1, -1), 0).rgb;
-    vec3 h = texelFetch(colortex0, texel + ivec2(0, -1), 0).rgb;
-    vec3 i = texelFetch(colortex0, texel + ivec2(1, -1), 0).rgb;
+    vec3 f = texelFetch(colortex0, clamp(texel + ivec2(1, 0), ivec2(0), max_texel), 0).rgb;
+    vec3 g = texelFetch(colortex0, clamp(texel + ivec2(-1, -1), ivec2(0), max_texel), 0).rgb;
+    vec3 h = texelFetch(colortex0, clamp(texel + ivec2(0, -1), ivec2(0), max_texel), 0).rgb;
+    vec3 i = texelFetch(colortex0, clamp(texel + ivec2(1, -1), ivec2(0), max_texel), 0).rgb;
 
     // Luma at the current fragment
     float luma = get_luma(e);
