@@ -314,7 +314,7 @@ vec3 apply_purkinje(vec3 hdr) {
     float ratio = min((xyz.y + xyz.z) / max(xyz.x, 1e-4), 10.0);
     float purkinje = max0(xyz.y * (1.33 * (1.0 + ratio) - 1.68));
 
-    float shift_weight = exp(-75.0 * PURKINJE_SHIFT_EXPONENT * purkinje);
+    float shift_weight = clamp01(exp(-75.0 * purkinje) * (0.05 * PURKINJE_SHIFT_INTENSITY));
     vec2 noise_uv = (gl_FragCoord.xy + floor(frameTimeCounter * 24.0) * vec2(37.0, 17.0)) * rcp(float(noiseTextureResolution));
     float scotopic_noise = texture(noisetex, noise_uv).r - 0.5;
     float rod_luma = max0(purkinje * (1.0 + 0.08 * scotopic_noise * shift_weight));

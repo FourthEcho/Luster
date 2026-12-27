@@ -636,8 +636,8 @@ suffix.GRADE_GREEN_HUE_SHIFT           = °
 
 option.PURKINJE_SHIFT                  = Purkinje Shift
 option.PURKINJE_SHIFT.comment          = Simulates the effect of low lighting on human vision; desaturating all colors and darkening red hues
-option.PURKINJE_SHIFT_EXPONENT         = Exponent
-option.PURKINJE_SHIFT_EXPONENT.comment = Adjusts how quickly the purkinje shift sets in at low light levels
+option.PURKINJE_SHIFT_INTENSITY         = Intensity
+option.PURKINJE_SHIFT_INTENSITY.comment = Adjusts the intensity of the purkinje shift at low light levels
 option.PURKINJE_R                      = §c▍ §fRed Tint
 option.PURKINJE_G                      = §a▍ §fGreen Tint
 option.PURKINJE_B                      = §b▍ §fBlue Tint
